@@ -4,6 +4,7 @@
 
 | 文档 | 用途 |
 |---|---|
+| [独立桌面验收最新复查](implementation/desktop-review-current-2026-12-03.md) | 418e937实际有界签名配对、权限拒绝三窗零粘贴与会话失效诊断；完整操作仍待验 |
 | [AI原图草稿与恢复](implementation/ai-image-input-2026-12-03.md) | 0c6a32e完整1195 Swift／197 Python、有界Preview、最小工作区四格／关闭侧栏／连续分片与恢复；完整矩阵及交付继续 |
 | [AI原图输入方案](technical/ai-original-image-input.md) | 临时值／安全读取／双协议、App入口与恢复保护已接线，原生及完整交付待验 |
 | [AI图片基础层复查](implementation/ai-image-foundation-2026-12-03.md) | PNG完整性故障修补、142项定向与真实loopback；完整能力仍PARTIAL |

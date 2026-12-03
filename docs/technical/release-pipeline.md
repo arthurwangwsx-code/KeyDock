@@ -1,5 +1,7 @@
 # 构建、调试、安装与发行流水线
 
+2026-12-03独立Review补证：418e937的原12GiB／2CPU／4GiB流程完成真实优化构建、旧配对归档校验、Developer ID签名与最终绑定；实际30处codegen线程均1。与此前两CLI／普通App证据共同覆盖任务54的四条构建路径。原生权限拒绝与scope失效另行记录，不将编译／签名成功当作桌面操作通过，见[本轮复查](../implementation/desktop-review-current-2026-12-03.md)。
+
 实际App补证：98749b3的原8GiB／2CPU／4GiB内存整段流程已完成完整本机检查、优化Preview及两次合成原生启动，测量`f47ada87-cfe3-406b-b57a-8a79ea5728c5`为0。实际App日志`.local/pipeline/20261203T130821735334Z/build-preview.log`保留-O／WMO且最终线程值全部1，正常退出后自有服务／App均结束。此前5a55ad1的两CLI证据仍只归属工具，独立Desktop Review实编和正式发行继续分别验证。
 
 实际CI修补：59e2399的性能CI47101461361失败，原工件15715649470显示Swift Build后端把显式num-threads1后追加为3，日志围栏正确拒绝，未获得性能结果。性能探针改为本项目两个独立Xcode tool scheme，与App复用相同的受控构建设置及固定Release DerivedData；不切换到已弃用的SwiftPM native后端，不降低-O／WMO或50ms预算。两个scheme只构建对应CLI源，探针路径与实际产品一致；真实有界构建和新CI继续验证。
