@@ -1,5 +1,7 @@
 # 当前状态总账
 
+2026-12-03图片设置：全局／场景继承及禁用、64个准确服务／模型字节／协议声明、冻结指纹、schema6迁移、resources导出4与安装／回退reader保护已接入；216项Swift定向和188项Python通过。首轮遗漏启动／审阅旧版本检查造成拒绝加载，统一版本常量后复验通过，失败保留。15项双语文案已加入，原生及正式资格另验；选图／预览、内存池、请求前置检查与恢复形态仍开放。[设置接线](implementation/ai-image-settings-2026-12-03.md)。上一基础层准确源6789b34的Core CI47076244651及文档47076244451已成功，系统OCR为NOT_QUALIFIED，不补算本轮资格。
+
 2026-12-03原图基础层：4MiB／32MP临时图片、文件与父目录身份核对、真实解码及PNG CRC、准确模型能力依据和Chat／Responses content parts已实现。开发态142项Swift定向及186项Python通过，含全部AICore、文件搜索和合成PNG／JPEG真实loopback；原截断PNG被系统解码器容忍的失败已修补并保留。取消用显式drain屏障核验，用量关闭等待真实transport收口。App选择／预览、全局／场景能力设置、图片内存池及恢复reader保护未接通，任务53保持开放；不算真实服务或正式版本交付。[实现复查](implementation/ai-image-foundation-2026-12-03.md)。
 
 2026-12-03工作流文字复验：源008c14d的Core CI47062017761／Docs CI47062017732、clean优化Preview及修补后的中英×明暗×两种任务八格通过。进程94391同根冷启动，两个父／两个子及步骤事实保持，旧任务即时换语言、unknown与关联动作分离、正常退出已核对。初次浅色文字偏淡FAIL和两轮共16张截图均保留。[本轮详情](implementation/workflow-durable-steps-2026-12-03.md)。正式包、安装及完整产品资格仍开放。

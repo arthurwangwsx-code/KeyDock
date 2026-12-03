@@ -34,9 +34,11 @@ struct SettingsSummaryProjectionTests {
         configuration.savedApplicationActions = [try .init(name: sentinel, applicationID: "app./" + sentinel + ".app", behavior: .hide)]
         configuration.searchFolders = [.init(id: UUID(), name: sentinel, bookmark: Data(sentinel.utf8))]
         configuration.mcpServers = [.init(name: sentinel, endpoint: try #require(URL(string: "https://example.com/" + sentinel)), secretReference: sentinel)]
+        configuration.aiImageSettings = .init(defaults: .disabled, scenes: ["translation": .automatic],
+            declarations: [.init(endpoint: try #require(URL(string: "https://example.com/" + sentinel)), model: sentinel, requestProtocol: .responses)])
         let encoder = JSONEncoder(); encoder.outputFormatting = [.sortedKeys]
         // 摘要仍须过滤未知schema号；主配置writer则只编码当前schema。
-        func comparable() throws -> Data { var copy = configuration; copy.schemaVersion = 5; return try encoder.encode(copy) }
+        func comparable() throws -> Data { var copy = configuration; copy.schemaVersion = AppConfiguration.currentSchemaVersion; return try encoder.encode(copy) }
         let original = try comparable()
         let snapshot = try SettingsSummaryProjection.make(configuration: configuration, clipboard: clipboard, sections: Set(SettingsSummarySection.allCases))
         #expect(!snapshot.preview.contains(sentinel) && !snapshot.preview.contains(Data(sentinel.utf8).base64EncodedString()))

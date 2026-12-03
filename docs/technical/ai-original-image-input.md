@@ -1,6 +1,6 @@
 # AI原图输入建设方案（进行中）
 
-2026-12-03。初稿基于KeyDock 008c14d与AiBox Provider的只读设计分析。当前已实现临时图片值、身份固定的读取适配和两种协议wire基础，142项定向回归通过；App选择／预览、场景设置、内存池及恢复保护尚未接通，完整能力仍为PARTIAL。见[基础层实现复查](../implementation/ai-image-foundation-2026-12-03.md)。承接原目标剩余工程中的原图／附件，不把OCR文字或底层API当作App原图闭环已完成。
+2026-12-03。初稿基于KeyDock 008c14d与AiBox Provider的只读设计分析。当前已实现临时图片值、身份固定读取、两种协议wire及全局／场景能力设置；最新设置增量216项Swift定向、188项Python通过，原生UI与正式交付另验。App选图／预览、内存池及恢复保护尚未接通，完整能力仍为PARTIAL。见[基础层复查](../implementation/ai-image-foundation-2026-12-03.md)和[设置接线](../implementation/ai-image-settings-2026-12-03.md)。不把OCR文字或底层API当作App原图闭环已完成。
 
 ## 现状与参考
 
@@ -32,4 +32,4 @@
 
 2026-12-03逐项核对官方模型页面：[Sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol)、[Astra](https://developers.openai.com/api/docs/models/gpt-6.2-astra)、[Terra](https://developers.openai.com/api/docs/models/gpt-6.1-terra)、[Luna](https://developers.openai.com/api/docs/models/gpt-6-luna)及[4.1 mini](https://developers.openai.com/api/docs/models/gpt-4.1-mini)。只登记明确核对的图像输入与两种端点，不根据名称前缀或/models新增能力；不改变用户默认模型和现有推荐目录。
 
-下一步须在读取凭据前连接App预检，加入明确选择／缩略预览／移除、草稿revision、图片全局驻留预算及实际worker收口归还。自定义能力声明进入全局／场景解析时须冻结准确依据并保护配置reader；最小输入形态标识及新尝试的图片重选／明确改纯文字须同步保护回执reader。当前配置仍为schema5、Invocation仍为Envelope5，没有新图片历史落盘或自动恢复路径。
+全局／场景图片策略已进入共同解析器，准确服务／模型／协议声明与目录版本进入冻结指纹；schema6和resources导出4显式保存有界metadata，旧reader安装／回退拒绝已合成验证。下一步须在读取凭据前连接App图片请求预检，加入选择／缩略预览／移除、草稿revision、全局驻留预算及真实worker收口归还；最小输入形态标识及新尝试的重新选图／明确改纯文字须同步保护回执reader。Invocation仍为Envelope5，没有新图片历史落盘或自动恢复路径。

@@ -3,6 +3,7 @@ import json
 import os
 import stat
 import uuid
+import re
 
 from invocation_compatibility import (_open_directory, _identity, _entry_identity, _unique_object,
                                      _reject_constant, _bounded_integer, _bounded_float)
@@ -11,6 +12,30 @@ from cost_compatibility import valid_cost_limit
 
 MAX_BYTES = 16 * 1_048_576
 NAME = "configuration.json"
+
+
+def _image_settings(value):
+    if not isinstance(value, dict) or set(value) != {"defaults", "scenes", "declarations"}:
+        raise ValueError("invalid image settings")
+    scenes = value["scenes"]
+    names = {"text", "translation", "summary", "commandExplanation", "commandProposal", "readOnlyAgent", "agent", "activity", "workflow"}
+    if (value["defaults"] not in ("automatic", "disabled") or not isinstance(scenes, dict)
+            or not set(scenes) <= names or any(v not in ("inherit", "automatic", "disabled") for v in scenes.values())):
+        raise ValueError("invalid image policy")
+    declarations = value["declarations"]
+    if not isinstance(declarations, list) or len(declarations) > 64: raise ValueError("invalid image declarations")
+    seen = set()
+    for row in declarations:
+        if not isinstance(row, dict) or set(row) != {"serviceFingerprint", "model", "requestProtocol"}:
+            raise ValueError("invalid image declaration")
+        fingerprint, model, protocol = row["serviceFingerprint"], row["model"], row["requestProtocol"]
+        if (not isinstance(fingerprint, str) or not re.fullmatch(r"[a-f0-9]{64}", fingerprint)
+                or not isinstance(model, str) or not 1 <= len(model.encode("utf-8")) <= 256
+                or any(c in model for c in "\0\n\r\v\f\x85\u2028\u2029") or protocol not in ("chatCompletions", "responses")):
+            raise ValueError("invalid image declaration identity")
+        key = (fingerprint, model.encode("utf-8"), protocol)
+        if key in seen: raise ValueError("duplicate image declaration")
+        seen.add(key)
 
 
 def _application_actions(value):
@@ -67,7 +92,11 @@ def probe_configuration(root, guard=None):
                            parse_int=_bounded_integer, parse_float=_bounded_float)
         if not isinstance(value, dict): raise ValueError("invalid configuration")
         version = value.get("schemaVersion", 1)
-        if type(version) is not int or version not in (1, 2, 3, 4, 5): raise ValueError("unsupported configuration")
+        if type(version) is not int or version not in (1, 2, 3, 4, 5, 6): raise ValueError("unsupported configuration")
+        if version < 6:
+            if "aiImageSettings" in value: raise ValueError("new image settings in legacy configuration")
+        else:
+            _image_settings(value["aiImageSettings"])
         if version == 1 and any(key in value for key in ("aiModelSettings", "aiSettingsRevision")):
             raise ValueError("new settings in legacy configuration")
         if version >= 2:

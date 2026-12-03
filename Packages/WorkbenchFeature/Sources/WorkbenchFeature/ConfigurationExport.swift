@@ -199,6 +199,8 @@ struct ExportAIService: Encodable {
     let tokenLimitParameter: String
     let modelSettings: AIModelSettings
     let modelCatalogVersion: String
+    let imageSettings: AIImageSettings
+    let imageCatalogVersion: String
 }
 struct ExportStdio: Encodable {
     let executable: String, arguments: [String], workingDirectory: String
@@ -224,7 +226,7 @@ struct ExportAIRate: Encodable {
     let unitTokens = 1_000_000
 }
 struct ExportResources: Encodable {
-    let schemaVersion = 3
+    let schemaVersion = 4
     let aiService: ExportAIService
     let mcpServers: [ExportMCPServer]
     let searchFolders: [ExportSearchFolder]

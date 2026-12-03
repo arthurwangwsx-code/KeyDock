@@ -29,7 +29,8 @@ public struct AIActionPreset: Identifiable, Codable, Sendable {
     public init(name: String, prompt: String, builtinKey: String? = nil, scene: AIScene = .text) { self.name = name; self.prompt = prompt; self.builtinKey = builtinKey; self.scene = scene }
 }
 public struct AppConfiguration: Codable, Sendable {
-    public var schemaVersion = 5
+    public static let currentSchemaVersion = 6
+    public var schemaVersion = Self.currentSchemaVersion
     public var preferences = CommandPreferences()
     public var launcherShortcut: HotkeyBinding? = HotkeyBinding()
     public var commandShortcuts: [String: HotkeyBinding] = [:]
@@ -50,6 +51,7 @@ public struct AppConfiguration: Codable, Sendable {
     public var endpoint = ""
     public var model = ""
     public var aiModelSettings = AIModelSettings()
+    public var aiImageSettings = AIImageSettings()
     public var aiSettingsRevision = UUID(uuidString: "00000000-0000-0000-0000-000000000001")!
     public var localHTTP = false
     public var tokenLimitParameter = "max_completion_tokens"
@@ -73,12 +75,15 @@ public struct AppConfiguration: Codable, Sendable {
         }
     }
     public init() {}
-    private enum CodingKeys: String, CodingKey { case schemaVersion, preferences, launcherShortcut, commandShortcuts, savedCommands, savedApplicationActions, disabledContributions, aiActions, agents, activityEnabled, taskMaterialRetentionEnabled, workflows, snippets, webActions, collections, searchFolders, mcpServers, aiRates, endpoint, model, aiModelSettings, aiSettingsRevision, localHTTP, tokenLimitParameter, clipboardEnabled, clipboardExclusions, language, appearance }
+    private enum CodingKeys: String, CodingKey { case schemaVersion, preferences, launcherShortcut, commandShortcuts, savedCommands, savedApplicationActions, disabledContributions, aiActions, agents, activityEnabled, taskMaterialRetentionEnabled, workflows, snippets, webActions, collections, searchFolders, mcpServers, aiRates, endpoint, model, aiModelSettings, aiImageSettings, aiSettingsRevision, localHTTP, tokenLimitParameter, clipboardEnabled, clipboardExclusions, language, appearance }
     public init(from decoder: any Decoder) throws {
         self.init()
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let version = try c.decodeIfPresent(Int.self, forKey: .schemaVersion) ?? 1
-        guard (1...5).contains(version) else { throw CocoaError(.coderReadCorrupt) }
+        guard (1...Self.currentSchemaVersion).contains(version) else { throw CocoaError(.coderReadCorrupt) }
+        guard version >= 6 ? c.contains(.aiImageSettings) : !c.contains(.aiImageSettings) else { throw CocoaError(.coderReadCorrupt) }
+        if version >= 6 { aiImageSettings = try c.decode(AIImageSettings.self, forKey: .aiImageSettings) }
+        try aiImageSettings.validate()
         if version == 1, c.contains(.aiModelSettings) || c.contains(.aiSettingsRevision) { throw CocoaError(.coderReadCorrupt) }
         if version >= 2, !c.contains(.aiModelSettings) || !c.contains(.aiSettingsRevision) { throw CocoaError(.coderReadCorrupt) }
         if version < 3, c.contains(.savedApplicationActions) { throw CocoaError(.coderReadCorrupt) }
@@ -135,7 +140,8 @@ public struct AppConfiguration: Codable, Sendable {
         migrateLegacyBuiltins()
     }
     public func encode(to encoder: any Encoder) throws {
-        guard schemaVersion == 5 else { throw CocoaError(.coderInvalidValue) }
+        guard schemaVersion == Self.currentSchemaVersion else { throw CocoaError(.coderInvalidValue) }
+        try aiImageSettings.validate()
         if let actions = savedApplicationActions { _ = try ApplicationActionArchive(actions: actions).encoded() }
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(schemaVersion, forKey: .schemaVersion)
@@ -159,6 +165,7 @@ public struct AppConfiguration: Codable, Sendable {
         try c.encode(endpoint, forKey: .endpoint)
         try c.encode(model, forKey: .model)
         try c.encode(aiModelSettings, forKey: .aiModelSettings)
+        try c.encode(aiImageSettings, forKey: .aiImageSettings)
         try c.encode(aiSettingsRevision, forKey: .aiSettingsRevision)
         try c.encode(localHTTP, forKey: .localHTTP)
         try c.encode(tokenLimitParameter, forKey: .tokenLimitParameter)

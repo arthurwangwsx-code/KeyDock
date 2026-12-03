@@ -141,8 +141,8 @@ public enum AIModelResolver {
                                scene: AIScene, override: AIModelOptions = .init(), legacyModelOverride: String = "",
                                outputLanguage: String, allowsLocalHTTP: Bool = false,
                                tokenLimitParameter: TokenLimitParameter = .maxCompletionTokens,
-                               requiresTools: Bool = false) throws -> FrozenAIExecutionSettings {
-        try settings.validate(); try override.validate()
+                               requiresTools: Bool = false, imageSettings: AIImageSettings = .init()) throws -> FrozenAIExecutionSettings {
+        try settings.validate(); try override.validate(); try imageSettings.validate()
         let sceneValue = settings.scenes[scene.rawValue] ?? .init()
         let model = modelID(globalModel: globalModel, settings: settings, scene: scene, override: override, legacyModelOverride: legacyModelOverride)
         let protocolValue = override.requestProtocol != .inherit ? override.requestProtocol
@@ -174,18 +174,20 @@ public enum AIModelResolver {
             parts.path = protocolKind == .responses ? "/v1/responses" : "/v1/chat/completions"
             wireEndpoint = parts.url!
         }
-        let config = AIProviderConfiguration(endpoint: wireEndpoint, model: model, allowsLocalHTTP: allowsLocalHTTP,
+        var config = AIProviderConfiguration(endpoint: wireEndpoint, model: model, allowsLocalHTTP: allowsLocalHTTP,
             tokenLimitParameter: tokenLimitParameter, requestProtocol: protocolKind, reasoningEffort: effort.wireValue,
             maxOutputTokens: budget, serviceEndpoint: endpoint, allowsUnverifiedReasoning: declaredReasoning)
+        config = imageSettings.applying(to: config, scene: scene)
         try config.validate()
         try AIModelCatalog.validate(config, requiresTools: requiresTools)
         struct Stamp: Encodable {
             let policyVersion: Int, scene: String, credentialAccount: String, language: String, capabilityVersion: String
+            let imageCapabilityVersion: String
             let configuration: AIProviderConfiguration
         }
         let version = capability == nil ? (declaredReasoning ? "custom-declared-reasoning-v1" : "custom-unknown-v1") : AIModelCatalog.version
-        let stamp = Stamp(policyVersion: 1, scene: scene.rawValue, credentialAccount: endpoint.absoluteString,
-            language: outputLanguage, capabilityVersion: version, configuration: config)
+        let stamp = Stamp(policyVersion: 2, scene: scene.rawValue, credentialAccount: endpoint.absoluteString,
+            language: outputLanguage, capabilityVersion: version, imageCapabilityVersion: AIImageInputPolicy.catalogVersion, configuration: config)
         let encoder = JSONEncoder(); encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
         let fingerprint = SHA256.hash(data: try encoder.encode(stamp)).map { String(format: "%02x", $0) }.joined()
         return .init(scene: scene, credentialAccount: endpoint.absoluteString, configuration: config,

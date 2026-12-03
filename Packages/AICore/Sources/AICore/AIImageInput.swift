@@ -132,6 +132,7 @@ public enum AIImageInputPolicy {
     public static let maximumEncodedImageBytes = ((AIImageInput.maximumBytes + 2) / 3) * 4 + 64
     public static let maximumTextWireBytes = 2_097_152
     public static func evidence(for configuration: AIProviderConfiguration) -> AIImageCapabilityEvidence {
+        guard configuration.imageInputEnabled else { return .unknown }
         if AIModelCatalog.isOfficial(configuration.endpoint), verifiedModels.contains(configuration.model) { return .officialCatalog }
         if configuration.imageCapabilityDeclaration?.matches(configuration) == true { return .userDeclaration }
         return .unknown

@@ -76,7 +76,8 @@ struct AIQuickModelChoices {
 
     func canSaveQuickAIConfiguration(in store: WorkbenchModel) -> Bool {
         guard !modelInventoryBusy, !store.isDesktopReview, hasValidDraftKey, let url = URL(string: endpoint),
-              AIServicePreset.identify(endpoint) != .openAI || hasAIServiceCredential(in: store) else { return false }
+              AIServicePreset.identify(endpoint) != .openAI || hasAIServiceCredential(in: store),
+              (try? aiImageSettings.validate()) != nil else { return false }
         // 高级用户仍可仅保存场景覆盖；新用户应先选择全局默认模型。
         if modelName.isEmpty {
             return !aiModelSettings.scenes.isEmpty && (try? aiModelSettings.validate()) != nil
@@ -86,7 +87,8 @@ struct AIQuickModelChoices {
         settings.scenes = [:] // 快速入口只校验全局层；场景覆盖仍独立展示和校验。
         return (try? AIModelResolver.resolve(endpoint: url, globalModel: modelName, settings: settings,
             scene: .text, outputLanguage: AIResponseLanguage(preference: store.configuration.language).rawValue,
-            allowsLocalHTTP: localHTTP, tokenLimitParameter: TokenLimitParameter(rawValue: tokenParameter) ?? .maxCompletionTokens)) != nil
+            allowsLocalHTTP: localHTTP, tokenLimitParameter: TokenLimitParameter(rawValue: tokenParameter) ?? .maxCompletionTokens,
+            imageSettings: aiImageSettings)) != nil
     }
 
     @discardableResult func saveQuickAIConfiguration(in store: WorkbenchModel) -> Bool {
@@ -94,7 +96,7 @@ struct AIQuickModelChoices {
         let verifiedInventory = modelInventory
         let verifiedEndpoint = endpoint
         let saved = store.saveAPIConfiguration(endpoint: endpoint, modelName: modelName, localHTTP: localHTTP,
-            tokenParameter: tokenParameter, apiKey: apiKey, modelSettings: aiModelSettings)
+            tokenParameter: tokenParameter, apiKey: apiKey, modelSettings: aiModelSettings, imageSettings: aiImageSettings)
         if saved {
             apiKey = ""
             keyStored = store.credentialExists()

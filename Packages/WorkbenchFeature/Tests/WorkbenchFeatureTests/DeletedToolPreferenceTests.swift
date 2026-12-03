@@ -26,7 +26,7 @@ import MacAdapters
             let store = fixture.store, ids = [missing(), missing("web"), missing("collection")]
             #expect(addPreferences(ids, in: fixture, shortcuts: false))
             var legacy = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: fixture.file)) as? [String: Any])
-            legacy["schemaVersion"] = 1
+            legacy["schemaVersion"] = 1; legacy.removeValue(forKey: "aiImageSettings")
             // 真实v1没有模型策略或撤权revision，不能仅改版本号伪装新版数据。
             legacy.removeValue(forKey: "aiModelSettings"); legacy.removeValue(forKey: "aiSettingsRevision")
             legacy.removeValue(forKey: "savedApplicationActions")

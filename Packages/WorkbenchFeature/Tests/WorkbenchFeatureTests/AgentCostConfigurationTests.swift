@@ -31,9 +31,9 @@ import MacAdapters
         let encoder = JSONEncoder(), decoder = JSONDecoder()
         let current = try #require(JSONSerialization.jsonObject(with: encoder.encode(AppConfiguration())) as? [String: Any])
         let agents = try #require(current["agents"] as? [[String: Any]])
-        #expect(current["schemaVersion"] as? Int == 5 && agents[0]["estimatedCostLimit"] is NSNull)
+        #expect(current["schemaVersion"] as? Int == 6 && agents[0]["estimatedCostLimit"] is NSNull)
         for version in 1...4 {
-            var body = current; body["schemaVersion"] = version
+            var body = current; body["schemaVersion"] = version; body.removeValue(forKey: "aiImageSettings")
             if version < 3 { body.removeValue(forKey: "savedApplicationActions") }
             if version == 1 { body.removeValue(forKey: "aiModelSettings"); body.removeValue(forKey: "aiSettingsRevision") }
             body["agents"] = agents.map { value in var row = value; if version < 4 { row.removeValue(forKey: "maxRunTokens") }; return row }
@@ -41,7 +41,7 @@ import MacAdapters
             body["agents"] = (body["agents"] as! [[String: Any]]).map { value in var row = value; row.removeValue(forKey: "estimatedCostLimit"); return row }
             let old = try JSONSerialization.data(withJSONObject: body)
             let first = try decoder.decode(AppConfiguration.self, from: old), second = try decoder.decode(AppConfiguration.self, from: old)
-            #expect(first.schemaVersion == 5 && first.agents[0].estimatedCostLimit == nil && second.agents == first.agents)
+            #expect(first.schemaVersion == 6 && first.agents[0].estimatedCostLimit == nil && second.agents == first.agents)
         }
         for value: Any in [0, true, "0.1", [:], ["currency": "usd", "maximumAmount": "1"],
                            ["currency": "USD", "maximumAmount": "0"], ["currency": "USD", "maximumAmount": "1e-3"]] {
@@ -84,7 +84,7 @@ import MacAdapters
             var definition = AgentDefinition(); definition.estimatedCostLimit = .init(currency: "EUR", maximumAmount: "0.000000000000000001")
             #expect(f.store.saveAgent(definition))
             let disk = try JSONDecoder().decode(AppConfiguration.self, from: Data(contentsOf: f.directory.appendingPathComponent("configuration.json")))
-            #expect(disk.schemaVersion == 5 && disk.agents.first { $0.id == definition.id }?.estimatedCostLimit == definition.estimatedCostLimit)
+            #expect(disk.schemaVersion == 6 && disk.agents.first { $0.id == definition.id }?.estimatedCostLimit == definition.estimatedCostLimit)
             let export = try ConfigurationExportProjection.make(source: ConfigurationExportFixture.source(disk), sections: [.definitions])
             let body = try #require(JSONSerialization.jsonObject(with: export.data) as? [String: Any])
             let definitions = try #require(body["definitions"] as? [String: Any]), rows = try #require(definitions["agents"] as? [[String: Any]])

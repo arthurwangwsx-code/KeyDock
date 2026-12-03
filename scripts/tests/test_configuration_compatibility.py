@@ -14,6 +14,34 @@ from invocation_compatibility import runtime_data_lease
 
 
 class ConfigurationCompatibilityTests(unittest.TestCase):
+    def test_v6_image_settings_are_explicit_bounded_and_cannot_hide_in_legacy_versions(self):
+        base = {"schemaVersion": 6, "aiModelSettings": {}, "aiSettingsRevision": "00000000-0000-0000-0000-000000000001",
+                "savedApplicationActions": [], "agents": []}
+        row = {"serviceFingerprint": "a" * 64, "model": "synthetic-A", "requestProtocol": "responses"}
+        images = {"defaults": "automatic", "scenes": {"translation": "disabled"}, "declarations": [row]}
+        for value in (images, dict(images, declarations=[dict(row, model="caf\u00e9"), dict(row, model="cafe\u0301")])):
+            data = json.dumps(dict(base, aiImageSettings=value)).encode(); path = self.write(data)
+            self.assertEqual(compatibility.probe_configuration(self.root), 6)
+            self.assertEqual(path.read_bytes(), data)
+        invalid = [None, {}, dict(images, defaults="inherit"), dict(images, scenes={"unknown": "disabled"}),
+                   dict(images, declarations=[row, row]), dict(images, declarations=[dict(row, model=str(i)) for i in range(65)]),
+                   dict(images, declarations=[dict(row, serviceFingerprint="x" * 64)]),
+                   dict(images, declarations=[dict(row, model="x" * 257)]), dict(images, declarations=[dict(row, requestProtocol="automatic")])]
+        for value in invalid:
+            data = json.dumps(dict(base, aiImageSettings=value)).encode(); path = self.write(data)
+            with self.assertRaises(PipelineError): compatibility.probe_configuration(self.root)
+            self.assertEqual(path.read_bytes(), data)
+        for version in range(1, 6):
+            old = dict(base, schemaVersion=version, aiImageSettings=images)
+            if version == 1: old.pop("aiModelSettings"); old.pop("aiSettingsRevision")
+            if version < 3: old.pop("savedApplicationActions")
+            path = self.write(json.dumps(old).encode()); data = path.read_bytes()
+            with self.assertRaises(PipelineError): compatibility.probe_configuration(self.root)
+            self.assertEqual(path.read_bytes(), data)
+        path = self.write(json.dumps(base).encode()); data = path.read_bytes()
+        with self.assertRaises(PipelineError): compatibility.probe_configuration(self.root)
+        self.assertEqual(path.read_bytes(), data)
+
     def test_v5_cost_limit_is_explicit_nullable_and_old_versions_reject_field(self):
         base = {"schemaVersion":5, "aiModelSettings":{}, "aiSettingsRevision":"00000000-0000-0000-0000-000000000001", "savedApplicationActions":[]}
         limit = {"currency":"USD", "maximumAmount":"0.000000000000000001"}
@@ -91,9 +119,9 @@ class ConfigurationCompatibilityTests(unittest.TestCase):
             self.assertEqual(configuration_readers(old), [1])
         modern = current_data_compatibility()
         self.assertEqual(modern["schemaVersion"], 3)
-        self.assertEqual(configuration_readers(modern), [1,2,3,4,5])
-        self.assertEqual(modern["configuration"]["writeVersions"], [5])
-        modern["configuration"]["writeVersions"] = [6]
+        self.assertEqual(configuration_readers(modern), [1,2,3,4,5,6])
+        self.assertEqual(modern["configuration"]["writeVersions"], [6])
+        modern["configuration"]["writeVersions"] = [7]
         with self.assertRaises(PipelineError): validate_data_compatibility(modern)
 
     def test_v3_nullable_canonical_actions_and_legacy_field_rejection(self):

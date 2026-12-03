@@ -1,6 +1,236 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Clear all manual image declarations": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Clear all manual image declarations"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "清除所有手动图片能力声明"}}
+      }
+    },
+    "Image support could not be declared. Check the model, protocol and 64-model limit.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Image support could not be declared. Check the model, protocol and 64-model limit."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法添加图片能力声明。请检查模型、协议及 64 个模型的上限。"
+          }
+        }
+      }
+    },
+    "Choose valid model settings to review image support.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose valid model settings to review image support."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请先选择有效的模型设置，再查看图片支持情况。"
+          }
+        }
+      }
+    },
+    "Image input is disabled for this scope.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Image input is disabled for this scope."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此范围已关闭图片输入。"
+          }
+        }
+      }
+    },
+    "Image support confirmed by the official model catalog": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Image support confirmed by the official model catalog"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "官方模型目录已确认图片支持"
+          }
+        }
+      }
+    },
+    "Image support declared for this service, model and protocol": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Image support declared for this service, model and protocol"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已为此服务、模型和协议声明图片支持"
+          }
+        }
+      }
+    },
+    "Image support is unverified. Image requests will be blocked.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Image support is unverified. Image requests will be blocked."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "图片支持尚未确认，将阻止发送图片请求。"
+          }
+        }
+      }
+    },
+    "Image input policy": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Image input policy"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "图片输入策略"
+          }
+        }
+      }
+    },
+    "Use verified or declared image support": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use verified or declared image support"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用已核实或手动声明的图片能力"
+          }
+        }
+      }
+    },
+    "Disable image input": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disable image input"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭图片输入"
+          }
+        }
+      }
+    },
+    "Declare image support for this exact model and protocol": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Declare image support for this exact model and protocol"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "为此准确模型及协议声明图片支持"
+          }
+        }
+      }
+    },
+    "This declaration applies only to this service, exact model ID and protocol. Other models need their own declaration.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This declaration applies only to this service, exact model ID and protocol. Other models need their own declaration."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此声明仅适用于当前服务、准确模型 ID 和协议。其他模型需要单独声明。"
+          }
+        }
+      }
+    },
+    "Declared image models for this service": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Declared image models for this service"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此服务已声明的图片模型"
+          }
+        }
+      }
+    },
+    "Remove declared image support": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove declared image support"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除图片支持声明"
+          }
+        }
+      }
+    },
+    "Images are included only when you explicitly choose one for an AI action.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Images are included only when you explicitly choose one for an AI action."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅在 AI 动作中明确选择图片后，才会将其加入请求。"
+          }
+        }
+      }
+    },
     "Workflow steps": {
       "localizations": {
         "en": {

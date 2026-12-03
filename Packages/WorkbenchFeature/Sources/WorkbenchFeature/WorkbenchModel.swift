@@ -326,7 +326,7 @@ enum WorkbenchLifecycleError: Error { case shuttingDown }
         if let reviewConfiguration { bootstrapConfiguration = reviewConfiguration }
         else if FileManager.default.fileExists(atPath: url.path) {
             let decoded = try JSONDecoder().decode(AppConfiguration.self, from: Data(contentsOf: url))
-            guard decoded.schemaVersion == 5 else { throw CocoaError(.coderReadCorrupt) }
+            guard decoded.schemaVersion == AppConfiguration.currentSchemaVersion else { throw CocoaError(.coderReadCorrupt) }
             bootstrapConfiguration = decoded
             statisticsEnabled = decoded.activityEnabled
         } else {
@@ -638,7 +638,7 @@ enum WorkbenchLifecycleError: Error { case shuttingDown }
     /// 各窗口按自己的查询重读；不把整库正文发布到 MainActor。
     public func refreshClipboard() { clipboardRevision &+= 1 }
     public func requestAccessibility() { guard allowContextCapture || desktopReviewAvailable else { settingsNoticeMessage = noticeKey("Context capture is disabled in isolated smoke mode"); return }; desktop.requestAccessibility() }
-    public func saveAPIConfiguration(endpoint: String, modelName: String, localHTTP: Bool, tokenParameter: String, apiKey: String, modelSettings: AIModelSettings? = nil) -> Bool {
+    public func saveAPIConfiguration(endpoint: String, modelName: String, localHTTP: Bool, tokenParameter: String, apiKey: String, modelSettings: AIModelSettings? = nil, imageSettings: AIImageSettings? = nil) -> Bool {
         invalidateModelInventories()
         guard !isDesktopReview else { desktopReviewUnavailable(); return false }
         guard allowContextCapture || apiKey.isEmpty else {
@@ -651,6 +651,7 @@ enum WorkbenchLifecycleError: Error { case shuttingDown }
             var next = configuration
             next.endpoint = url.absoluteString; next.model = modelName; next.localHTTP = localHTTP; next.tokenLimitParameter = tokenParameter
             if let modelSettings { try modelSettings.validate(); next.aiModelSettings = modelSettings }
+            if let imageSettings { try imageSettings.validate(); next.aiImageSettings = imageSettings }
             next = try preparedApplicationActionConfiguration(preparedAIConfiguration(next))
             try persistAPIConfiguration(next, apiKey: apiKey)
             configuration = next; applyConfigurationEffects(); settingsNoticeMessage = noticeKey("API configuration saved"); return true

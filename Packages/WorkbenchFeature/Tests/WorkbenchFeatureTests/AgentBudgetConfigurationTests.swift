@@ -8,15 +8,15 @@ import AgentCore
         let encoder = JSONEncoder(), decoder = JSONDecoder()
         var document = try #require(JSONSerialization.jsonObject(with: encoder.encode(AppConfiguration())) as? [String: Any])
         let initial = try #require(document["agents"] as? [[String: Any]])
-        #expect(document["schemaVersion"] as? Int == 5 && initial[0]["maxRunTokens"] is NSNull)
+        #expect(document["schemaVersion"] as? Int == 6 && initial[0]["maxRunTokens"] is NSNull)
         for version in [1, 2, 3] {
-            var legacy = document; legacy["schemaVersion"] = version
+            var legacy = document; legacy["schemaVersion"] = version; legacy.removeValue(forKey: "aiImageSettings")
             if version < 3 { legacy.removeValue(forKey: "savedApplicationActions") }
             if version == 1 { legacy.removeValue(forKey: "aiModelSettings"); legacy.removeValue(forKey: "aiSettingsRevision") }
             #expect(throws: (any Error).self) { try decoder.decode(AppConfiguration.self, from: JSONSerialization.data(withJSONObject: legacy)) }
             legacy["agents"] = initial.map { value in var copy = value; copy.removeValue(forKey: "maxRunTokens"); copy.removeValue(forKey: "estimatedCostLimit"); return copy }
             let decoded = try decoder.decode(AppConfiguration.self, from: JSONSerialization.data(withJSONObject: legacy))
-            #expect(decoded.schemaVersion == 5 && decoded.agents[0].maxRunTokens == nil)
+            #expect(decoded.schemaVersion == 6 && decoded.agents[0].maxRunTokens == nil)
         }
         for invalid: Any in [0, -1, true, 1.5, "100", 1_000_000_001] {
             var rows = initial; rows[0]["maxRunTokens"] = invalid; document["agents"] = rows

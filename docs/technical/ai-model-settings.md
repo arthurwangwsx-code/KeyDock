@@ -37,7 +37,9 @@ continuation、工具参数与编码临时副本纳入原32MiB联合接纳，不
 
 pending快捷键、attempt、调度和Workflow授权纳入有效设置指纹／策略版本；改变模型、思考或输出语言会使旧审批失效。在途结果仍保留自己的事实。费率按准确服务身份与wire模型匹配，继续只累计leaf调用，不以显示名计价。
 
-模型策略最初由schema2引入并迁移v1，保留旧非空modelOverride；当前主配置已升至schema3，仍读取1／2，详见[应用动作迁移](application-action-configuration.md)。Agent新增字段显式缺省解码。导出覆盖新定义／引用／继承，不包含凭据与运行授权。签名安装／回退纳入配置reader能力；旧包不能忽略再重写丢弃新设置。DesktopReview只接受其窄配置，不能因新增字段开放AI。
+模型策略最初由schema2引入并迁移v1，保留旧非空modelOverride；主配置现在为schema6，仍读取1–5。应用动作、token及费用门槛分别由3／4／5引入；6明确保存独立的`aiImageSettings`，旧schema夹带该字段会被拒绝。导出覆盖新定义／引用／继承，不包含凭据与运行授权。签名安装／回退纳入配置reader能力；旧包不能忽略再重写丢弃新设置。DesktopReview只接受其窄配置，并显式核对图片设置仍为baseline，不能因新增字段开放AI。
+
+图片设置保留全局策略、场景继承／禁用和最多64个准确服务／模型UTF-8／协议声明。官方已核实目录与用户声明分别显示；/models清单不生成能力。动作覆盖模型或协议后，只有准确匹配声明才能生效。`FrozenAIExecutionSettings`的配置与指纹冻结本次策略、声明及图像目录版本，已开始的运行不跟随设置修改；设置A→B→A仍发布新revision。原图选择、全局驻留预算和恢复保护继续依[原图合同](ai-original-image-input.md)完成。
 
 ## 验收
 

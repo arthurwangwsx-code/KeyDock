@@ -53,13 +53,14 @@ public struct AIProviderConfiguration: Codable, Equatable, Sendable {
     public var serviceEndpoint: URL?
     public var allowsUnverifiedReasoning: Bool
     public var imageCapabilityDeclaration: AIImageCapabilityDeclaration?
+    public var imageInputEnabled: Bool
     public var serviceIdentityEndpoint: URL { serviceEndpoint ?? endpoint }
 
     public init(endpoint: URL, model: String, allowsLocalHTTP: Bool = false,
                 tokenLimitParameter: TokenLimitParameter = .maxCompletionTokens, timeout: TimeInterval = 120,
                 requestProtocol: AIRequestProtocol = .chatCompletions, reasoningEffort: String? = nil,
                 maxOutputTokens: Int = 2048, serviceEndpoint: URL? = nil, allowsUnverifiedReasoning: Bool = false,
-                imageCapabilityDeclaration: AIImageCapabilityDeclaration? = nil) {
+                imageCapabilityDeclaration: AIImageCapabilityDeclaration? = nil, imageInputEnabled: Bool = true) {
         self.endpoint = endpoint
         self.model = model
         self.allowsLocalHTTP = allowsLocalHTTP
@@ -69,9 +70,10 @@ public struct AIProviderConfiguration: Codable, Equatable, Sendable {
         self.serviceEndpoint = serviceEndpoint
         self.allowsUnverifiedReasoning = allowsUnverifiedReasoning
         self.imageCapabilityDeclaration = imageCapabilityDeclaration
+        self.imageInputEnabled = imageInputEnabled
     }
 
-    private enum CodingKeys: String, CodingKey { case endpoint, model, allowsLocalHTTP, tokenLimitParameter, timeout, requestProtocol, reasoningEffort, maxOutputTokens, serviceEndpoint, allowsUnverifiedReasoning, imageCapabilityDeclaration }
+    private enum CodingKeys: String, CodingKey { case endpoint, model, allowsLocalHTTP, tokenLimitParameter, timeout, requestProtocol, reasoningEffort, maxOutputTokens, serviceEndpoint, allowsUnverifiedReasoning, imageCapabilityDeclaration, imageInputEnabled }
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         self.init(endpoint: try c.decode(URL.self, forKey: .endpoint), model: try c.decode(String.self, forKey: .model),
@@ -83,7 +85,8 @@ public struct AIProviderConfiguration: Codable, Equatable, Sendable {
             maxOutputTokens: try c.decodeIfPresent(Int.self, forKey: .maxOutputTokens) ?? 2048,
             serviceEndpoint: try c.decodeIfPresent(URL.self, forKey: .serviceEndpoint),
             allowsUnverifiedReasoning: try c.decodeIfPresent(Bool.self, forKey: .allowsUnverifiedReasoning) ?? false,
-            imageCapabilityDeclaration: try c.decodeIfPresent(AIImageCapabilityDeclaration.self, forKey: .imageCapabilityDeclaration))
+            imageCapabilityDeclaration: try c.decodeIfPresent(AIImageCapabilityDeclaration.self, forKey: .imageCapabilityDeclaration),
+            imageInputEnabled: try c.decodeIfPresent(Bool.self, forKey: .imageInputEnabled) ?? true)
     }
     public static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.endpoint == rhs.endpoint && lhs.model.utf8.elementsEqual(rhs.model.utf8) && lhs.allowsLocalHTTP == rhs.allowsLocalHTTP
@@ -91,6 +94,7 @@ public struct AIProviderConfiguration: Codable, Equatable, Sendable {
             && lhs.reasoningEffort == rhs.reasoningEffort && lhs.maxOutputTokens == rhs.maxOutputTokens && lhs.serviceEndpoint == rhs.serviceEndpoint
             && lhs.allowsUnverifiedReasoning == rhs.allowsUnverifiedReasoning
             && lhs.imageCapabilityDeclaration == rhs.imageCapabilityDeclaration
+            && lhs.imageInputEnabled == rhs.imageInputEnabled
     }
 
     public func validate() throws {

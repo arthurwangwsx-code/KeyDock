@@ -15,12 +15,13 @@ extension WorkbenchModel {
             let endpoint: String, model: String, language: String, tokenParameter: String
             let localHTTP: Bool
             let settings: AIModelSettings
+            let imageSettings: AIImageSettings
             let actions: [Action]
             let agents: [Action]
         }
         func stamp(_ c: AppConfiguration) -> String? {
             objectFingerprint(Policy(endpoint: c.endpoint, model: c.model, language: c.language, tokenParameter: c.tokenLimitParameter,
-                localHTTP: c.localHTTP, settings: c.aiModelSettings,
+                localHTTP: c.localHTTP, settings: c.aiModelSettings, imageSettings: c.aiImageSettings,
                 actions: c.aiActions.sorted { $0.id.uuidString < $1.id.uuidString }.map { .init(id: $0.id, model: $0.modelOverride, options: $0.modelOptions, scene: $0.scene) },
                 agents: c.agents.sorted { $0.id.uuidString < $1.id.uuidString }.map { .init(id: $0.id, model: $0.modelOverride, options: $0.modelOptions, scene: .agent) }))
         }
@@ -37,7 +38,7 @@ extension WorkbenchModel {
             outputLanguage: AIResponseLanguage(preference: configuration.language).rawValue,
             allowsLocalHTTP: configuration.localHTTP,
             tokenLimitParameter: TokenLimitParameter(rawValue: configuration.tokenLimitParameter) ?? .maxCompletionTokens,
-            requiresTools: requiresTools)
+            requiresTools: requiresTools, imageSettings: configuration.aiImageSettings)
     }
     func resolveAISettings(action: AIActionPreset, scene: AIScene? = nil) throws -> FrozenAIExecutionSettings {
         try resolveAISettings(scene: scene ?? action.scene ?? .text, override: action.modelOptions ?? .init(),

@@ -7,7 +7,7 @@ import MacAdapters
 enum ConfigurationExportProjection {
     static func make(source: ConfigurationExportSource, sections: Set<ConfigurationExportSection>, maximumBytes: Int = ConfigurationExportBudget.maximumBytes) throws -> FrozenConfigurationExport {
         guard !sections.isEmpty else { throw ConfigurationExportError.noSections }
-        guard source.configuration.schemaVersion == 5 else { throw ConfigurationExportError.invalidDefinition("configuration.schemaVersion") }
+        guard source.configuration.schemaVersion == AppConfiguration.currentSchemaVersion else { throw ConfigurationExportError.invalidDefinition("configuration.schemaVersion") }
         if let canonical = source.configuration.savedApplicationActions, canonical != source.applicationActions {
             throw ConfigurationExportError.invalidDefinition("configuration.savedApplicationActions")
         }
@@ -276,7 +276,9 @@ enum ConfigurationExportProjection {
             return .init(id: v.id, name: v.name)
         }
         try check("resources.aiService.modelSettings") { try c.aiModelSettings.validate() }
+        try check("resources.aiService.imageSettings") { try c.aiImageSettings.validate() }
         return .init(aiService: .init(endpoint: c.endpoint, model: c.model, localHTTP: c.localHTTP, tokenLimitParameter: c.tokenLimitParameter,
-            modelSettings: c.aiModelSettings, modelCatalogVersion: AIModelCatalog.version), mcpServers: servers, searchFolders: folders, aiRates: rates)
+            modelSettings: c.aiModelSettings, modelCatalogVersion: AIModelCatalog.version,
+            imageSettings: c.aiImageSettings, imageCatalogVersion: AIImageInputPolicy.catalogVersion), mcpServers: servers, searchFolders: folders, aiRates: rates)
     }
 }

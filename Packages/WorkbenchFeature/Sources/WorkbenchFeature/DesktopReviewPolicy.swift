@@ -25,7 +25,8 @@ enum DesktopReviewConfigurationCodec {
     }
     static func validate(_ value: AppConfiguration) throws {
         let defaults = baseline()
-        guard value.schemaVersion == 5, value.savedApplicationActions == [], value.aiModelSettings == defaults.aiModelSettings,
+        guard value.schemaVersion == AppConfiguration.currentSchemaVersion, value.savedApplicationActions == [],
+              value.aiModelSettings == defaults.aiModelSettings, value.aiImageSettings == defaults.aiImageSettings,
               value.aiSettingsRevision == defaults.aiSettingsRevision, ["system", "en", "zh-Hans"].contains(value.language),
               ["system", "light", "dark"].contains(value.appearance), value.launcherShortcut == nil,
               Set(value.commandShortcuts.keys).isSubset(of: ["utility.clipboard"]),

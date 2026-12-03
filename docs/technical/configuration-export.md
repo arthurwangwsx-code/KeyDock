@@ -8,7 +8,7 @@
 
 选择类别→捕获一致快照→引用与预算预检→审阅冻结JSON及排除项→系统保存。预览和保存使用同一份Data；选项变化需要刷新，另处配置变化不偷偷替换已审字节。取消、失败、关闭、shutdown和迟到回调复用现有presentation／attempt围栏，失败保留候选。
 
-采用`KeyDock.configuration-export`、formatVersion=1／section schemaVersion=1、生成版本、范围与排除manifest。总包8MiB、最多1024定义／4096引用，并继续施加各模型的字段与单项限额；编码前累计字节和数量，编码后再检查实际大小，超限整次拒绝、不截断。引用按每次出现计数，不能用集合去重绕过预算。
+采用`KeyDock.configuration-export`、formatVersion=1、各section独立schemaVersion、生成版本、范围与排除manifest。当前definitions为3、resources为4，其余section为1。resources.aiService增加有界图片策略、准确模型声明及图像能力目录版本，不包含原图、Base64或预览。总包8MiB、最多1024定义／4096引用，并继续施加各模型的字段与单项限额；编码前累计字节和数量，编码后再检查实际大小，超限整次拒绝、不截断。引用按每次出现计数，不能用集合去重绕过预算。
 
 六类默认全选，分别为preferences、definitions、shortcuts、desktop、schedules、resources。`AIActionPreset.shortcut`在shortcuts.aiActionShortcuts显式导出，definitions不夹带未选热键；原始commandShortcuts独立保留，不合并覆盖。部分选择不自动扩展范围：源中存在但未选择的定义／全局AI服务进入`unselectedDependencies`，指定target及requiredSection；真正的本机应用、可执行文件、目录、URL及编译工具需求才进入`externalReferences`。断链仍整次失败，部分包不宣称依赖闭包完整。
 

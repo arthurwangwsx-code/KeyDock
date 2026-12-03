@@ -166,6 +166,16 @@ struct AIServiceModelSections: View {
             session.modelName = value.model; var defaults = value; defaults.model = ""; session.aiModelSettings.defaults = defaults
         })
     }
+    private func imageConfiguration(scene: AIScene?) -> AIProviderConfiguration? {
+        guard let endpoint = URL(string: session.endpoint) else { return nil }
+        var models = session.aiModelSettings, images = session.aiImageSettings
+        if scene == nil { models.scenes = [:]; images.scenes = [:] }
+        return try? AIModelResolver.resolve(endpoint: endpoint, globalModel: session.modelName, settings: models,
+            scene: scene ?? .text, outputLanguage: AIResponseLanguage(preference: store.configuration.language).rawValue,
+            allowsLocalHTTP: session.localHTTP,
+            tokenLimitParameter: TokenLimitParameter(rawValue: session.tokenParameter) ?? .maxCompletionTokens,
+            requiresTools: scene == .agent || scene == .readOnlyAgent, imageSettings: images).configuration
+    }
     var body: some View {
         Section {
             DisclosureGroup(L("Advanced model and connection settings"), isExpanded: $showAdvanced) {
@@ -185,6 +195,7 @@ struct AIServiceModelSections: View {
             AIModelSettingsFields(options: globalOptions, endpoint: session.endpoint, globalModel: session.modelName,
                 settings: session.aiModelSettings, scene: .text, isGlobal: true, localHTTP: session.localHTTP, language: store.configuration.language,
                 inventoryModels: session.modelInventory?.models ?? [], showsModelSelection: false)
+            AIImageSettingsFields(settings: $session.aiImageSettings, configuration: imageConfiguration(scene: nil), scene: nil)
             Text(L("Catalog verified on") + ": " + AIModelCatalog.verifiedOn).font(.caption).foregroundStyle(.secondary)
             Link(L("Open official model guidance"), destination: AIModelCatalog.sourceURL)
             Text(L("Requests go directly to this endpoint. Input is sent only when an AI action runs. Keys are stored in Keychain, never in configuration or logs.")).font(.caption).foregroundStyle(.secondary)
@@ -201,6 +212,7 @@ struct AIServiceModelSections: View {
                 isScenario: true, localHTTP: session.localHTTP, language: store.configuration.language,
                 requiresTools: session.aiModelScene == .agent || session.aiModelScene == .readOnlyAgent,
                 inventoryModels: session.modelInventory?.models ?? [])
+            AIImageSettingsFields(settings: $session.aiImageSettings, configuration: imageConfiguration(scene: session.aiModelScene), scene: session.aiModelScene)
             Text(L("Explicit action or profile settings override the scenario. Each workflow AI step keeps its action override, then inherits Workflow AI steps.")).font(.caption).foregroundStyle(.secondary)
             }
         }

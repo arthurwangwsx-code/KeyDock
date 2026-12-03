@@ -154,6 +154,7 @@ private struct LauncherCatalogProvider: CommandProviding {
     }
     @Published public var modelName = "" { didSet { apiSaveNotice = .none } }
     @Published var aiModelSettings = AIModelSettings() { didSet { apiSaveNotice = .none } }
+    @Published var aiImageSettings = AIImageSettings() { didSet { apiSaveNotice = .none } }
     @Published var aiModelScene = AIScene.translation
     @Published public var localHTTP = false { didSet { apiSaveNotice = .none; invalidateModelInventory() } }
     @Published public var tokenParameter = "max_completion_tokens" { didSet { apiSaveNotice = .none } }
@@ -187,6 +188,7 @@ private struct LauncherCatalogProvider: CommandProviding {
         pane = UserDefaults.standard.string(forKey: panePreferenceKey).flatMap(SettingsPane.init(rawValue:)) ?? .general
         endpoint = store.configuration.endpoint; modelName = store.configuration.model
         aiModelSettings = store.configuration.aiModelSettings
+        aiImageSettings = store.configuration.aiImageSettings
         localHTTP = store.configuration.localHTTP; tokenParameter = store.configuration.tokenLimitParameter
         prepareInitialAIService()
         modelInventorySubscription = store.$modelInventoryEpoch.dropFirst().sink { [weak self] _ in self?.invalidateModelInventory() }
