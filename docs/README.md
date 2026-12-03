@@ -4,6 +4,8 @@
 
 | 文档 | 用途 |
 |---|---|
+| [发行镜像恢复记录](implementation/dmg-cleanup-recovery-2026-12-04.md) | alpha.32已公证但正常卸载拒绝；新策略17项定向与真实／完整验证边界 |
+| [发行验证与待清理合同](technical/dmg-verification-cleanup.md) | 准确SHA、只读自有卷、逐次核验和独立pending状态；安装保持严格 |
 | [独立桌面验收最新复查](implementation/desktop-review-current-2026-12-03.md) | 418e937实际有界签名配对、权限拒绝三窗零粘贴与会话失效诊断；完整操作仍待验 |
 | [AI原图草稿与恢复](implementation/ai-image-input-2026-12-03.md) | 0c6a32e完整1195 Swift／197 Python、有界Preview、最小工作区四格／关闭侧栏／连续分片与恢复；完整矩阵及交付继续 |
 | [AI原图输入方案](technical/ai-original-image-input.md) | 临时值／安全读取／双协议、App入口与恢复保护已接线，原生及完整交付待验 |

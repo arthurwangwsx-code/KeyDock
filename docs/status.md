@@ -1,5 +1,7 @@
 # 当前状态总账
 
+2026-12-04发行恢复：alpha.32准确源e56871b已通过本机1195 Swift／197 Python／1110 key、系统OCR与同源CI，App／DMG公证Accepted，但CoreDeviceService拒绝普通卸载使上传前停止。现修复发行验证与清理分离，17项定向通过；完整脚本和真实包复验仍被共享资源门禁拒绝，原预算不变。新开发版本alpha.33，旧冻结候选保持原来源，安装仍严格停止；尚不宣称公开发行或完整产品验收。[准确记录](implementation/dmg-cleanup-recovery-2026-12-04.md)。
+
 2026-12-03发布优先：用户要求先发布可安装版本到GitHub，准备alpha.32预发行说明并保留完整产品未验边界。418e937独立Review原12GiB真实优化构建／签名通过，实际30处线程均1；原生查询／合并／复制入口及权限拒绝后的A/B/C零粘贴已观察。会话随后以targetIdentityChanged:applicationUnavailable失效，固定OSLog与正常收口保留，未放宽身份规则；真实插入仍待权限与有效新会话。[准确记录](implementation/desktop-review-current-2026-12-03.md)。
 
 2026-12-03工作区布局复验：干净0c6a32e通过1195 Swift／197 Python／1110 key、生产OCR双轮、原8GiB有界优化Preview及同源Core／Docs CI。最小内容820×560中英明暗四格、标准1000×680子集、带图退出／冷启动及中文紧凑连续分片手动滚动／主动停止分别观察；运行中关闭最后草稿后完整侧栏可直接点击，旧裁切失败保留，不推断唯一根因。两App／自有服务均正常结束。55.3仍保留完整矩阵；独立Review原12GiB实编被共享存储门禁以3拒绝，尚未编译／签名，54.1保留。[准确源证据及边界](implementation/ai-image-input-2026-12-03.md)。

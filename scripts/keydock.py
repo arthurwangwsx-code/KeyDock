@@ -408,7 +408,7 @@ def package_candidate(app=None, profile=None, resume_work=None):
     atomic_json(assets / "release-manifest.json", manifest)
     (assets / "SHA256SUMS.txt").write_text("".join(sha256(p) + "  " + p.name + "\n" for p in sorted(assets.iterdir()) if p.is_file()))
     verify_assets(assets)
-    verify_dmg(assets, manifest, expected_app=facts)
+    verify_dmg(assets, manifest, expected_app=facts, defer_cleanup=True)
     if source_identity() != identity:
         raise PipelineError("Source changed during notarization; verified files were kept in the local staging directory")
     if quality.digest(quality.require_local(identity)) != manifest["qualificationSHA256"]:
@@ -529,12 +529,16 @@ def verify_remote(repository, tag, expected_manifest=None):
             quality.verify_source(manifest["qualification"])
             quality.core_ci(manifest["source"], manifest["coreCI"]["id"])
         app = unpack_release(temporary, Path(temporary) / "unpacked")
-        verify_dmg(temporary, manifest, expected_app=inspect_app(app))
+        verify_dmg(temporary, manifest, expected_app=inspect_app(app), defer_cleanup=True)
     return manifest
 
 
-def verify_dmg(directory, manifest, expected_app=None):
-    dmg = Path(directory) / next(a["name"] for a in manifest["assets"] if a["name"].endswith(".dmg"))
+def verify_dmg(directory, manifest, expected_app=None, defer_cleanup=False):
+    asset = next(a for a in manifest["assets"] if a["name"].endswith(".dmg"))
+    dmg = Path(directory) / asset["name"]
+    trusted_image = delivery.file_record(dmg) if defer_cleanup else None
+    if trusted_image is not None and (trusted_image["sha256"] != asset.get("sha256") or trusted_image["bytes"] != asset.get("bytes")):
+        raise PipelineError("DMG differs from the exact release manifest")
     run(["/usr/bin/codesign", "--verify", "--strict", dmg], capture=True)
     details = subprocess.run(["/usr/bin/codesign", "-d", "--verbose=4", dmg], capture_output=True, text=True, check=True).stderr
     if not re.search(r"^Authority=Developer ID Application:", details, flags=re.M) or not re.search(r"^TeamIdentifier=" + re.escape(CONFIG["teamID"]) + r"$", details, flags=re.M):
@@ -544,8 +548,10 @@ def verify_dmg(directory, manifest, expected_app=None):
     if expected_app is None:
         with tempfile.TemporaryDirectory(prefix="keydock-zip-identity-") as temporary:
             app = unpack_release(directory, temporary)
-            verify_dmg_contents(dmg, inspect_app(app))
-    else: verify_dmg_contents(dmg, expected_app)
+            verify_dmg_contents(dmg, inspect_app(app), defer_cleanup=defer_cleanup)
+    else: verify_dmg_contents(dmg, expected_app, defer_cleanup=defer_cleanup)
+    if trusted_image is not None and delivery.file_record(dmg) != trusted_image:
+        raise PipelineError("Release image changed during signature and content verification")
 
 
 def compare_app_payloads(actual, expected):
@@ -554,7 +560,12 @@ def compare_app_payloads(actual, expected):
         raise PipelineError("DMG App differs from the qualified ZIP App")
 
 
-def verify_dmg_contents(dmg, expected_app):
+def verify_dmg_contents(dmg, expected_app, defer_cleanup=False):
+    if defer_cleanup:
+        import dmg_verification
+        return dmg_verification.verify(dmg, expected_app,
+            ROOT / ".local/release-delivery/verified-images", RUN_DIR / "dmg-verifications",
+            inspect_app, compare_app_payloads, run)
     # 只读挂载到独占目录；从不选择用户现有卷，也不force detach。
     directory = Path(tempfile.mkdtemp(prefix="keydock-dmg-identity-")).resolve()
     mount = directory / "volume"; mount.mkdir()

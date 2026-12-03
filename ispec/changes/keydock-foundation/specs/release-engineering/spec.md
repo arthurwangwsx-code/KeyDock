@@ -29,6 +29,14 @@
 ### Requirement: 可信发行资产
 正式发行流水线 MUST 验证Developer ID team、Hardened Runtime、Apple公证Accepted、装订与Gatekeeper，全部修改完成后计算最终ZIP／DMG摘要。
 
+#### Scenario: 内容合格但系统拒绝普通卸载
+- **WHEN** 发布环节已重新验证准确镜像SHA、只读自有卷、App完整身份及Gatekeeper，而普通卸载明确被CoreDeviceService或模拟器关闭状态拒绝
+- **THEN** 内容记录PASS，清理单独记录pending并保留持久镜像、挂载路径和系统原因；可继续发行该合格资产，每次再次消费须重新核验，不能把清理记成成功；安装替换仍使用严格停止规则
+
+#### Scenario: 待清理挂载复用或未知清理错误
+- **WHEN** 同一SHA镜像再次核验，或系统返回未识别的卸载失败
+- **THEN** 只复用准确缓存inode、当前UID、准确路径和只读状态全部匹配的挂载，并重验App和Gatekeeper；身份漂移、验证失败、未知错误或清理超时均停止发行，保留失败证据
+
 #### Scenario: 公证失败
 - **WHEN** Apple返回非Accepted或缺少有效结果
 - **THEN** 流程停止且不公开发行，不自动降级签名或篡改系统安全策略
