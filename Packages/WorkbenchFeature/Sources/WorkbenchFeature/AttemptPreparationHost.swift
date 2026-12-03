@@ -185,22 +185,23 @@ extension WorkbenchModel {
     }
 
     func publishAttempt(_ begun: InvocationBeginReceipt, context: AttemptExecutionContext?) {
-        if let index = tasks.firstIndex(where: { $0.id == begun.receipt.id }) { tasks[index].runAttempt = begun.receipt.runAttempt }
+        if let index = tasks.firstIndex(where: { $0.id == begun.receipt.id }) { tasks[index].runAttempt = begun.receipt.runAttempt; tasks[index].inputShape = begun.receipt.inputShape }
     }
 
     func beginOwnedReceipt(store: InvocationStore, id: UUID, name: String, authorization: ExecutionRequest,
                            configurationFingerprint: String? = nil, initialMessage: String = "",
                            runDefinition: RunDefinitionReference? = nil, attempt: AttemptExecutionContext? = nil,
                            materialCapture: TaskMaterialCapture? = nil, runTokenBudget: RunTokenBudgetSnapshot? = nil,
-                           runEstimatedCostBudget: RunEstimatedCostBudget? = nil, workflowRun: WorkflowRunRecord? = nil) async throws -> InvocationWorkerOwnership {
+                           runEstimatedCostBudget: RunEstimatedCostBudget? = nil, workflowRun: WorkflowRunRecord? = nil, inputShape: InvocationInputShape? = nil) async throws -> InvocationWorkerOwnership {
         var owner: InvocationWorkerOwnership?
         do {
             // 新尝试在取消／关闭时不得消费旧审阅；普通已接纳任务仍写入取消终态所需的intent。
             if let attempt { try Task.checkCancellation(); try attempt.validate(in: self) }
             if let attempt { guard attempt.id == id, attempt.review.definition == runDefinition else { throw AttemptPreparationError.changed } }
+            if let attempt { guard (inputShape == .unretainedImage) == (attempt.image != nil) else { throw AttemptPreparationError.invalidInput } }
             let begun = try await store.begin(id: id, name: name, commandID: authorization.commandID,
                 commandVersion: authorization.commandVersion, configurationFingerprint: configurationFingerprint,
-                caller: authorization.caller.rawValue, initialMessage: initialMessage, runDefinition: runDefinition, runTokenBudget: runTokenBudget, runEstimatedCostBudget: runEstimatedCostBudget, workflowRun: workflowRun,
+                caller: authorization.caller.rawValue, initialMessage: initialMessage, runDefinition: runDefinition, runTokenBudget: runTokenBudget, runEstimatedCostBudget: runEstimatedCostBudget, workflowRun: workflowRun, inputShape: inputShape,
                 recovering: attempt?.review.recovery)
             let ownership = InvocationWorkerOwnership(store: store, begun: begun); owner = ownership
             publishAttempt(begun, context: attempt)
@@ -227,15 +228,31 @@ extension WorkbenchModel {
         }
     }
 
-    func admitAttempt(_ review: AttemptPreparationReview, input: String, isCurrent: @escaping @MainActor () -> Bool,
+    func imageSettingsForAttempt(_ review: AttemptPreparationReview) -> FrozenAIExecutionSettings? {
+        guard case .action(let action)? = SavedRunDefinition.resolve(review.definition, in: configuration) else { return nil }
+        return try? resolveAISettings(action: action)
+    }
+    func selectAttemptImage(_ url: URL, presentation: AttemptPreparationPresentation) {
+        guard let review = presentation.review, presentation.phase == .ready, isCurrentAttemptReview(review),
+              imageSettingsForAttempt(review) != nil else { return }
+        trackImageRead(presentation.imageInput.load(url, isCurrent: { [weak self, weak presentation] in
+            guard let self, let presentation else { return false }
+            return presentation.phase == .ready && presentation.review?.id == review.id && self.isCurrentAttemptReview(review)
+        }))
+    }
+    func admitAttempt(_ review: AttemptPreparationReview, input: String, image: AISelectedImage? = nil, imageOmissionAcknowledged: Bool = false, isCurrent: @escaping @MainActor () -> Bool,
                       didAdmit: @escaping @MainActor (UUID) -> Void = { _ in }) async throws -> InvocationWorkerOwnership {
         guard isCurrent(), isCurrentAttemptReview(review), input.utf8.count <= TaskTextLimits.inputBytes,
-              !review.requiresInput || !input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              !review.requiresInput || !input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || image != nil,
+              !review.requiresImageDecision || image != nil || imageOmissionAcknowledged,
               let definition = SavedRunDefinition.resolve(review.definition, in: configuration) else { throw AttemptPreparationError.changed }
+        if image != nil {
+            guard let settings = imageSettingsForAttempt(review), AIImageInputPolicy.evidence(for: settings.configuration) != .unknown else { throw AIImageInputError.unsupportedModel }
+        }
         let waiter = AttemptAdmissionWaiter()
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
-                let ticket = AttemptExecutionContext(review: review, input: input, isCurrent: isCurrent, completion: {
+                let ticket = AttemptExecutionContext(review: review, input: input, image: image, imageOmissionAcknowledged: imageOmissionAcknowledged, isCurrent: isCurrent, completion: {
                     if case .success(let owner) = $0 { didAdmit(owner.id) }
                     continuation.resume(with: $0)
                 })
@@ -246,6 +263,7 @@ extension WorkbenchModel {
                 case .command(let value): launched = runCommand(value, caller: .user, showWorkspace: false, attempt: ticket)
                 case .action(let value):
                     let draft = createDraft(actionID: value.id, input: input, source: .manual)
+                    if let image { draft.imageInput.adopt(image) }
                     launched = ownsDraft(draft) ? runAI(action: value, draft: draft, caller: .user, attempt: ticket) : nil
                 case .agent(let value): launched = runAgent(value, input: input, attempt: ticket)
                 case .workflow(let value): launched = runWorkflow(value, input: input, interaction: true, runID: ticket.id, attempt: ticket)

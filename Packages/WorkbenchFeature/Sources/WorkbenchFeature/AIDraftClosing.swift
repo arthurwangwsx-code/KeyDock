@@ -6,9 +6,11 @@ import Foundation
     let revision: UUID
     let preview: String
     let sourceTitle: String
+    let imageName: String?
     init(document: AIDraftDocument) {
         self.document = document; revision = document.revision
         preview = String(document.input.prefix(160)); sourceTitle = document.inputSourceTitle
+        imageName = document.imageInput.selection?.snapshot.displayName
     }
     func isCurrent(in store: WorkbenchModel) -> Bool { store.ownsDraft(document) && !document.isClosing && document.revision == revision }
     func perform(in store: WorkbenchModel) async -> Bool {
@@ -29,6 +31,7 @@ extension WorkbenchModel {
         if latestAutoCopyRunID.map(runs.contains) == true { latestAutoCopyRunID = nil }
         let handles = taskHandles.filter { runs.contains($0.key) }
         for id in handles.keys { cancelTask(id) }
+        await draft.imageInput.waitForReads()
         for handle in handles.values { await handle.value }
         guard drafts[draft.id] === draft else { return draft.isDiscarded }
         // 结果与已打开的命令编辑稿是独立事实；此动作只释放当前输入文档。

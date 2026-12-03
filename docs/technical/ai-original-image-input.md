@@ -1,6 +1,6 @@
 # AI原图输入建设方案（进行中）
 
-2026-12-03。初稿基于KeyDock 008c14d与AiBox Provider的只读设计分析。当前已实现临时图片值、身份固定读取、两种协议wire及全局／场景能力设置；最新设置增量216项Swift定向、188项Python通过，原生UI与正式交付另验。App选图／预览、内存池及恢复保护尚未接通，完整能力仍为PARTIAL。见[基础层复查](../implementation/ai-image-foundation-2026-12-03.md)和[设置接线](../implementation/ai-image-settings-2026-12-03.md)。不把OCR文字或底层API当作App原图闭环已完成。
+2026-12-03。初稿基于KeyDock 008c14d与AiBox Provider的只读设计分析。临时图片值、身份固定读取、两种协议wire及全局／场景设置已实现；设置增量216项Swift定向、188项Python及准确源3fae831的core CI通过。App选图／预览、内存池、请求及恢复保护的276项Swift／190项Python定向通过，完整本机／原生及正式交付仍待验，完整能力仍PARTIAL。见[基础层复查](../implementation/ai-image-foundation-2026-12-03.md)、[设置接线](../implementation/ai-image-settings-2026-12-03.md)和[App增量](../implementation/ai-image-input-2026-12-03.md)。不把OCR文字或底层API当作App原图闭环已完成。
 
 ## 现状与参考
 
@@ -32,4 +32,4 @@
 
 2026-12-03逐项核对官方模型页面：[Sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol)、[Astra](https://developers.openai.com/api/docs/models/gpt-6.2-astra)、[Terra](https://developers.openai.com/api/docs/models/gpt-6.1-terra)、[Luna](https://developers.openai.com/api/docs/models/gpt-6-luna)及[4.1 mini](https://developers.openai.com/api/docs/models/gpt-4.1-mini)。只登记明确核对的图像输入与两种端点，不根据名称前缀或/models新增能力；不改变用户默认模型和现有推荐目录。
 
-全局／场景图片策略已进入共同解析器，准确服务／模型／协议声明与目录版本进入冻结指纹；schema6和resources导出4显式保存有界metadata，旧reader安装／回退拒绝已合成验证。下一步须在读取凭据前连接App图片请求预检，加入选择／缩略预览／移除、草稿revision、全局驻留预算及真实worker收口归还；最小输入形态标识及新尝试的重新选图／明确改纯文字须同步保护回执reader。Invocation仍为Envelope5，没有新图片历史落盘或自动恢复路径。
+全局／场景图片策略已进入共同解析器，准确服务／模型／协议声明与目录版本进入冻结指纹；schema6和resources导出4显式保存有界metadata，旧reader安装／回退拒绝已合成验证。新增App主动作已在读取凭据前连接图片预检，草稿与准备页共用选择／预览／移除；共享4×6MiB选择和2×32MiB编码槽，寿命覆盖真实worker收口。Mac实际解码另限制单边32768像素，方向修正只作用于512边长8bit预览，发送原字节不改。Invocation新增Envelope6的最小未保留图片标识，恢复须重选或明确改纯文字，相关reader／安装保护已写入；这些App代码的276项Swift／190项Python定向通过，完整本机、原生与正式资格仍待验证。

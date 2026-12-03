@@ -63,6 +63,7 @@ enum WorkbenchLifecycleError: Error { case shuttingDown }
         set { applicationIndexNoticeMessage = .verbatim(newValue) }
     }
     @Published public internal(set) var drafts: [UUID: AIDraftDocument] = [:]
+    var imageReadOperations: [UUID: Task<Void, Never>] = [:]
     @Published public internal(set) var pendingCommandReviews: [PendingCommandReview] = []
     var activeCommandReviews: [UUID: PendingCommandReview] = [:]
     @Published public internal(set) var isClearingHistory = false
@@ -414,6 +415,8 @@ enum WorkbenchLifecycleError: Error { case shuttingDown }
     }
     public func shutdown() {
         isShuttingDown = true; monitor.stop(); desktop.applicationCatalog.stop()
+        for draft in drafts.values { draft.imageInput.discard() }
+        for task in imageReadOperations.values { task.cancel() }
         revokeTaskMaterialCaptures(disabling: true)
         clearTextContextInputs()
         cancelDesktopWorkspaceRuns(); workspaceApplications.close()
@@ -431,6 +434,7 @@ enum WorkbenchLifecycleError: Error { case shuttingDown }
     }
     public func shutdownAndWait() async {
         shutdown(); let handles = taskHandles
+        for task in Array(imageReadOperations.values) { await task.value }
         let configurationHandles = Array(configurationOperations.values)
         for handle in handles.values { await handle.value }
         let contributionHandles = Array(contributionActionTasks.values)

@@ -26,9 +26,11 @@ private struct UsageReceipt: Codable {
 extension WorkbenchModel {
     /// 原生菜单与按钮共用当前草稿门槛；不让快捷键重启在途任务或运行已移除草稿。
     public func canRunAIFromInput(_ draft: AIDraftDocument?) -> Bool {
-        guard !isShuttingDown, let draft, ownsDraft(draft), !draft.isClosing, !draft.input.isEmpty,
+        guard !isShuttingDown, let draft, ownsDraft(draft), !draft.isClosing, !draft.imageInput.isLoading, !draft.imageInput.needsSelectionReview,
+              !draft.input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || draft.imageInput.selection != nil,
               let action = configuration.aiActions.first(where: { $0.id == draft.actionID }),
-              (try? resolveAISettings(action: action)) != nil else { return false }
+              let settings = try? resolveAISettings(action: action),
+              draft.imageInput.selection == nil || AIImageInputPolicy.evidence(for: settings.configuration) != .unknown else { return false }
         return !tasks.contains { $0.id == draft.latestRunID && $0.isRunning }
     }
     @discardableResult public func runAIFromInput(_ draft: AIDraftDocument?) -> UUID? {
@@ -48,15 +50,28 @@ extension WorkbenchModel {
         runAI(action: action, draft: draft, caller: caller, attempt: nil)
     }
     @discardableResult func runAI(action: AIActionPreset, draft: AIDraftDocument, caller: ExecutionCaller, attempt: AttemptExecutionContext?) -> UUID? {
-        guard let input = validatedAIInput(draft) else { return nil }
+        guard let input = validatedAIInput(draft, allowsImage: true) else { return nil }
+        let frozenImage = draft.imageInput.selection
+        let request = AIRequest(messages: [.init(role: "system", content: action.prompt), .init(role: "user", content: input)], tools: [],
+            image: frozenImage.map { .init(messageIndex: 1, image: $0.snapshot.image) })
         let frozenOrigin = AIInputOrigin(draft)
         let service: ResolvedAIProvider
         let settings: FrozenAIExecutionSettings
+        let imageRequestLease: AIImageMemoryLease?
         let authorization: ExecutionRequest
         let id = attempt?.id ?? UUID()
         let runDefinition = savedRunReference(.action(action))
         let copiesAutomatically = attempt == nil && action.output == .copy
-        do { settings = try resolveAISettings(action: action); service = try provider(settings: settings); authorization = try authorizeHostAction(id: "ai." + action.id.uuidString, operation: .generateText, resource: settings.fingerprint + "|" + action.prompt + "|" + input, availableContext: [.explicitInput], modelOverride: action.modelOverride, caller: caller, invocation: id, aiSettings: settings) } catch { draft.noticeMessage = aiErrorNotice(error); return nil }
+        do {
+            settings = try resolveAISettings(action: action)
+            try AIImageInputPolicy.validate(request, configuration: settings.configuration)
+            imageRequestLease = frozenImage == nil ? nil : try AIImageMemoryPool.shared.acquire(.request)
+            service = try provider(settings: settings)
+            let imageScope = frozenImage.map { "|image:" + $0.snapshot.image.fingerprint } ?? ""
+            authorization = try authorizeHostAction(id: "ai." + action.id.uuidString, operation: .generateText,
+                resource: settings.fingerprint + "|" + action.prompt + "|" + input + imageScope,
+                availableContext: [.explicitInput], modelOverride: action.modelOverride, caller: caller, invocation: id, aiSettings: settings)
+        } catch { draft.noticeMessage = aiErrorNotice(error); return nil }
         guard reserveExecution(id, draft: draft, aiConversation: service.configuration.requestProtocol == .responses) else { return nil }
         draft.noticeMessage = .none
         draft.latestRunID = id; let revision = draft.revision
@@ -70,14 +85,15 @@ extension WorkbenchModel {
         let materialCapture = beginTaskMaterialCapture(id, definition: runDefinition, input: input)
         aiTaskIDs.insert(id)
         registerActivity(id,commandID:"ai.run",category:.ai)
-        let request = AIRequest(messages: [.init(role: "system", content: action.prompt), .init(role: "user", content: input)], tools: [])
         taskHandles[id] = Task { [weak self] in
+            // recorder.closeAndSnapshot等待真实HTTP worker；ARC不能在最后一次使用后提前归还槽位。
+            defer { withExtendedLifetime((request, frozenImage, imageRequestLease)) {} }
             guard let self else { return }
             var observations = AIUsageAccumulator()
             var outcome = "failed", receiptStarted = false
             var owner: InvocationWorkerOwnership?
             do {
-                owner = try await beginAIReceipt(id: id, kind: .text, authorization: authorization, runDefinition: runDefinition, attempt: attempt, materialCapture: materialCapture, configurationFingerprint: settings.fingerprint)
+                owner = try await beginAIReceipt(id: id, kind: .text, authorization: authorization, runDefinition: runDefinition, attempt: attempt, materialCapture: materialCapture, configurationFingerprint: settings.fingerprint, inputShape: frozenImage == nil ? nil : .unretainedImage)
                 receiptStarted = true
                 try Task.checkCancellation()
                 guard !isShuttingDown, !cancelledTaskIDs.contains(id) else { throw CancellationError() }
@@ -249,12 +265,15 @@ extension WorkbenchModel {
         }
         onOpenWorkspace?(.tasks(id))
     }
-    func validatedAIInput(_ draft: AIDraftDocument) -> String? {
+    func validatedAIInput(_ draft: AIDraftDocument, allowsImage: Bool = false) -> String? {
         guard !draft.isClosing else { return nil }
         guard ownsDraft(draft) else { if draft.notice.isEmpty { draft.noticeMessage = noticeKey("This draft is no longer available. Create a new draft to continue.") }; return nil }
         guard !isShuttingDown else { draft.noticeMessage = noticeKey("KeyDock is quitting. No new action was started."); return nil }
+        guard !draft.imageInput.isLoading else { draft.noticeMessage = noticeKey("Wait for the selected image to finish loading."); return nil }
+        guard !draft.imageInput.needsSelectionReview else { draft.noticeMessage = noticeKey("The image selection was not completed. Remove it or choose an image again."); return nil }
+        guard allowsImage || draft.imageInput.selection == nil else { draft.noticeMessage = noticeKey("This action accepts text only. Remove the image or choose an AI action."); return nil }
         let input = draft.input
-        guard !input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { draft.noticeMessage = noticeKey("Select text or enter input; context was not expanded"); return nil }
+        guard !input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || (allowsImage && draft.imageInput.selection != nil) else { draft.noticeMessage = noticeKey("Select text or enter input; context was not expanded"); return nil }
         guard input.utf8.count <= TaskTextLimits.inputBytes else { draft.noticeMessage = noticeKey("Input is too long. Split it into smaller parts; nothing was sent."); return nil }
         return input
     }
@@ -292,6 +311,9 @@ extension WorkbenchModel {
         if let error = error as? AgentRunCostError { return agentCostPauseNotice(error) }
         return switch error {
         case SessionAdmissionError.capacity: noticeKey("KeyDock is at its task or text limit. Finish a task or clear older history, then try again.")
+        case AIImageMemoryError.capacity: noticeKey("Image memory is full. Remove an image or wait for a request to finish.")
+        case AIImageInputError.unsupportedModel: noticeKey("This model is not configured for image input. Review AI Service settings or remove the image.")
+        case is AIImageInputError: noticeKey("The selected image is invalid. Choose it again; nothing was sent.")
         case AITextResultError.empty: noticeKey("The model returned no output. Nothing was copied or replaced.")
         case AITaskReceiptError.intentUnavailable: noticeKey("AI request was not sent because its task receipt could not be saved.")
         case HostDescriptorPolicyError.unavailable(let reasonKey): noticeKey(reasonKey)

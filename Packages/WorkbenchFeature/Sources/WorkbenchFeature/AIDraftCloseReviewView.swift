@@ -14,7 +14,10 @@ struct AIDraftCloseReviewView: View {
             Label(L("Close this AI draft?"),systemImage:"doc.badge.ellipsis").font(.title3.weight(.semibold))
             VStack(alignment:.leading,spacing:8) {
                 Text(intent.sourceTitle).font(.caption).foregroundStyle(.secondary).lineLimit(2)
-                Text(intent.preview.isEmpty ? L("No input") : intent.preview).font(.body).lineLimit(3).frame(maxWidth:.infinity,alignment:.leading)
+                if !intent.preview.isEmpty || intent.imageName == nil {
+                    Text(intent.preview.isEmpty ? L("No input") : intent.preview).font(.body).lineLimit(3).frame(maxWidth:.infinity,alignment:.leading)
+                }
+                if let name = intent.imageName { Label(name, systemImage: "photo").font(.callout).lineLimit(2).truncationMode(.middle) }
             }.padding(12).modifier(KDReadingSurface())
             Text(L("KeyDock cancels this draft’s requests and waits for them to finish before discarding its input and source. Task results keep their source labels, but selection replacement is disabled. Command editors already opened from suggestions are kept. Hiding the window keeps the draft.")).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
             if document.isClosing { HStack { ProgressView().controlSize(.small); Text(L("Closing draft after its tasks finish…")).font(.caption) } }

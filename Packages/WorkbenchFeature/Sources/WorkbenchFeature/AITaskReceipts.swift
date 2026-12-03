@@ -16,10 +16,10 @@ enum AITaskReceiptError: Error { case intentUnavailable }
 extension WorkbenchModel {
     @discardableResult func beginAIReceipt(id: UUID, kind: AITaskReceiptKind, authorization: ExecutionRequest,
                         runDefinition: RunDefinitionReference? = nil, attempt: AttemptExecutionContext? = nil,
-                        materialCapture: TaskMaterialCapture? = nil, configurationFingerprint: String? = nil, runTokenBudget: RunTokenBudgetSnapshot? = nil, runEstimatedCostBudget: RunEstimatedCostBudget? = nil, workflowRun: WorkflowRunRecord? = nil) async throws -> InvocationWorkerOwnership {
+                        materialCapture: TaskMaterialCapture? = nil, configurationFingerprint: String? = nil, runTokenBudget: RunTokenBudgetSnapshot? = nil, runEstimatedCostBudget: RunEstimatedCostBudget? = nil, workflowRun: WorkflowRunRecord? = nil, inputShape: InvocationInputShape? = nil) async throws -> InvocationWorkerOwnership {
         try await beginOwnedReceipt(store: aiInvocationStore, id: id, name: kind.rawValue, authorization: authorization,
                                     configurationFingerprint: configurationFingerprint,
-                                    runDefinition: runDefinition, attempt: attempt, materialCapture: materialCapture, runTokenBudget: runTokenBudget, runEstimatedCostBudget: runEstimatedCostBudget, workflowRun: workflowRun)
+                                    runDefinition: runDefinition, attempt: attempt, materialCapture: materialCapture, runTokenBudget: runTokenBudget, runEstimatedCostBudget: runEstimatedCostBudget, workflowRun: workflowRun, inputShape: inputShape)
     }
 
     func finishAIReceipt(_ id: UUID, owner: InvocationWorkerOwnership? = nil) async {
@@ -67,6 +67,7 @@ extension WorkbenchModel {
         task.restoredFromReceipt = true
         task.receiptIsAI = true
         task.runAttempt = receipt.runAttempt
+        task.inputShape = receipt.inputShape
         if let budget = receipt.runTokenBudget {
             if !acceptsUsageRestoreRead(usageRead) {
                 task.runTokenBudget = .init(maximumTokens: budget.maximumTokens, knownTokens: nil, completedTurns: 0, status: .usageUnavailable)
@@ -85,6 +86,7 @@ extension WorkbenchModel {
         if kind != .context { task.aiUsageSummary = .unknown }
         task.outputIsIncomplete = status == .interrupted
         if status == .interrupted { task.noticeMessage = noticeKey("Previous execution was interrupted. Outcome is unknown; it was not replayed.") }
+        if receipt.inputShape == .unretainedImage { task.noticeMessage = task.noticeMessage.appending(noticeKey("This run included an image that is not saved in task history.")) }
         // 没有draft、执行Task、resultTarget或审批callback；后续Task只读取子metadata，不重发或复制。
         tasks.append(task)
         if let record = receipt.workflowRun {

@@ -209,6 +209,27 @@ class InstallAppTests(unittest.TestCase):
         self.assertEqual(tree_digest(self.destination), tree_digest(modern))
         self.assertEqual(tree_digest(Path(record["backup_path"])), tree_digest(old))
 
+    def test_unretained_image_receipt_blocks_v5_reader_before_quit_or_exchange(self):
+        old = self.app("shape-v5-reader", "synthetic envelope v5 reader")
+        capability = current_data_compatibility()
+        capability["invocationEnvelope"] = {"readVersions": [1, 2, 3, 4, 5], "writeVersions": [1, 2, 3, 4, 5]}
+        (old / "synthetic-capability.json").write_text(json.dumps(capability))
+        installer.install(self.arguments(old, "shape-first"))
+        modern = self.app("shape-v6-reader", "synthetic envelope v6 reader")
+        args = self.arguments(modern, "shape-second"); record = installer.install(args)
+        folder = self.data_root / "ai-invocations"; folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+        path = folder / "invocations.json"
+        original = b'{"version":6,"receipts":[{"inputShape":"unretainedImage"}]}'
+        path.write_bytes(original); path.chmod(0o600)
+        self.calls.clear()
+        rollback = SimpleNamespace(rollback=args.receipt, helper=self.helper, quit_running=False, dry_run=False)
+        with self.assertRaises(PipelineError): installer.install(self.arguments(old, "shape-declined"))
+        with self.assertRaises(PipelineError): installer.rollback(rollback)
+        self.assertFalse(any("quit" in call for call in self.calls))
+        self.assertEqual(path.read_bytes(), original)
+        self.assertEqual(tree_digest(self.destination), tree_digest(modern))
+        self.assertEqual(tree_digest(Path(record["backup_path"])), tree_digest(old))
+
     def test_model_configuration_blocks_old_reader_install_and_rollback_without_touching_data(self):
         old = self.app("configuration-old", "synthetic old reader")
         (old / "synthetic-capability.json").write_text(json.dumps({"schemaVersion":2,"invocationEnvelope":{"readVersions":[1,2],"writeVersions":[1,2]},"taskMaterial":{"readVersions":[1],"writeVersions":[1]}}))

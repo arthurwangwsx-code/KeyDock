@@ -102,6 +102,7 @@ public struct WorkspaceView: View {
                     }
                     if task.source != nil || task.receiptIsAI {
                         Text(L("Run input") + " · " + task.inputSourceTitle).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+                        if task.inputShape == .unretainedImage { Text(L("This run included an image that is not saved in task history.")).font(.caption).foregroundStyle(.secondary) }
                         if store.isRemovedMCPSource(task.inputProvenance) { Text(L("This MCP source was removed. The imported text is kept as a snapshot.")).font(.caption).foregroundStyle(.secondary) }
                     }
                     AgentApprovalView(store:store,runID:task.id)

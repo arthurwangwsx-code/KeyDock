@@ -218,6 +218,7 @@ public struct RunningTaskItem: Identifiable {
     public var desktopWorkspaceID: UUID?
     public var desktopWorkspaceResult: DesktopWorkspaceRunResult?
     public var restoredFromReceipt = false
+    public var inputShape: InvocationInputShape?
     public var isRunning: Bool { finishedAt == nil }
     public var canCancel: Bool { isRunning && status != .handoffPending }
     public init(id: UUID, title: String, state: TaskStatus, output: String = "", exitCode: Int32? = nil, startedAt: Date = Date(), finishedAt: Date? = nil, draftID: UUID? = nil, titleKey: String? = nil, modelName: String? = nil) {
@@ -247,10 +248,12 @@ public struct RunningTaskItem: Identifiable {
     var inputSourceTitle: String { inputProvenance?.title ?? sourceTarget?.applicationName ?? source.title }
     public private(set) var sourceTarget: TargetSnapshot?
     public private(set) var revision = UUID()
+    let imageInput = AIImageDraft()
     init(input: String, actionID: UUID?, target: TargetSnapshot?, source: AIDraftSource = .manual, provenance: TextContextProvenance? = nil) {
         self.input = input.utf8.count <= TaskTextLimits.inputBytes ? input : ""
         self.actionID = actionID; sourceTarget = target; self.source = source
         inputProvenance = provenance
+        imageInput.onMutation = { [weak self] in self?.revision = UUID(); self?.objectWillChange.send() }
         if let provenance { revision = provenance.bodyRevision }
         if input.utf8.count > TaskTextLimits.inputBytes { discard(); noticeMessage = noticeKey("Input is too long. Split it into smaller parts; nothing was sent.") }
     }
@@ -259,12 +262,12 @@ public struct RunningTaskItem: Identifiable {
         guard text.utf8.count <= TaskTextLimits.inputBytes else { noticeMessage = noticeKey("Input is too long. Split it into smaller parts; nothing was sent."); return false }
         return true
     }
-    public func editInput(_ text: String) { guard accepts(text), !input.utf8.elementsEqual(text.utf8) else { return }; input = text; sourceTarget = nil; revision = UUID(); inputProvenance = inputProvenance?.edited(revision: revision, byteCount: text.utf8.count); source = inputProvenance == nil ? .manual : .importedContext; noticeMessage = .none }
-    public func useClipboard(_ text: String) { guard accepts(text), !input.utf8.elementsEqual(text.utf8) || source != .clipboard else { return }; input = text; sourceTarget = nil; inputProvenance = nil; source = .clipboard; revision = UUID(); noticeMessage = .none }
-    public func clearInput() { guard !isDiscarded, !isClosing else { return }; input = ""; sourceTarget = nil; inputProvenance = nil; source = .manual; revision = UUID(); noticeMessage = .none }
-    public func selectAction(_ id: UUID?) { guard !isDiscarded, !isClosing, actionID != id else { return }; actionID = id; latestRunID = nil; revision = UUID(); noticeMessage = .none }
-    func beginClosing() { revision = UUID(); isClosing = true }
-    func discard() { isDiscarded = true; input = ""; sourceTarget = nil; inputProvenance = nil; latestRunID = nil; source = .manual; revision = UUID(); isClosing = false }
+    public func editInput(_ text: String) { guard accepts(text), !input.utf8.elementsEqual(text.utf8) else { return }; imageInput.invalidatePending(); input = text; sourceTarget = nil; revision = UUID(); inputProvenance = inputProvenance?.edited(revision: revision, byteCount: text.utf8.count); source = inputProvenance == nil ? .manual : .importedContext; noticeMessage = .none }
+    public func useClipboard(_ text: String) { guard accepts(text), !input.utf8.elementsEqual(text.utf8) || source != .clipboard else { return }; imageInput.invalidatePending(); input = text; sourceTarget = nil; inputProvenance = nil; source = .clipboard; revision = UUID(); noticeMessage = .none }
+    public func clearInput() { guard !isDiscarded, !isClosing else { return }; imageInput.clear(); input = ""; sourceTarget = nil; inputProvenance = nil; source = .manual; revision = UUID(); noticeMessage = .none }
+    public func selectAction(_ id: UUID?) { guard !isDiscarded, !isClosing, actionID != id else { return }; imageInput.invalidatePending(); actionID = id; latestRunID = nil; revision = UUID(); noticeMessage = .none }
+    func beginClosing() { revision = UUID(); isClosing = true; imageInput.discard() }
+    func discard() { isDiscarded = true; imageInput.discard(); input = ""; sourceTarget = nil; inputProvenance = nil; latestRunID = nil; source = .manual; revision = UUID(); isClosing = false }
 }
 
 public enum SettingsPane: String, CaseIterable { case general, shortcuts, tools, applications, desktopWorkspaces, aiService, aiActions, commands, mcp, clipboard, privacy, about

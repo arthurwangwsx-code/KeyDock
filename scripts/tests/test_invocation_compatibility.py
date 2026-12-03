@@ -30,7 +30,7 @@ class CapabilityTests(unittest.TestCase):
             with self.subTest(versions=versions), self.assertRaises(PipelineError): validate_data_compatibility(value)
         value = current_data_compatibility(); value["invocationEnvelope"]["readVersions"] = [1]
         with self.assertRaises(PipelineError): validate_data_compatibility(value)
-        value = current_data_compatibility(); value["invocationEnvelope"]["readVersions"] = [5, 4, 3, 2, 1]
+        value = current_data_compatibility(); value["invocationEnvelope"]["readVersions"] = [6, 5, 4, 3, 2, 1]
         self.assertEqual(validate_data_compatibility(value), current_data_compatibility())
 
     def test_schema_one_has_no_material_readers_and_schema_two_lists_are_strict(self):
@@ -49,6 +49,18 @@ class CapabilityTests(unittest.TestCase):
 
 
 class InvocationDataTests(unittest.TestCase):
+    def test_unretained_image_shape_v6_is_explicit_and_never_smuggled_or_rewritten(self):
+        path = self.file()
+        body = json.dumps({"version": 6, "receipts": [{"inputShape": "unretainedImage"}]}).encode()
+        path.write_bytes(body)
+        self.assertEqual(compatibility.probe_versions(self.root)["invocations"], 6)
+        self.assertEqual(path.read_bytes(), body)
+        for version, shape in [(v, "unretainedImage") for v in range(1, 6)] + [(6, None), (6, True), (6, "futureShape")]:
+            data = json.dumps({"version": version, "receipts": [{"inputShape": shape}]}).encode()
+            path.write_bytes(data)
+            with self.subTest(version=version, shape=shape), self.assertRaises(PipelineError): compatibility.probe_versions(self.root)
+            self.assertEqual(path.read_bytes(), data)
+
     def test_cost_v4_protects_unsaved_and_redacted_fee_facts_independently(self):
         path = self.file()
         cost = {"policyVersion":1,"limit":{"currency":"USD","maximumAmount":"0.01"},"rateFingerprint":"a"*64,
@@ -85,7 +97,7 @@ class InvocationDataTests(unittest.TestCase):
 
     def test_malformed_unknown_nonregular_and_oversized_entries_are_refused(self):
         path = self.file()
-        for body in (b"broken", b'{"version":6,"receipts":[]}', b'{"version":true,"receipts":[]}',
+        for body in (b"broken", b'{"version":7,"receipts":[]}', b'{"version":true,"receipts":[]}',
                      b'{"version":1,"version":2,"receipts":[]}', b'{"version":1,"receipts":[{"runAttempt":{}}]}',
                      b'{"version":2,"receipts":[],"n":NaN}', b'{"version":2,"receipts":[],"n":1e999}'):
             path.write_bytes(body)

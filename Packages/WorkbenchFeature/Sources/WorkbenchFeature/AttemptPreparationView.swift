@@ -1,5 +1,6 @@
 import SwiftUI
 import KeyDockUI
+import AICore
 
 struct AttemptPreparationSheetHost: View {
     @ObservedObject var store: WorkbenchModel
@@ -64,6 +65,16 @@ private struct AttemptPreparationView: View {
                             .frame(minHeight: 100, maxHeight: 160).padding(10).modifier(KDReadingSurface())
                             .accessibilityLabel(L("New attempt input")).disabled(presentation.isSubmitting)
                         AttemptMaterialInputView(store: store, presentation: presentation, state: presentation.materialInput)
+                        if store.imageSettingsForAttempt(review) != nil {
+                            AIImageInputView(state: presentation.imageInput,
+                                supportsImages: store.imageSettingsForAttempt(review).map { AIImageInputPolicy.evidence(for: $0.configuration) != .unknown } ?? false,
+                                choose: { store.selectAttemptImage($0, presentation: presentation) }).disabled(presentation.isSubmitting)
+                        }
+                        if review.requiresImageDecision {
+                            KDInlineNotice(L("The previous input included an image that was not saved. Choose an image again or explicitly continue with text only."))
+                            Toggle(L("Use text only for this new attempt"), isOn: Binding(get: { presentation.imageOmissionAcknowledged }, set: { presentation.setImageOmissionAcknowledged($0) }))
+                                .toggleStyle(.checkbox).disabled(presentation.isSubmitting)
+                        }
                         Text(L("Only this new input is used. Results are shown without automatic copying or replacement."))
                             .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     }

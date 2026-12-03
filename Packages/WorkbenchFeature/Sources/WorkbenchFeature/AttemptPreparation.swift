@@ -60,6 +60,7 @@ struct AttemptPreparationReview: Identifiable, Sendable {
     let requiresInput: Bool
     var agentRunContractFingerprint: String? = nil
     var definitionChanged: Bool { recovery.receipt.runAttempt?.definition != definition }
+    var requiresImageDecision: Bool { recovery.receipt.inputShape == .unretainedImage }
     var requiresEffectAcknowledgment: Bool {
         recovery.receipt.state == .interrupted || recovery.receipt.message.hasPrefix("terminal.")
     }
@@ -95,16 +96,20 @@ struct InvocationWorkerOwnership: Sendable {
     let id = UUID()
     let review: AttemptPreparationReview
     let input: String
+    let image: AISelectedImage?
+    let imageOmissionAcknowledged: Bool
     private let presentationIsCurrent: @MainActor () -> Bool
     private var completion: ((Result<InvocationWorkerOwnership, Error>) -> Void)?
     private(set) var admitted = false
     private(set) var dispatched = false
     private var rejected = false
-    init(review: AttemptPreparationReview, input: String, isCurrent: @escaping @MainActor () -> Bool,
+    init(review: AttemptPreparationReview, input: String, image: AISelectedImage? = nil, imageOmissionAcknowledged: Bool = false, isCurrent: @escaping @MainActor () -> Bool,
          completion: @escaping (Result<InvocationWorkerOwnership, Error>) -> Void) {
-        self.review = review; self.input = input; presentationIsCurrent = isCurrent; self.completion = completion
+        self.review = review; self.input = input; self.image = image; self.imageOmissionAcknowledged = imageOmissionAcknowledged
+        presentationIsCurrent = isCurrent; self.completion = completion
     }
     func validate(in store: WorkbenchModel) throws {
+        guard !review.requiresImageDecision || image != nil || imageOmissionAcknowledged else { throw AttemptPreparationError.invalidInput }
         guard !rejected, !store.isShuttingDown, !store.cancelledTaskIDs.contains(id), !Task.isCancelled else { throw CancellationError() }
         guard dispatched || (store.isCurrentAttemptReview(review) && (admitted || presentationIsCurrent())) else { throw AttemptPreparationError.changed }
     }
@@ -136,15 +141,23 @@ struct InvocationWorkerOwnership: Sendable {
     private(set) var admittedTaskID: UUID?
     private(set) var inputRevision = UUID()
     let materialInput = AttemptMaterialInput()
+    let imageInput: AIImageDraft
+    @Published private(set) var imageOmissionAcknowledged = false
     private var operation: Task<Void, Never>?
     var isSubmitting: Bool { if case .submitting = phase { true } else { false } }
     var isReading: Bool { if case .reading = phase { true } else { false } }
     var shouldDismiss: Bool { if case .closed = phase { true } else if case .admitted = phase { true } else { false } }
-    init(_ origin: AttemptOrigin) { self.origin = origin }
+    init(_ origin: AttemptOrigin) {
+        self.origin = origin; imageInput = AIImageDraft()
+        imageInput.onMutation = { [weak self] in
+            guard let self else { return }
+            inputRevision = UUID(); imageOmissionAcknowledged = false; materialInput.invalidate(); objectWillChange.send()
+        }
+    }
     func didAppear() { if !shouldDismiss { appeared = true } }
     func editInput(_ value: String) {
         guard !isSubmitting, !shouldDismiss else { return }
-        if !input.utf8.elementsEqual(value.utf8) { inputRevision = UUID(); materialInput.invalidate() }
+        if !input.utf8.elementsEqual(value.utf8) { imageInput.invalidatePending(); inputRevision = UUID(); materialInput.invalidate() }
         guard value.utf8.count <= TaskTextLimits.inputBytes else {
             inputRejected = true; notice = noticeKey("Input is too long. Split it into smaller parts; nothing was sent."); return
         }
@@ -153,13 +166,21 @@ struct InvocationWorkerOwnership: Sendable {
         if phase == .ready { notice = .none }
     }
     func canSubmit(in store: WorkbenchModel) -> Bool {
-        guard phase == .ready, !inputRejected, let review, store.isCurrentAttemptReview(review),
-              !review.requiresInput || !input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+        guard phase == .ready, !inputRejected, !imageInput.isLoading, !imageInput.needsSelectionReview, let review, store.isCurrentAttemptReview(review),
+              !review.requiresInput || !input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || imageInput.selection != nil,
+              !review.requiresImageDecision || imageInput.selection != nil || imageOmissionAcknowledged,
               !review.requiresEffectAcknowledgment || effectsChecked else { return false }
+        if imageInput.selection != nil, store.imageSettingsForAttempt(review).map({ AIImageInputPolicy.evidence(for: $0.configuration) != .unknown }) != true { return false }
         return true
+    }
+    func setImageOmissionAcknowledged(_ value: Bool) {
+        guard !isSubmitting, !shouldDismiss else { return }
+        if value { imageInput.clear() }
+        imageOmissionAcknowledged = value; inputRevision = UUID(); materialInput.invalidate()
     }
     @discardableResult func refresh(in store: WorkbenchModel) -> Task<Void, Never>? {
         guard !isSubmitting, !shouldDismiss else { return nil }
+        imageInput.invalidatePending(); imageOmissionAcknowledged = false
         materialInput.invalidate(); operation?.cancel(); let token = UUID(); phase = .reading(token); notice = .none; effectsChecked = false
         operation = Task { [weak self] in
             do {
@@ -175,11 +196,11 @@ struct InvocationWorkerOwnership: Sendable {
     @discardableResult func confirm(_ reviewID: UUID, in store: WorkbenchModel) -> Task<Void, Never>? {
         guard canSubmit(in: store), let review, review.id == reviewID else { return nil }
         materialInput.invalidate()
-        let nonce = UUID(), revision = inputRevision, text = input
+        let nonce = UUID(), revision = inputRevision, text = input, image = imageInput.selection, omission = imageOmissionAcknowledged
         phase = .submitting(nonce); notice = .none
         operation = Task { [weak self] in
             do {
-                let owner = try await store.admitAttempt(review, input: text, isCurrent: { [weak self] in
+                let owner = try await store.admitAttempt(review, input: text, image: image, imageOmissionAcknowledged: omission, isCurrent: { [weak self] in
                     self?.phase == .submitting(nonce) && self?.review?.id == reviewID && self?.inputRevision == revision
                 }, didAdmit: { [weak self] id in
                     guard let self, phase == .submitting(nonce) else { return }
@@ -193,12 +214,12 @@ struct InvocationWorkerOwnership: Sendable {
     }
     func validateReview(in store: WorkbenchModel) {
         guard phase == .ready, let review, !store.isCurrentAttemptReview(review) else { return }
-        materialInput.invalidate()
+        imageInput.invalidatePending(); imageOmissionAcknowledged = false; materialInput.invalidate()
         phase = .needsReview; notice = noticeKey("This attempt or its settings changed. Review again before starting. Your input was kept.")
     }
     func sourceRemoved() {
         guard !shouldDismiss, !isSubmitting else { return }
-        materialInput.invalidate()
+        imageInput.discard(); materialInput.invalidate()
         operation?.cancel(); operation = nil; phase = .unavailable
         notice = noticeKey("This attempt or its saved definition is no longer available. History remains read-only.")
     }
@@ -221,5 +242,5 @@ struct InvocationWorkerOwnership: Sendable {
             phase = .needsReview; notice = noticeKey("The new attempt could not be admitted. Your input was kept; review settings and try again.")
         }
     }
-    func invalidate() { materialInput.invalidate(); phase = .closed; operation?.cancel(); operation = nil }
+    func invalidate() { imageInput.discard(); materialInput.invalidate(); phase = .closed; operation?.cancel(); operation = nil }
 }

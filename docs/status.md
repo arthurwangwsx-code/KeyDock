@@ -1,5 +1,7 @@
 # 当前状态总账
 
+2026-12-03原图App接线：普通／恢复页共用单图草稿、512边长预览、4个选择／2个编码槽、读取及请求寿命、能力前置检查、文字入口明确拒图和Envelope6形态保护已实现。恢复须重选图或明确改纯文字；选择失败也须重选、移除或明确保留旧图。第四轮276项Swift／45套和190项Python通过，含两协议PNG／JPEG实际loopback、worker寿命、Host ABA、无图片落盘、零凭据／零HTTP及恢复决策。首轮控制脚本错误、第二轮空间拒绝、第三轮测试编译问题及修补均保留。完整本机、原生及正式资格仍待验。上一设置源3fae831的Core CI47087724388及Docs47087724337已成功，系统OCR NOT_QUALIFIED。[本轮记录](implementation/ai-image-input-2026-12-03.md)。
+
 2026-12-03图片设置：全局／场景继承及禁用、64个准确服务／模型字节／协议声明、冻结指纹、schema6迁移、resources导出4与安装／回退reader保护已接入；216项Swift定向和188项Python通过。首轮遗漏启动／审阅旧版本检查造成拒绝加载，统一版本常量后复验通过，失败保留。15项双语文案已加入，原生及正式资格另验；选图／预览、内存池、请求前置检查与恢复形态仍开放。[设置接线](implementation/ai-image-settings-2026-12-03.md)。上一基础层准确源6789b34的Core CI47076244651及文档47076244451已成功，系统OCR为NOT_QUALIFIED，不补算本轮资格。
 
 2026-12-03原图基础层：4MiB／32MP临时图片、文件与父目录身份核对、真实解码及PNG CRC、准确模型能力依据和Chat／Responses content parts已实现。开发态142项Swift定向及186项Python通过，含全部AICore、文件搜索和合成PNG／JPEG真实loopback；原截断PNG被系统解码器容忍的失败已修补并保留。取消用显式drain屏障核验，用量关闭等待真实transport收口。App选择／预览、全局／场景能力设置、图片内存池及恢复reader保护未接通，任务53保持开放；不算真实服务或正式版本交付。[实现复查](implementation/ai-image-foundation-2026-12-03.md)。

@@ -1,5 +1,6 @@
 import Foundation
 import ImageIO
+import CoreGraphics
 import Darwin
 import AICore
 
@@ -36,19 +37,32 @@ public struct ExplicitImageSnapshot: Sendable {
     public var pixelWidth: Int { image.pixelWidth }
     public var pixelHeight: Int { image.pixelHeight }
     public let displayName: String
+    public let thumbnail: CGImage
 }
 
 public enum ExplicitImageService {
     public static let maximumBytes = AIImageInput.maximumBytes
     public static let maximumPixels = AIImageInput.maximumPixels
+    public static let maximumDimension = 32_768
     private static let worker = ExplicitImageWorker()
+    /// 文件许可只存续到真实读取结束；取消后仍等待子任务收口。
+    public static func read(_ url: URL) async throws -> ExplicitImageSnapshot {
+        let task = Task.detached(priority: .userInitiated) {
+            try Task.checkCancellation()
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            let selection = try ExplicitImageSelection.capture(url)
+            return try await read(selection)
+        }
+        return try await withTaskCancellationHandler { try await task.value } onCancel: { task.cancel() }
+    }
     public static func read(_ selection: ExplicitImageSelection) async throws -> ExplicitImageSnapshot {
         try Task.checkCancellation()
         return try await worker.read(selection)
     }
 }
 
-/// 全局串行解码，最坏单图RGBA约128MB；不会同时展开多个32MP图像。
+/// 全局串行解码；PNG可为16bit，不能把32MP一概当作128MB。
 private actor ExplicitImageWorker {
     func read(_ selection: ExplicitImageSelection) throws -> ExplicitImageSnapshot {
         try Task.checkCancellation()
@@ -93,14 +107,44 @@ private actor ExplicitImageWorker {
               let width = properties[kCGImagePropertyPixelWidth] as? Int,
               let height = properties[kCGImagePropertyPixelHeight] as? Int,
               width > 0, height > 0 else { throw ExplicitImageError.invalidImage }
-        guard width <= ExplicitImageService.maximumPixels, height <= ExplicitImageService.maximumPixels / width else { throw ExplicitImageError.tooLarge }
+        guard width <= ExplicitImageService.maximumDimension, height <= ExplicitImageService.maximumDimension,
+              width <= ExplicitImageService.maximumPixels, height <= ExplicitImageService.maximumPixels / width else { throw ExplicitImageError.tooLarge }
         let input: AIImageInput
         do { input = try .init(data: bytes, format: format, pixelWidth: width, pixelHeight: height) }
         catch { throw ExplicitImageError.invalidImage }
         guard let image = CGImageSourceCreateImageAtIndex(source, 0,
-                [kCGImageSourceShouldCache: true, kCGImageSourceShouldCacheImmediately: true] as CFDictionary),
+                [kCGImageSourceShouldCache: true, kCGImageSourceShouldCacheImmediately: true, kCGImageSourceShouldAllowFloat: false] as CFDictionary),
               image.width == width, image.height == height, CGImageSourceGetStatusAtIndex(source, 0) == .statusComplete else { throw ExplicitImageError.invalidImage }
         try Task.checkCancellation()
-        return .init(image: input, displayName: selection.displayName)
+        // 直接缩放已经完整验证的解码对象，避免另一次ImageIO thumbnail解码。
+        let thumbnail = try makeThumbnail(image, orientation: properties[kCGImagePropertyOrientation] as? Int ?? 1)
+        try Task.checkCancellation()
+        return .init(image: input, displayName: selection.displayName, thumbnail: thumbnail)
+    }
+
+    private func makeThumbnail(_ image: CGImage, orientation: Int) throws -> CGImage {
+        let w = CGFloat(image.width), h = CGFloat(image.height), swapped = (5...8).contains(orientation)
+        let displayedWidth = swapped ? h : w, displayedHeight = swapped ? w : h
+        let scale = min(1, 512 / max(displayedWidth, displayedHeight))
+        let width = max(1, Int(displayedWidth * scale)), height = max(1, Int(displayedHeight * scale))
+        guard let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8,
+            bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { throw ExplicitImageError.invalidImage }
+        context.scaleBy(x: CGFloat(width) / displayedWidth, y: CGFloat(height) / displayedHeight)
+        let transform: CGAffineTransform
+        switch orientation {
+        case 2: transform = .init(a: -1, b: 0, c: 0, d: 1, tx: w, ty: 0)
+        case 3: transform = .init(a: -1, b: 0, c: 0, d: -1, tx: w, ty: h)
+        case 4: transform = .init(a: 1, b: 0, c: 0, d: -1, tx: 0, ty: h)
+        case 5: transform = .init(a: 0, b: -1, c: -1, d: 0, tx: h, ty: w)
+        case 6: transform = .init(a: 0, b: -1, c: 1, d: 0, tx: 0, ty: w)
+        case 7: transform = .init(a: 0, b: 1, c: 1, d: 0, tx: 0, ty: 0)
+        case 8: transform = .init(a: 0, b: 1, c: -1, d: 0, tx: h, ty: 0)
+        default: transform = .identity
+        }
+        context.concatenate(transform); context.interpolationQuality = .high
+        context.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+        guard let thumbnail = context.makeImage() else { throw ExplicitImageError.invalidImage }
+        return thumbnail
     }
 }

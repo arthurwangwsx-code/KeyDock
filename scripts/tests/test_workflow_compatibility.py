@@ -26,11 +26,11 @@ class WorkflowCompatibilityTests(unittest.TestCase):
             # CI的系统临时目录可能经过/var别名；测试同其他fixture一样固定真实目录身份。
             root = Path(folder).resolve(); target = root / "ai-invocations"; target.mkdir()
             path = target / "invocations.json"
-            for version in range(1, 6):
+            for version in range(1, 7):
                 body = json.dumps({"version": version, "receipts": [{"workflowRun": record()}]}).encode()
                 path.write_bytes(body)
-                if version == 5:
-                    self.assertEqual(invocation_compatibility.probe_versions(root)["ai-invocations"], 5)
+                if version >= 5:
+                    self.assertEqual(invocation_compatibility.probe_versions(root)["ai-invocations"], version)
                 else:
                     with self.assertRaises(PipelineError): invocation_compatibility.probe_versions(root)
                 self.assertEqual(path.read_bytes(), body)

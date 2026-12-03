@@ -69,12 +69,15 @@ struct AIContentView: View {
             }
             if task == nil || !compact {
                 TextEditor(text: Binding(get: { draft.input }, set: { draft.editInput($0) })).focused($inputFocused).font(.system(size: 13)).frame(minHeight: 70, maxHeight: compact ? 100 : 150).scrollContentBackground(.hidden).padding(10).modifier(KDReadingSurface()).accessibilityLabel(L("AI input"))
+                AIImageInputView(state: draft.imageInput,
+                    supportsImages: effectiveSettings.map { AIImageInputPolicy.evidence(for: $0.configuration) != .unknown } ?? false,
+                    choose: { store.selectAIImage($0, draft: draft) })
                 if !compact {
                     HStack {
                         Button(L("Use clipboard")) { store.useClipboardInput(draft) }
-                        Button(L("Clear input")) { draft.clearInput() }.disabled(draft.input.isEmpty && draft.inputProvenance == nil)
-                        Button(L("Suggest CLI")) { store.performUserInputAction { store.generateCommandProposal(draft: draft) } }.disabled(commandSettings == nil)
-                        Button(L("Read-only agent")) { store.performUserInputAction { store.runReadOnlyAgent(draft: draft) } }.disabled(readOnlySettings == nil)
+                        Button(L("Clear input")) { draft.clearInput() }.disabled(draft.input.isEmpty && draft.inputProvenance == nil && draft.imageInput.selection == nil && !draft.imageInput.isLoading && !draft.imageInput.needsSelectionReview)
+                        Button(L("Suggest CLI")) { store.performUserInputAction { store.generateCommandProposal(draft: draft) } }.disabled(commandSettings == nil || draft.imageInput.selection != nil || draft.imageInput.isLoading || draft.imageInput.needsSelectionReview)
+                        Button(L("Read-only agent")) { store.performUserInputAction { store.runReadOnlyAgent(draft: draft) } }.disabled(readOnlySettings == nil || draft.imageInput.selection != nil || draft.imageInput.isLoading || draft.imageInput.needsSelectionReview)
                         Spacer()
                     }.controlSize(.small)
                     VStack(alignment: .leading, spacing: 3) {
@@ -84,9 +87,10 @@ struct AIContentView: View {
                     Text(L("Read-only Agent uses a fixed 32000 reported token threshold. Create an Agent profile to customize this limit.")).font(.caption).foregroundStyle(.secondary)
                 }
             }
-            if compact && draft.input.isEmpty && task == nil { Text(L("No selected text. Enter text to begin.")).font(.caption).foregroundStyle(.secondary) }
+            if compact && draft.input.isEmpty && draft.imageInput.selection == nil && !draft.imageInput.needsSelectionReview && task == nil { Text(L("No selected text. Enter text to begin.")).font(.caption).foregroundStyle(.secondary) }
             if let task {
                 Text(L("Run input") + " · " + task.inputSourceTitle).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+                if task.inputShape == .unretainedImage { Text(L("This run included an image that is not saved in task history.")).font(.caption).foregroundStyle(.secondary) }
                 HStack { Text(task.state).font(.caption).foregroundStyle(.secondary); Spacer() }
                 if store.pendingCommandReviews.contains(where: { $0.id == task.id }) {
                     Button(L("Review command draft")) { store.presentCommandReview(task.id) }
@@ -95,7 +99,7 @@ struct AIContentView: View {
                 ReadOnlyTextPreview(text: task.output.isEmpty && task.isRunning ? L("Waiting for response…") : task.output,
                     accessibilityLabel: L("Task output"), pointSize: compact ? 13 : 14)
                     .frame(maxWidth: .infinity, minHeight: compact ? 140 : 180, idealHeight: compact ? 140 : 260, maxHeight: compact ? 140 : 420).clipped().modifier(KDReadingSurface())
-            } else if !compact { KDEmptyState(symbol: "sparkles", title: L("Ready when you are"), detail: L("Choose an action and add text. Only this input is sent to your model.")) }
+            } else if !compact { KDEmptyState(symbol: "sparkles", title: L("Ready when you are"), detail: L("Choose an action and add text or an image. Only this input is sent to your model.")) }
             if !compact && !draft.notice.isEmpty { KDInlineNotice(draft.notice).lineLimit(4) }
         }.frame(maxWidth: .infinity, alignment: .leading)
     }
