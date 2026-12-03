@@ -27,15 +27,7 @@ public struct WorkspaceView: View {
                 switch session.page {
                 case .tasks: taskContent
                 case .retainedTaskContent: TaskMaterialLibraryView(store: store, session: session)
-                case .ai:
-                    if let draft = session.draft {
-                        ScrollView {
-                            AIContentView(store: store, draft: draft).frame(maxWidth: .infinity, minHeight: 520, alignment: .topLeading)
-                        }.frame(maxWidth: .infinity, maxHeight: .infinity)
-                    }
-                    else {
-                        VStack { KDEmptyState(symbol: "sparkles", title: L("Ready when you are"), detail: L("Choose an action and add text. Only this input is sent to your model.")); Button(L("New AI task"), action: newAI).buttonStyle(.borderedProminent).padding(.bottom, 60) }
-                    }
+                case .ai: aiContent
                 case .clipboard: clipboardContent
                 case .agent: AgentWorkspaceView(store:store,session:session)
                 case .activity: ActivityView(store:store)
@@ -56,6 +48,21 @@ public struct WorkspaceView: View {
             }
     }
     private func newAI() { session.createDraft(in: store) }
+    private var aiContent: some View {
+        // 草稿与空态共享有限视口；正文由AIContentView滚动，避免外层再按自然高度测量整页。
+        GeometryReader { viewport in
+            Group {
+                if let draft = session.draft {
+                    AIContentView(store: store, draft: draft)
+                } else {
+                    VStack {
+                        KDEmptyState(symbol: "sparkles", title: L("Ready when you are"), detail: L("Choose an action and add text. Only this input is sent to your model."))
+                        Button(L("New AI task"), action: newAI).buttonStyle(.borderedProminent).padding(.bottom, 60)
+                    }
+                }
+            }.frame(width: viewport.size.width, height: viewport.size.height, alignment: .topLeading)
+        }
+    }
     private var taskContent: some View {
         let language = store.configuration.language
         return GeometryReader { viewport in
