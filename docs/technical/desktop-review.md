@@ -31,7 +31,7 @@ Review模式强制inert ClipboardCaptureSource、nil一般剪贴板reader、拒�
 
 ## 可重复调试入口
 
-在干净的命名分支运行`make desktop-review-build`，默认使用release/config.json中的Developer ID签名。先签名companion，再把最终binary／Info摘要写入Review的BuildInfo并签名Review；固定cache为`build/pipeline/desktop-review/DerivedData`。活动配对存在、任何固定输出祖先为symlink或源发生变化时拒绝重建；普通build／install／package／publish不接纳此profile。
+在默认开发分支master的干净提交运行`make desktop-review-build`，默认使用release/config.json中的Developer ID签名；只有用户明确要求隔离才使用临时分支。先签名companion，再把最终binary／Info摘要写入Review的BuildInfo并签名Review；固定cache为`build/pipeline/desktop-review/DerivedData`。活动配对存在、任何固定输出祖先为symlink或源发生变化时拒绝重建；普通build／install／package／publish不接纳此profile。
 
 `make desktop-review`新建private UUID会话，先持久化intent再启动companion／写marker／启动Review。输出的launch receipt保存PID、非空birth、精确路径和源，不含正文。`ready=false`只表示启动器没有证明App/UI就绪，不是失败结论；需原生观察。启动失败保留partial回执，只对已确认的本次实例请求正常退出；未确认身份或退出拒绝时保留，绝不强杀。TERM/HUP同样进入这一收口。它不提供同UID恶意进程隔离。
 
