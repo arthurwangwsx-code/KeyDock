@@ -23,7 +23,8 @@ def record():
 class WorkflowCompatibilityTests(unittest.TestCase):
     def test_v5_and_legacy_or_null_records_preserve_bytes(self):
         with tempfile.TemporaryDirectory(prefix="keydock-synthetic-workflow-reader-") as folder:
-            root = Path(folder); target = root / "ai-invocations"; target.mkdir()
+            # CI的系统临时目录可能经过/var别名；测试同其他fixture一样固定真实目录身份。
+            root = Path(folder).resolve(); target = root / "ai-invocations"; target.mkdir()
             path = target / "invocations.json"
             for version in range(1, 6):
                 body = json.dumps({"version": version, "receipts": [{"workflowRun": record()}]}).encode()

@@ -20,6 +20,8 @@ Envelope5同时保护保存和未保存工作流；未保存定义不因步骤�
 
 最新定向路径为.local/acceptance/2026-12-03/workflow-steps-latest-targeted.json，原始日志和iSpec receipt均保留。全部数据为自有合成样本，无真实凭据／剪贴板／截图或付费API调用。
 
+首个提交c6eaca63426242d1d1d66e235a67d52f1de91678已推送master，Docs CI47057702267成功、Core CI47057701818在Python阶段失败：新增fixture保留系统/var别名，受生产O_NOFOLLOW路径门禁拒绝。源c6的clean优化Preview构建已通过（测量1b5b4fab-d225-455c-a8c0-77fd66d336dc），不据此宣称CI通过。修正仅让新fixture像既有测试一样resolve物理目录，不修改生产门禁。本机追加别名复现被共享存储门禁REFUSED_LOW_SPACE拒绝（run-9a6dd52971284f47a5c5ba5af5defd76），没有执行测试；修正源同源CI及原生观察继续。
+
 ## alpha.31保留的发行失败
 
 固定干净源b4e2e2e1e5169754686524b1ada61229d68b970b的本机1150 Swift／182 Python／1071 key、生产OCR双轮、Core CI47046300540和Docs CI47046300520成功。App公证22f8a624-91fb-41d7-87b6-d167fdae07bf为Accepted，装订及Gatekeeper通过。
