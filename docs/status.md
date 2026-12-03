@@ -1,5 +1,7 @@
 # 当前状态总账
 
+工作流同源defe140的Core CI47058271916及Docs CI47058271913均成功；实际/var临时目录别名下186 Python、clean优化Preview及原生八格已运行。步骤顺序、unknown／关联动作成功分离和旧任务实时中英刷新已观察；浅色状态文字偏淡仍须修补复验，保留初始截图与正常退出证据，不当作视觉全PASS。正式发行与安装继续。
+
 2026-12-03工作流步骤：Envelope5、父步骤派发／终态的await持久屏障、准确child UUID、未保存定义的独立出生票据及任务详情／冷启动只读接线已实现。第二轮Python186和八组Swift定向通过，实际合成命令证明前置EIO零执行、后置EIO停止后续步骤、A成功B失败及C未执行可从磁盘读回；首轮仅英文提示假设失败已保留。容量／同UUID重建新增回归、完整本机1162 Swift／176文档／1075中英key／186 Python及生产OCR两轮通过；同源CI、原生与正式交付继续。[本轮记录](implementation/workflow-durable-steps-2026-12-03.md)和[合同](technical/workflow-durable-steps.md)分别列明边界；alpha.32仍为开发版本。
 
 alpha.31固定干净源b4e2e2e的完整本机1150 Swift／182 Python／1071 key、生产OCR双轮、同源Core CI47046300540及Docs CI47046300520成功。App公证Accepted，但DMG制作失败；小型合成镜像新旧命令均失败。alpha.19旧卷已正常卸载，alpha.30仍受系统正常卸载拒绝。候选和公证输入保留，无tag／公开包／安装；最新公开alpha.30，正式本机仍alpha.28，不停止系统服务或强制卸载。

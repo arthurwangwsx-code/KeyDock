@@ -16,8 +16,8 @@ struct WorkflowRunStatusView: View {
                     VStack(alignment: .trailing, spacing: 2) {
                         Text(title(step.state))
                         if let linked = step.linkedActionState { Text(L("Linked action") + ": " + title(linked)) }
-                    }.foregroundStyle(.secondary)
-                }.font(.caption)
+                    }.foregroundStyle(.primary)
+                }.font(.callout).accessibilityElement(children: .combine)
             }
         }
         .padding(12).frame(maxWidth: .infinity, alignment: .leading)

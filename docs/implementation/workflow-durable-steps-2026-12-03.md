@@ -22,6 +22,10 @@ Envelope5同时保护保存和未保存工作流；未保存定义不因步骤�
 
 首个提交c6eaca63426242d1d1d66e235a67d52f1de91678已推送master，Docs CI47057702267成功、Core CI47057701818在Python阶段失败：新增fixture保留系统/var别名，受生产O_NOFOLLOW路径门禁拒绝。源c6的clean优化Preview构建已通过（测量1b5b4fab-d225-455c-a8c0-77fd66d336dc），不据此宣称CI通过。修正仅让新fixture像既有测试一样resolve物理目录，不修改生产门禁。本机追加别名复现被共享存储门禁REFUSED_LOW_SPACE拒绝（run-9a6dd52971284f47a5c5ba5af5defd76），没有执行测试；修正源同源CI及原生观察继续。
 
+修正源defe1406d1c360f24441771a581dac7816e46369的Core CI47058271916及Docs CI47058271913均成功；云端仍不作为系统OCR资格。本机实际/var别名环境186 Python、同源clean ReleasePreview及隔离原生进程78348正常退出通过，测量d09138d5-f4be-4d79-b0c4-d0209b4c1d74。中英×明暗×两种任务共八张真实JPEG保留于.local/acceptance/2026-12-03/workflow-native-pipeline-3337d601-2c9f-4c77-9584-b095812a130a。任务顺序、unknown与关联动作成功分离、单独设置及旧任务即时切语言均已看到；浅色状态文字偏淡判为待修，不将该进程退出0写成视觉全PASS。
+
+本次只提升步骤状态的文字层级与对比，并将单行步骤合为可访问组；后续以同根冷启动、中英明暗重新观察，不增加与样式等价的单元测试。正式包／安装和完整产品资格继续开放。
+
 ## alpha.31保留的发行失败
 
 固定干净源b4e2e2e1e5169754686524b1ada61229d68b970b的本机1150 Swift／182 Python／1071 key、生产OCR双轮、Core CI47046300540和Docs CI47046300520成功。App公证22f8a624-91fb-41d7-87b6-d167fdae07bf为Accepted，装订及Gatekeeper通过。
