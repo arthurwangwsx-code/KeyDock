@@ -1,0 +1,29 @@
+# 工作流步骤持久化增量
+
+2026-12-03，主Agent在canonical master串行实现。完整七类能力及P0–P4继续，正式本机仍为alpha.28；alpha.32为本增量开发版本，尚未发行。
+
+## 实现
+
+父intent冻结完整有序stepID和外部步骤索引。Runner先生成子调用UUID，再await保存running记录；Host使用同一UUID创建既有子intent。每步结果也await保存，失败时停止后续步骤。同步UI observer保留为投影，不承接执行授权。
+
+Envelope5同时保护保存和未保存工作流；未保存定义不因步骤记录得到新尝试权限。独立出生票据拒绝旧actor、终态、清除后重建同UUID及乱序事实。新begin预留全部步骤记录空间，终态仍共用父回执的TTL／数量／字节维护。
+
+任务详情按顺序显示步骤，冷启动只读恢复。准确子回执只补充关联动作的确定结果，不能将缺少步骤终态的unknown升级为成功。步骤记录无正文、命令、路径、提示词或凭据；用量清除保留原有数字剥离围栏。
+
+## 已有验证及边界
+
+- 首轮Python185通过，Swift核心与主要实际副作用条件通过；两个测试错误依赖英文提示，本机实际为中文。原始失败和receipt保留，未以修改系统语言规避。
+- 第二轮Python186及八组Swift定向通过，测量56a68b11-3ee6-4366-8436-a8bff99451e2；源为b4e2e2e加本增量dirty修改，不是发行资格。
+- 真实合成命令A成功／B失败／C未执行，磁盘重新打开后顺序事实保留；恢复不创建Task或审批，不新增子调用。前置EIO零命令，后置EIO仅第一条命令发生、后续零派发；调用UUID与父步骤记录准确一致。
+- beforeRename／afterRename故障、缺写／重复／错位身份、旧Envelope／null保护、取消及跨deadline前置屏障分别核对。子动作成功与完整步骤成功的区别另外保留回归。
+- 新增容量预留及同UUID重建票据测试通过；完整本机检查通过，测量9b5ac086-0207-40f2-8ccf-0fa204d3c322，路径.local/pipeline/20261203T071740843907Z/check-summary.json。1162 Swift执行、176文档、1075中英key、186 Python及生产OCR两轮通过；源为b4e2e2e加本增量dirty修改，不是干净发行资格。同源CI、原生中英展示及正式包仍须分别验证。
+
+最新定向路径为.local/acceptance/2026-12-03/workflow-steps-latest-targeted.json，原始日志和iSpec receipt均保留。全部数据为自有合成样本，无真实凭据／剪贴板／截图或付费API调用。
+
+## alpha.31保留的发行失败
+
+固定干净源b4e2e2e1e5169754686524b1ada61229d68b970b的本机1150 Swift／182 Python／1071 key、生产OCR双轮、Core CI47046300540和Docs CI47046300520成功。App公证22f8a624-91fb-41d7-87b6-d167fdae07bf为Accepted，装订及Gatekeeper通过。
+
+DMG制作报资源忙；合成小镜像的hdiutil和diskutil同样失败。重新核对身份后，alpha.19遗留卷已正常卸载；alpha.30校验卷仍以“Simulators are still shutting down”拒绝正常卸载，两种制作命令仍失败，测量a8c41224-5b4f-45f9-9f38-1651f867a4b4。未强制卸载、停止系统服务、清除其他任务或覆盖App。无alpha.31 tag／公开包／安装成功。
+
+冻结候选.local/pipeline/20261203T061407717762Z/package和Accepted输入／索引保留，新源码不重绑该版本。最新公开alpha.30，正式安装alpha.28，完整产品PARTIAL。

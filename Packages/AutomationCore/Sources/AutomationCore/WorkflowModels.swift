@@ -114,6 +114,8 @@ public enum WorkflowCompiler {
 
 public enum WorkflowHostOutcome: String, Codable, Sendable { case succeeded, failed, cancelled, unknown }
 public struct WorkflowHostRequest: Sendable, Equatable {
+    /// Runner在持久派发意图前生成，Host不能换成另一个子调用身份。
+    public let invocationID: UUID
     public let runID: UUID
     public let definitionID: UUID
     public let definitionVersion: Int
@@ -135,6 +137,7 @@ public typealias WorkflowHostOperation = @Sendable (WorkflowHostRequest) async t
 public enum WorkflowRunOutcome: String, Codable, Sendable { case succeeded, failed, cancelled, timedOut, unknown }
 public enum WorkflowStopReason: String, Codable, Sendable {
     case inputLimit, outputLimit, hostFailed, hostCancelled, hostUnknown, hostThrew, cancelled, wallTimeout
+    case checkpointPersistence
 }
 public enum WorkflowCheckpointPhase: String, Codable, Sendable { case running, succeeded, failed, cancelled, timedOut, unknown }
 /// 只投影元数据，无输入／输出正文。它不是新任务数据库，也不替代宿主的durable intent。
@@ -145,6 +148,7 @@ public struct WorkflowCheckpoint: Codable, Sendable, Equatable {
     public let sequence: Int
     public let stepIndex: Int
     public let stepID: UUID
+    public let childInvocationID: UUID?
     public let phase: WorkflowCheckpointPhase
     public let inputBytes: Int
     public let outputBytes: Int
@@ -152,6 +156,13 @@ public struct WorkflowCheckpoint: Codable, Sendable, Equatable {
     public let reason: WorkflowStopReason?
 }
 public typealias WorkflowCheckpointObserver = @Sendable (WorkflowCheckpoint) -> Void
+
+/// 与同步UI observer分离；成功返回才能继续派发或消费下一步。
+public struct WorkflowCheckpointPersistence: Sendable {
+    private let writer: @Sendable (WorkflowCheckpoint) async throws -> Void
+    public init(_ writer: @escaping @Sendable (WorkflowCheckpoint) async throws -> Void) { self.writer = writer }
+    func save(_ checkpoint: WorkflowCheckpoint) async throws { try await writer(checkpoint) }
+}
 
 /// 只报告已确认成功的文本边界；不是继续运行的授权或checkpoint执行指令。
 public struct WorkflowSuccessfulMaterial: Sendable {

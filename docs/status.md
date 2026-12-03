@@ -1,5 +1,9 @@
 # 当前状态总账
 
+2026-12-03工作流步骤：Envelope5、父步骤派发／终态的await持久屏障、准确child UUID、未保存定义的独立出生票据及任务详情／冷启动只读接线已实现。第二轮Python186和八组Swift定向通过，实际合成命令证明前置EIO零执行、后置EIO停止后续步骤、A成功B失败及C未执行可从磁盘读回；首轮仅英文提示假设失败已保留。容量／同UUID重建新增回归、完整本机1162 Swift／176文档／1075中英key／186 Python及生产OCR两轮通过；同源CI、原生与正式交付继续。[本轮记录](implementation/workflow-durable-steps-2026-12-03.md)和[合同](technical/workflow-durable-steps.md)分别列明边界；alpha.32仍为开发版本。
+
+alpha.31固定干净源b4e2e2e的完整本机1150 Swift／182 Python／1071 key、生产OCR双轮、同源Core CI47046300540及Docs CI47046300520成功。App公证Accepted，但DMG制作失败；小型合成镜像新旧命令均失败。alpha.19旧卷已正常卸载，alpha.30仍受系统正常卸载拒绝。候选和公证输入保留，无tag／公开包／安装；最新公开alpha.30，正式本机仍alpha.28，不停止系统服务或强制卸载。
+
 2026-12-03费用Host接线：schema5、完整导出、同一冻结费率、审批／新attempt与Invocation Envelope4已实现；清除／TTL和旧快照围栏同步剥离费用数字。21项初组、47项扩展定向及开发态完整本机1150 Swift／182 Python／1071中英key、生产OCR两轮通过。优化Preview和原生中英／浅深色子集已观察，非法草稿、缺费率及达线／未知状态分别留证；全部使用合成数据及loopback。正式交付、安装与完整产品资格继续，任务50.5开放。[接线记录](implementation/agent-cost-host-2026-12-03.md)。上一费用核心源7376c6e的Core CI47038396435及文档47038396499已成功，不升级为本轮资格。
 
 2026-12-03费用阈值核心：精确金额／每run meter、稳定费率依据、Provider用量身份及Chat／Responses Runner停止顺序已接入，47项定向、开发态完整本机1132 Swift／177 Python／1056 key和生产OCR两轮通过，另有两种协议超时优先样本。用户设置、Host冻结／审批、配置schema5、Invocation Envelope4、清除及原生资格仍在任务50.3–50.5，App尚未开放费用限制。[核心记录](implementation/agent-cost-core-2026-12-03.md)。上一剪贴板源`d7b7739`的Core CI47034354930、性能47034354885和文档47034354995均已成功；这些CI不代表本费用增量已获资格。

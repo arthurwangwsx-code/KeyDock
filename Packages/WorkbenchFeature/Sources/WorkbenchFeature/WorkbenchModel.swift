@@ -169,6 +169,8 @@ enum WorkbenchLifecycleError: Error { case shuttingDown }
     var activityIsClearing = false
     var taskActivity: [UUID: (String, ActivityCategory)] = [:]
     @Published public internal(set) var workflowCheckpoints: [UUID: WorkflowCheckpoint] = [:]
+    @Published public internal(set) var workflowRuns: [UUID: WorkflowRunRecord] = [:]
+    @Published public internal(set) var restoredWorkflowSteps: [UUID: [WorkflowRecordedStep]] = [:]
     @Published public internal(set) var pendingWorkflowInputs: [PendingWorkflowInput] = []
     var workflowInputContinuations: [UUID: CheckedContinuation<String?, Never>] = [:]
     @Published public internal(set) var mcpCatalogs: [UUID: MCPToolCatalog] = [:] { didSet { mcpCatalogEpoch = UUID() } }

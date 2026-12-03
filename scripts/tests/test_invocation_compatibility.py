@@ -30,7 +30,7 @@ class CapabilityTests(unittest.TestCase):
             with self.subTest(versions=versions), self.assertRaises(PipelineError): validate_data_compatibility(value)
         value = current_data_compatibility(); value["invocationEnvelope"]["readVersions"] = [1]
         with self.assertRaises(PipelineError): validate_data_compatibility(value)
-        value = current_data_compatibility(); value["invocationEnvelope"]["readVersions"] = [4, 3, 2, 1]
+        value = current_data_compatibility(); value["invocationEnvelope"]["readVersions"] = [5, 4, 3, 2, 1]
         self.assertEqual(validate_data_compatibility(value), current_data_compatibility())
 
     def test_schema_one_has_no_material_readers_and_schema_two_lists_are_strict(self):
@@ -85,7 +85,7 @@ class InvocationDataTests(unittest.TestCase):
 
     def test_malformed_unknown_nonregular_and_oversized_entries_are_refused(self):
         path = self.file()
-        for body in (b"broken", b'{"version":5,"receipts":[]}', b'{"version":true,"receipts":[]}',
+        for body in (b"broken", b'{"version":6,"receipts":[]}', b'{"version":true,"receipts":[]}',
                      b'{"version":1,"version":2,"receipts":[]}', b'{"version":1,"receipts":[{"runAttempt":{}}]}',
                      b'{"version":2,"receipts":[],"n":NaN}', b'{"version":2,"receipts":[],"n":1e999}'):
             path.write_bytes(body)

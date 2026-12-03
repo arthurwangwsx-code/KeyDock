@@ -157,7 +157,7 @@ extension WorkbenchModel {
         tasks.removeAll { taskIDs.contains($0.id) }
         for id in taskIDs { workflowUsageDependencies[id] = nil; workflowAIUsage[id] = nil; usageSummaryRevisions[id] = nil }
         for id in taskIDs { taskMaterialCaptures.removeValue(forKey: id)?.revoke() }
-        for id in taskIDs { resultTargets[id] = nil; aiTaskIDs.remove(id); cancelledTaskIDs.remove(id); usageSummaryGenerations[id] = nil; invalidatedUsageRuns.remove(id); workflowCheckpoints[id] = nil; agentRunDefinitions[id] = nil; taskActivity[id] = nil; timedOutTaskIDs.remove(id); pausedAgentIDs.remove(id) }
+        for id in taskIDs { resultTargets[id] = nil; aiTaskIDs.remove(id); cancelledTaskIDs.remove(id); usageSummaryGenerations[id] = nil; invalidatedUsageRuns.remove(id); workflowCheckpoints[id] = nil; workflowRuns[id] = nil; restoredWorkflowSteps[id] = nil; agentRunDefinitions[id] = nil; taskActivity[id] = nil; timedOutTaskIDs.remove(id); pausedAgentIDs.remove(id) }
         for draft in drafts.values where draft.latestRunID.map(taskIDs.contains) == true { draft.latestRunID = nil }
         proposalRequests = proposalRequests.filter { !draftIDs.contains($0.key) && !taskIDs.contains($0.value) }
         pendingCommandReviews.removeAll { taskIDs.contains($0.id) }

@@ -30,7 +30,7 @@ actor WorkflowExecutionHost {
     }
     func invoke(_ request: WorkflowHostRequest) async throws -> WorkflowHostResult {
         try Task.checkCancellation(); guard !closed else { throw CancellationError() }
-        let id = UUID(), commands = commands, actions = actions, runner = runner, journal = journal, manual = manual, onUsage = onUsage, approve = approve
+        let id = request.invocationID, commands = commands, actions = actions, runner = runner, journal = journal, manual = manual, onUsage = onUsage, approve = approve
         let task = Task { await Self.perform(request,id:id,commands:commands,actions:actions,runner:runner,journal:journal,manual:manual,onUsage:onUsage,approve:approve) }
         active[id] = task
         let result = await withTaskCancellationHandler { await task.value } onCancel: { task.cancel() }

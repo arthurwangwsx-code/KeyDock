@@ -19,8 +19,9 @@ public struct InvocationReceipt: Identifiable, Codable, Sendable, Equatable {
     public var runAttempt: RunAttemptMetadata?
     public var runTokenBudget: RunTokenBudgetSnapshot?
     public var runEstimatedCostBudget: RunEstimatedCostBudget?
+    public var workflowRun: WorkflowRunRecord?
 
-    public init(id: UUID, name: String, state: ExecutionState, startedAt: Date = Date(), finishedAt: Date? = nil, exitCode: Int32? = nil, message: String = "", commandID: String? = nil, commandVersion: Int? = nil, configurationFingerprint: String? = nil, caller: String? = nil, desktopWorkspace: DesktopWorkspaceReceiptContext? = nil, desktopWorkspaceRun: DesktopWorkspaceRunContext? = nil, desktopWorkspaceResult: DesktopWorkspaceRunResult? = nil, runAttempt: RunAttemptMetadata? = nil, runTokenBudget: RunTokenBudgetSnapshot? = nil, runEstimatedCostBudget: RunEstimatedCostBudget? = nil) {
+    public init(id: UUID, name: String, state: ExecutionState, startedAt: Date = Date(), finishedAt: Date? = nil, exitCode: Int32? = nil, message: String = "", commandID: String? = nil, commandVersion: Int? = nil, configurationFingerprint: String? = nil, caller: String? = nil, desktopWorkspace: DesktopWorkspaceReceiptContext? = nil, desktopWorkspaceRun: DesktopWorkspaceRunContext? = nil, desktopWorkspaceResult: DesktopWorkspaceRunResult? = nil, runAttempt: RunAttemptMetadata? = nil, runTokenBudget: RunTokenBudgetSnapshot? = nil, runEstimatedCostBudget: RunEstimatedCostBudget? = nil, workflowRun: WorkflowRunRecord? = nil) {
         self.id = id
         self.name = name
         self.state = state
@@ -36,6 +37,7 @@ public struct InvocationReceipt: Identifiable, Codable, Sendable, Equatable {
         self.runAttempt = runAttempt
         self.runTokenBudget = runTokenBudget
         self.runEstimatedCostBudget = runEstimatedCostBudget
+        self.workflowRun = workflowRun
     }
     var hasRecordedBudgetNumbers: Bool {
         (runTokenBudget.map { $0.knownTokens != nil || $0.completedTurns != 0 } ?? false) ||
@@ -56,12 +58,12 @@ public actor InvocationStore {
         let version: Int
         let receipts: [InvocationReceipt]
         enum CodingKeys: String, CodingKey { case version, receipts }
-        enum BudgetKey: String, CodingKey { case runTokenBudget, runEstimatedCostBudget }
+        enum BudgetKey: String, CodingKey { case runTokenBudget, runEstimatedCostBudget, workflowRun }
         init(version: Int, receipts: [InvocationReceipt]) { self.version = version; self.receipts = receipts }
         init(from decoder: any Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
             version = try c.decode(Int.self, forKey: .version)
-            guard (1...4).contains(version) else { throw InvocationStoreError.unsupportedVersion }
+            guard (1...5).contains(version) else { throw InvocationStoreError.unsupportedVersion }
             var rows = try c.nestedUnkeyedContainer(forKey: .receipts), values: [InvocationReceipt] = []
             while !rows.isAtEnd {
                 let row = try rows.superDecoder(), keys = try row.container(keyedBy: BudgetKey.self)
@@ -69,7 +71,10 @@ public actor InvocationStore {
                     guard version >= 3, try !keys.decodeNil(forKey: .runTokenBudget) else { throw InvocationStoreError.invalidMetadata }
                 }
                 if keys.contains(.runEstimatedCostBudget) {
-                    guard version == 4, try !keys.decodeNil(forKey: .runEstimatedCostBudget) else { throw InvocationStoreError.invalidMetadata }
+                    guard version >= 4, try !keys.decodeNil(forKey: .runEstimatedCostBudget) else { throw InvocationStoreError.invalidMetadata }
+                }
+                if keys.contains(.workflowRun) {
+                    guard version == 5, try !keys.decodeNil(forKey: .workflowRun) else { throw InvocationStoreError.invalidMetadata }
                 }
                 values.append(try InvocationReceipt(from: row))
             }
@@ -129,6 +134,11 @@ public actor InvocationStore {
                 try Self.validateWorkspaceContext(receipt.desktopWorkspace, commandID: receipt.commandID, id: receipt.id)
                 guard receipt.desktopWorkspace == nil || receipt.desktopWorkspaceRun == nil else { throw InvocationStoreError.invalidMetadata }
                 try receipt.desktopWorkspaceResult?.validate(manifest: receipt.desktopWorkspaceRun)
+                try receipt.workflowRun?.validate(definition: receipt.runAttempt?.definition)
+                if let record = receipt.workflowRun {
+                    guard !record.facts.contains(where: { $0.childInvocationID == receipt.id }),
+                          receipt.state != .succeeded || record.completedAllSteps else { throw InvocationStoreError.invalidMetadata }
+                }
                 if let result = receipt.desktopWorkspaceResult { guard receipt.state.isTerminal, result.state == receipt.state else { throw InvocationStoreError.invalidMetadata } }
                 if !receipt.state.isTerminal {
                     recovered.insert(receipt.id)
@@ -174,8 +184,13 @@ public actor InvocationStore {
                       desktopWorkspace: DesktopWorkspaceReceiptContext? = nil, desktopWorkspaceRun: DesktopWorkspaceRunContext? = nil,
                       runDefinition: RunDefinitionReference? = nil, runTokenBudget: RunTokenBudgetSnapshot? = nil,
                       runEstimatedCostBudget: RunEstimatedCostBudget? = nil,
+                      workflowRun: WorkflowRunRecord? = nil,
                       recovering check: RunRecoveryCheck? = nil) throws -> InvocationBeginReceipt {
         guard receipts[id] == nil else { throw InvocationStoreError.duplicateInvocation }
+        if let workflowRun {
+            try workflowRun.validate(definition: runDefinition)
+            guard workflowRun.facts.isEmpty else { throw InvocationStoreError.invalidMetadata }
+        }
         if let budget = runTokenBudget {
             guard budget.isValid, budget.status == .awaitingUsage, budget.knownTokens == 0, budget.completedTurns == 0 else { throw InvocationStoreError.invalidMetadata }
         }
@@ -213,13 +228,14 @@ public actor InvocationStore {
         }
         next[id] = .init(id: id, name: String(Self.boundedName(name).prefix(256)), state: .running,
             startedAt: now, message: initialMessage, commandID: commandID, commandVersion: commandVersion,
-            configurationFingerprint: configurationFingerprint, caller: caller, desktopWorkspace: desktopWorkspace, desktopWorkspaceRun: desktopWorkspaceRun, runAttempt: runAttempt, runTokenBudget: runTokenBudget, runEstimatedCostBudget: runEstimatedCostBudget)
+            configurationFingerprint: configurationFingerprint, caller: caller, desktopWorkspace: desktopWorkspace, desktopWorkspaceRun: desktopWorkspaceRun, runAttempt: runAttempt, runTokenBudget: runTokenBudget, runEstimatedCostBudget: runEstimatedCostBudget, workflowRun: workflowRun)
         if runAttempt != nil { try RunAttemptValidation.validate(next) }
         do {
             try commit(next); liveProtectedIDs.insert(id); if let parent { liveParentIDs.insert(parent) }
             if let recoverySource { liveRecoverySources[id] = recoverySource }
             let receipt = next[id]!
-            return .init(receipt: receipt, runStamp: runAttempt.map { .init(invocationID: id, metadata: $0, storeIdentity: runStoreIdentity) })
+            return .init(receipt: receipt, runStamp: runAttempt.map { .init(invocationID: id, metadata: $0, storeIdentity: runStoreIdentity) },
+                workflowStamp: workflowRun.map { _ in .init(invocationID: id, storeIdentity: runStoreIdentity, birth: usageBirths[id]!) })
         }
         catch {
             if receipts[id] != nil {
@@ -248,6 +264,7 @@ public actor InvocationStore {
     private func finishResult(id: UUID, result: ProcessResult, desktopWorkspaceResult: DesktopWorkspaceRunResult? = nil, runTokenBudget: RunTokenBudgetSnapshot? = nil, runEstimatedCostBudget: RunEstimatedCostBudget? = nil) throws {
         guard var receipt = receipts[id] else { throw InvocationStoreError.missingInvocation }
         guard result.state.isTerminal else { throw InvocationStoreError.nonterminalResult }
+        if result.state == .succeeded, let record = receipt.workflowRun, !record.completedAllSteps { throw InvocationStoreError.invalidMetadata }
         // 不覆盖取消/恢复后的终态；不确定的持久状态由显式维护重试确认。
         guard !receipt.state.isTerminal else { return }
         guard result.message.utf8.count <= 512 else { throw InvocationStoreError.invalidMetadata }
@@ -276,6 +293,22 @@ public actor InvocationStore {
         var next = receipts; next[id] = receipt
         // begin/finish不裁剪；宿主消费完成、释放handle后才显式maintain。
         try commit(next)
+    }
+
+    /// 只有本次begin的owner可以增加有序事实；落盘不确定后不再派发。
+    public func appendWorkflowFact(id: UUID, fact: WorkflowStepFact, ticket: WorkflowRunWriteTicket) throws -> WorkflowRunRecord {
+        guard !pendingPersistence else { throw InvocationStoreError.recoveryPersistenceUncertain }
+        guard ticket.storeIdentity == runStoreIdentity else { throw InvocationStoreError.foreignRecovery }
+        guard var receipt = receipts[id], !receipt.state.isTerminal, liveProtectedIDs.contains(id),
+              ticket.invocationID == id, usageBirths[id] == ticket.birth else { throw InvocationStoreError.staleRecovery }
+        guard let record = receipt.workflowRun else { throw InvocationStoreError.invalidMetadata }
+        if record.facts.last == fact { return record }
+        let updated = try record.appending(fact)
+        guard fact.childInvocationID != id else { throw InvocationStoreError.invalidMetadata }
+        receipt.workflowRun = updated
+        var next = receipts; next[id] = receipt
+        try commit(next)
+        return updated
     }
 
     public func list() -> [InvocationReceipt] {
@@ -494,10 +527,14 @@ public actor InvocationStore {
         failure.renamed ? .durabilityUncertain(failure.code) : .io(failure.code)
     }
     private static func byteBudgetFits(_ values: [UUID: InvocationReceipt], encodedBytes: Int, retention: InvocationRetentionPolicy) -> Bool {
-        let active = values.values.filter { !$0.state.isTerminal }.count
-        let reserve = active.multipliedReportingOverflow(by: completionReserveBytes)
-        guard !reserve.overflow, encodedBytes <= retention.maxFileBytes else { return false }
-        return reserve.partialValue <= retention.maxFileBytes - encodedBytes
+        let reserve = completionReserve(values)
+        guard encodedBytes <= retention.maxFileBytes else { return false }
+        return reserve <= retention.maxFileBytes - encodedBytes
+    }
+    private static func completionReserve(_ values: [UUID: InvocationReceipt]) -> Int {
+        values.values.filter { !$0.state.isTerminal }.reduce(0) {
+            $0 + completionReserveBytes + ($1.workflowRun?.remainingReservedBytes ?? 0)
+        }
     }
     private static func pruned(_ values: [UUID: InvocationReceipt], retention: InvocationRetentionPolicy,
                                now: Date, protecting: Set<UUID>) throws -> [UUID: InvocationReceipt] {
@@ -518,7 +555,7 @@ public actor InvocationStore {
         var bytes = try encoded([:]).count
         for receipt in next.values { bytes += try encoder.encode(receipt).count }
         if !next.isEmpty { bytes += next.count - 1 }
-        let reserve = next.values.filter { !$0.state.isTerminal }.count * completionReserveBytes
+        let reserve = completionReserve(next)
         for receipt in eligible where next[receipt.id] != nil {
             if bytes <= retention.maxFileBytes && reserve <= retention.maxFileBytes - bytes { break }
             bytes -= try encoder.encode(receipt).count
@@ -536,7 +573,7 @@ public actor InvocationStore {
     }
     private static func encoded(_ values: [UUID: InvocationReceipt]) throws -> Data {
         // v3保护预算事实，即使内建只读Agent没有typed runAttempt也不允许旧App忽略后重写。
-        try JSONEncoder().encode(Envelope(version: values.values.contains { $0.runEstimatedCostBudget != nil } ? 4 : (values.values.contains { $0.runTokenBudget != nil } ? 3 : (values.values.contains { $0.runAttempt != nil } ? 2 : 1)),
+        try JSONEncoder().encode(Envelope(version: values.values.contains { $0.workflowRun != nil } ? 5 : (values.values.contains { $0.runEstimatedCostBudget != nil } ? 4 : (values.values.contains { $0.runTokenBudget != nil } ? 3 : (values.values.contains { $0.runAttempt != nil } ? 2 : 1))),
             receipts: values.values.sorted { $0.id.uuidString < $1.id.uuidString }))
     }
     private static func readBounded(directoryFD: Int32, maximum: Int) throws -> Data? {

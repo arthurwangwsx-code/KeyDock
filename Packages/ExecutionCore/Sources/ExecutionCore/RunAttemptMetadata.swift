@@ -60,6 +60,7 @@ public struct RunAttemptStamp: Sendable {
 public struct InvocationBeginReceipt: Sendable {
     public let receipt: InvocationReceipt
     public let runStamp: RunAttemptStamp?
+    public let workflowStamp: WorkflowRunWriteTicket?
 }
 
 /// 材料关联只需要稳定出生身份；此只读投影不授予恢复或执行权限。

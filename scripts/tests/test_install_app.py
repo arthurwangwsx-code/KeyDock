@@ -21,6 +21,28 @@ spec.loader.exec_module(installer)
 
 @unittest.skipUnless(sys.platform == "darwin", "renamex_np qualification runs on macOS")
 class InstallAppTests(unittest.TestCase):
+    def test_workflow_steps_block_v4_reader_install_and_rollback(self):
+        old = self.app("workflow-old", "synthetic v4 reader")
+        capability = current_data_compatibility()
+        capability["invocationEnvelope"] = {"readVersions":[1,2,3,4],"writeVersions":[1,2,3,4]}
+        (old / "synthetic-capability.json").write_text(json.dumps(capability))
+        installer.install(self.arguments(old, "workflow-first"))
+        modern = self.app("workflow-new", "synthetic v5 reader")
+        args = self.arguments(modern, "workflow-second"); record = installer.install(args)
+        rollback = SimpleNamespace(rollback=args.receipt, helper=self.helper, quit_running=False, dry_run=False)
+        folder = self.data_root / "ai-invocations"; folder.mkdir(mode=0o700)
+        receipt = folder / "invocations.json"
+        workflow = {"policyVersion":1,"definitionID":"00000000-0000-0000-0000-000000000010","definitionVersion":1,
+                    "stepIDs":["00000000-0000-0000-0000-000000000011"],"externalStepIndices":[0],"facts":[]}
+        data = json.dumps({"version":5,"receipts":[{"workflowRun":workflow}]}).encode()
+        receipt.write_bytes(data); receipt.chmod(0o600); self.calls.clear()
+        with self.assertRaises(PipelineError): installer.install(self.arguments(old, "workflow-declined"))
+        with self.assertRaises(PipelineError): installer.rollback(rollback)
+        self.assertFalse(any("quit" in call for call in self.calls))
+        self.assertEqual(receipt.read_bytes(), data)
+        self.assertEqual(tree_digest(self.destination), tree_digest(modern))
+        self.assertEqual(tree_digest(Path(record["backup_path"])), tree_digest(old))
+
     def test_cost_facts_and_nullable_config_block_old_reader_install_and_rollback(self):
         old = self.app("cost-old", "synthetic pre-cost reader")
         capability = current_data_compatibility()

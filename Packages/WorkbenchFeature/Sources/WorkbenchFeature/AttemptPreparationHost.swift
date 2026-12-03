@@ -192,7 +192,7 @@ extension WorkbenchModel {
                            configurationFingerprint: String? = nil, initialMessage: String = "",
                            runDefinition: RunDefinitionReference? = nil, attempt: AttemptExecutionContext? = nil,
                            materialCapture: TaskMaterialCapture? = nil, runTokenBudget: RunTokenBudgetSnapshot? = nil,
-                           runEstimatedCostBudget: RunEstimatedCostBudget? = nil) async throws -> InvocationWorkerOwnership {
+                           runEstimatedCostBudget: RunEstimatedCostBudget? = nil, workflowRun: WorkflowRunRecord? = nil) async throws -> InvocationWorkerOwnership {
         var owner: InvocationWorkerOwnership?
         do {
             // 新尝试在取消／关闭时不得消费旧审阅；普通已接纳任务仍写入取消终态所需的intent。
@@ -200,7 +200,7 @@ extension WorkbenchModel {
             if let attempt { guard attempt.id == id, attempt.review.definition == runDefinition else { throw AttemptPreparationError.changed } }
             let begun = try await store.begin(id: id, name: name, commandID: authorization.commandID,
                 commandVersion: authorization.commandVersion, configurationFingerprint: configurationFingerprint,
-                caller: authorization.caller.rawValue, initialMessage: initialMessage, runDefinition: runDefinition, runTokenBudget: runTokenBudget, runEstimatedCostBudget: runEstimatedCostBudget,
+                caller: authorization.caller.rawValue, initialMessage: initialMessage, runDefinition: runDefinition, runTokenBudget: runTokenBudget, runEstimatedCostBudget: runEstimatedCostBudget, workflowRun: workflowRun,
                 recovering: attempt?.review.recovery)
             let ownership = InvocationWorkerOwnership(store: store, begun: begun); owner = ownership
             publishAttempt(begun, context: attempt)

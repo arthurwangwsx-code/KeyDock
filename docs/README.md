@@ -4,6 +4,8 @@
 
 | 文档 | 用途 |
 |---|---|
+| [工作流步骤实现复查](implementation/workflow-durable-steps-2026-12-03.md) | 合成真实命令、持久屏障／故障、只读恢复及保留的发行失败 |
+| [工作流步骤持久化](technical/workflow-durable-steps.md) | 步骤派发／终态的持久屏障、准确child身份、Envelope5及只读恢复 |
 | [Agent费用配置与持久化](implementation/agent-cost-host-2026-12-03.md) | 运行前冻结、schema5／Envelope4、双run／审批／恢复及费用清除的合成证据 |
 | [产品能力与建设目标](product/capability-goals.md) | 用户确认的七类能力、整体目标及完整验收关联 |
 | [产品基线与安装失败诊断](implementation/product-baseline-install-2026-12-03.md) | 正式安装被系统卸载拒绝、保留证据及错误诊断回归 |

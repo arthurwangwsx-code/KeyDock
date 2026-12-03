@@ -5,19 +5,29 @@ public enum WorkflowRunner {
     /// 不提供恢复／自动重试入口；unknown运行需要用户检查，任何新运行都由宿主创建新attempt。
     public static func run(_ plan: WorkflowPlan, input: String, runID: UUID = UUID(),
                            host: @escaping WorkflowHostOperation,
+                           persistence: WorkflowCheckpointPersistence? = nil,
                            materialObservation: WorkflowMaterialObservation? = nil,
                            onCheckpoint: @escaping WorkflowCheckpointObserver = { _ in }) async -> WorkflowRunResult {
         let clock = ContinuousClock()
         let deadline = clock.now.advanced(by: .seconds(plan.limits.wallTimeout))
         var checkpoints: [WorkflowCheckpoint] = []
         var output = "", completed = 0, totalBytes = 0
+        var childInvocationID: UUID?
+        var dispatched = false
         func checkpoint(_ index: Int, _ phase: WorkflowCheckpointPhase, inputBytes: Int,
-                        outputBytes: Int = 0, reason: WorkflowStopReason? = nil) {
+                        outputBytes: Int = 0, reason: WorkflowStopReason? = nil) async -> Bool {
             let value = WorkflowCheckpoint(runID: runID, definitionID: plan.definition.id,
                 definitionVersion: plan.definition.version, sequence: checkpoints.count,
-                stepIndex: index, stepID: plan.definition.steps[index].id, phase: phase,
+                stepIndex: index, stepID: plan.definition.steps[index].id, childInvocationID: childInvocationID, phase: phase,
                 inputBytes: inputBytes, outputBytes: outputBytes, totalOutputBytes: totalBytes, reason: reason)
+            do { try await persistence?.save(value) } catch { return false }
             checkpoints.append(value); onCheckpoint(value)
+            return true
+        }
+        func persistenceFailure(_ index: Int) -> WorkflowRunResult {
+            if Task.isCancelled { return result(.cancelled, index: index, reason: .cancelled, uncertain: dispatched) }
+            if clock.now >= deadline { return result(.timedOut, index: index, reason: .wallTimeout, uncertain: dispatched) }
+            return result(dispatched ? .unknown : .failed, index: index, reason: .checkpointPersistence, uncertain: dispatched)
         }
         func result(_ state: WorkflowRunOutcome, index: Int? = nil,
                     reason: WorkflowStopReason? = nil, uncertain: Bool = false) -> WorkflowRunResult {
@@ -26,6 +36,7 @@ public enum WorkflowRunner {
         }
         guard input.utf8.count <= plan.limits.maxInputBytes else { return result(.failed, reason: .inputLimit) }
         for (index, step) in plan.definition.steps.enumerated() {
+            childInvocationID = nil; dispatched = false
             if Task.isCancelled { return result(.cancelled, index: index, reason: .cancelled) }
             if clock.now >= deadline { return result(.timedOut, index: index, reason: .wallTimeout) }
             let stepInput: String
@@ -36,17 +47,18 @@ public enum WorkflowRunner {
             }
             let inputBytes = stepInput.utf8.count
             guard inputBytes <= plan.limits.maxInputBytes else {
-                checkpoint(index, .failed, inputBytes: inputBytes, reason: .inputLimit)
+                guard await checkpoint(index, .failed, inputBytes: inputBytes, reason: .inputLimit) else { return persistenceFailure(index) }
                 return result(.failed, index: index, reason: .inputLimit)
             }
-            checkpoint(index, .running, inputBytes: inputBytes)
+            switch step.operation { case .savedCommand, .aiAction: childInvocationID = UUID(); default: break }
+            guard await checkpoint(index, .running, inputBytes: inputBytes) else { return persistenceFailure(index) }
             // observer不能成为绕过取消／预算后派发副作用的窗口。
             if Task.isCancelled {
-                checkpoint(index, .cancelled, inputBytes: inputBytes, reason: .cancelled)
+                guard await checkpoint(index, .cancelled, inputBytes: inputBytes, reason: .cancelled) else { return persistenceFailure(index) }
                 return result(.cancelled, index: index, reason: .cancelled)
             }
             if clock.now >= deadline {
-                checkpoint(index, .timedOut, inputBytes: inputBytes, reason: .wallTimeout)
+                guard await checkpoint(index, .timedOut, inputBytes: inputBytes, reason: .wallTimeout) else { return persistenceFailure(index) }
                 return result(.timedOut, index: index, reason: .wallTimeout)
             }
             let response: WorkflowHostResult
@@ -60,19 +72,20 @@ public enum WorkflowRunner {
                 }
                 response = WorkflowHostResult(outcome: .succeeded, output: transformed)
             default:
-                let request = WorkflowHostRequest(runID: runID, definitionID: plan.definition.id,
+                let request = WorkflowHostRequest(invocationID: childInvocationID ?? UUID(), runID: runID, definitionID: plan.definition.id,
                     definitionVersion: plan.definition.version, stepID: step.id, stepIndex: index,
                     operation: step.operation, input: stepInput, allowsInteraction: plan.allowsInteraction)
+                dispatched = true
                 switch await WorkflowTimedCall.perform(deadline: deadline, host: host, request: request) {
                 case .value(let value): response = value
                 case .threw:
-                    checkpoint(index, .unknown, inputBytes: inputBytes, reason: .hostThrew)
+                    guard await checkpoint(index, .unknown, inputBytes: inputBytes, reason: .hostThrew) else { return persistenceFailure(index) }
                     return result(.unknown, index: index, reason: .hostThrew, uncertain: true)
                 case .cancelled:
-                    checkpoint(index, .unknown, inputBytes: inputBytes, reason: .cancelled)
+                    guard await checkpoint(index, .unknown, inputBytes: inputBytes, reason: .cancelled) else { return persistenceFailure(index) }
                     return result(.cancelled, index: index, reason: .cancelled, uncertain: true)
                 case .timedOut:
-                    checkpoint(index, .unknown, inputBytes: inputBytes, reason: .wallTimeout)
+                    guard await checkpoint(index, .unknown, inputBytes: inputBytes, reason: .wallTimeout) else { return persistenceFailure(index) }
                     return result(.timedOut, index: index, reason: .wallTimeout, uncertain: true)
                 }
             }
@@ -80,24 +93,25 @@ public enum WorkflowRunner {
             let remaining = plan.limits.maxOutputBytes - totalBytes
             guard bytes <= remaining else {
                 output = prefix(response.output, maxBytes: remaining); totalBytes += output.utf8.count
-                checkpoint(index, .failed, inputBytes: inputBytes, outputBytes: output.utf8.count, reason: .outputLimit)
+                guard await checkpoint(index, .failed, inputBytes: inputBytes, outputBytes: output.utf8.count, reason: .outputLimit) else { return persistenceFailure(index) }
                 return result(.failed, index: index, reason: .outputLimit, uncertain: response.outcome == .unknown)
             }
             output = response.output; totalBytes += bytes
             switch response.outcome {
             case .succeeded:
-                completed += 1; checkpoint(index, .succeeded, inputBytes: inputBytes, outputBytes: bytes)
+                guard await checkpoint(index, .succeeded, inputBytes: inputBytes, outputBytes: bytes) else { return persistenceFailure(index) }
+                completed += 1
                 materialObservation?.observe(.init(runID: runID, definitionID: plan.definition.id,
                     definitionVersion: plan.definition.version, stepID: step.id, stepIndex: index,
                     sequence: checkpoints.count - 1, input: stepInput, output: response.output))
             case .failed:
-                checkpoint(index, .failed, inputBytes: inputBytes, outputBytes: bytes, reason: .hostFailed)
+                guard await checkpoint(index, .failed, inputBytes: inputBytes, outputBytes: bytes, reason: .hostFailed) else { return persistenceFailure(index) }
                 return result(.failed, index: index, reason: .hostFailed)
             case .cancelled:
-                checkpoint(index, .cancelled, inputBytes: inputBytes, outputBytes: bytes, reason: .hostCancelled)
+                guard await checkpoint(index, .cancelled, inputBytes: inputBytes, outputBytes: bytes, reason: .hostCancelled) else { return persistenceFailure(index) }
                 return result(.cancelled, index: index, reason: .hostCancelled)
             case .unknown:
-                checkpoint(index, .unknown, inputBytes: inputBytes, outputBytes: bytes, reason: .hostUnknown)
+                guard await checkpoint(index, .unknown, inputBytes: inputBytes, outputBytes: bytes, reason: .hostUnknown) else { return persistenceFailure(index) }
                 return result(.unknown, index: index, reason: .hostUnknown, uncertain: true)
             }
         }
