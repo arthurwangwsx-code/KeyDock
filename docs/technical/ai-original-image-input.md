@@ -1,6 +1,6 @@
 # AI原图输入建设方案（进行中）
 
-2026-12-03。初稿基于KeyDock 008c14d与AiBox Provider的只读设计分析。临时图片值、身份固定读取、两种协议wire及全局／场景设置已实现；设置增量216项Swift定向、188项Python及准确源3fae831的core CI通过。App选图／预览、内存池、请求及恢复保护的276项Swift／190项Python定向通过，完整本机／原生及正式交付仍待验，完整能力仍PARTIAL。见[基础层复查](../implementation/ai-image-foundation-2026-12-03.md)、[设置接线](../implementation/ai-image-settings-2026-12-03.md)和[App增量](../implementation/ai-image-input-2026-12-03.md)。不把OCR文字或底层API当作App原图闭环已完成。
+2026-12-03。初稿基于KeyDock 008c14d与AiBox Provider的只读设计分析。临时图片值、身份固定读取、两种协议wire及全局／场景设置、App选图／预览、内存池、请求与恢复保护已接线。cab6080完整本机1195项Swift执行／190 Python／1108 key及生产OCR双轮通过；5a55ad1已核对有界CLI实际编译与性能CI。本轮继续修补草稿下次输入／模型和旧运行的显示区分，新源完整、原生及正式交付分别待验，完整能力仍PARTIAL。见[基础层复查](../implementation/ai-image-foundation-2026-12-03.md)、[设置接线](../implementation/ai-image-settings-2026-12-03.md)和[App增量](../implementation/ai-image-input-2026-12-03.md)。不把OCR文字或底层API当作App原图闭环已完成。
 
 ## 现状与参考
 

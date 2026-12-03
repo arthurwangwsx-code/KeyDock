@@ -110,6 +110,11 @@ private actor ImageReadBarrier {
             #expect(AIImageMemoryPool.shared.reservedBytes == baseline)
             let task = try f.task(id)
             #expect(task.status == .completed && task.inputShape == .unretainedImage)
+            store.configuration.model = "synthetic-next-model"
+            draft.editInput("Synthetic input for the next run")
+            #expect(try store.resolveAISettings(action: action).configuration.model == "synthetic-next-model")
+            #expect(draft.input == "Synthetic input for the next run" && draft.latestRunID == id)
+            #expect(try f.task(id).modelName == "synthetic-image-model")
             let answer = try #require(JSONSerialization.jsonObject(with: Data(task.output.utf8)) as? [String: Any])
             #expect(answer["sha256"] as? String == image.fingerprint && answer["bytes"] as? Int == image.data.count)
             #expect(answer["mime"] as? String == image.format.mimeType)

@@ -4,8 +4,8 @@
 
 | 文档 | 用途 |
 |---|---|
-| [AI原图草稿与恢复](implementation/ai-image-input-2026-12-03.md) | 276项Swift／190项Python定向通过；选图／请求／Envelope6已接线，完整与原生待验 |
-| [AI原图输入方案](technical/ai-original-image-input.md) | 临时值／安全读取／双协议基础已实现，App入口与恢复保护待接 |
+| [AI原图草稿与恢复](implementation/ai-image-input-2026-12-03.md) | 草稿／运行显示修补；选图／请求／Envelope6已接线，cab6080完整通过，新源与原生待验 |
+| [AI原图输入方案](technical/ai-original-image-input.md) | 临时值／安全读取／双协议、App入口与恢复保护已接线，原生及完整交付待验 |
 | [AI图片基础层复查](implementation/ai-image-foundation-2026-12-03.md) | PNG完整性故障修补、142项定向与真实loopback；完整能力仍PARTIAL |
 | [AI图片设置接线](implementation/ai-image-settings-2026-12-03.md) | 全局／场景策略、准确声明、schema6与安装回退保护；选图入口待接 |
 | [工作流步骤实现复查](implementation/workflow-durable-steps-2026-12-03.md) | 合成真实命令、持久屏障／故障、只读恢复及保留的发行失败 |

@@ -1,6 +1,9 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Next run input": {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Next run input"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "下次运行输入"}}}},
+    "Next run model": {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Next run model"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "下次运行模型"}}}},
+    "Run model": {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Run model"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "本次运行模型"}}}},
     "The image selection was not completed. Remove it or choose an image again.": {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "The image selection was not completed. Remove it or choose an image again."}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "图片选择尚未完成。请移除图片或重新选择。"}}}},
     "Keep current image": {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Keep current image"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "保留当前图片"}}}},
     "Could not open the image picker. Try again.": {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Could not open the image picker. Try again."}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "无法打开图片选择器，请重试。"}}}},

@@ -36,7 +36,7 @@ struct AIContentView: View {
         HStack(spacing: 12) {
                 if let onBack { KDIconButton("chevron.left", label: L("Back"), action: onBack) }
                 Image(systemName: "sparkles").foregroundStyle(.tint)
-                Text(task?.displayTitle ?? action?.displayName ?? L("AI workspace")).font(.system(size: compact ? 15 : 22, weight: .semibold))
+                Text(action?.displayName ?? L("AI workspace")).font(.system(size: compact ? 15 : 22, weight: .semibold))
                     .lineLimit(compact ? 1 : 3)
                 Spacer()
                 if task?.isRunning == true, let id = task?.id { ProgressView().controlSize(.small); Button(L("Stop")) { store.cancelTask(id) } }
@@ -53,10 +53,11 @@ struct AIContentView: View {
     }
     private var content: some View {
         VStack(alignment: .leading, spacing: compact ? 12 : 18) {
-            HStack(spacing: 6) {
-                Text(draft.inputSourceTitle)
-                Text("·"); Text(task?.modelName ?? effectiveSettings?.configuration.model ?? L("No model configured"))
-            }.font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(L("Next run input") + " · " + draft.inputSourceTitle)
+                Text(L("Next run model") + ": " + (effectiveSettings?.configuration.model ?? L("No model configured")))
+                    .textSelection(.enabled)
+            }.font(.system(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             if store.isRemovedMCPSource(draft.inputProvenance) { Text(L("This MCP source was removed. The imported text is kept as a snapshot.")).font(.caption).foregroundStyle(.secondary) }
             if draft.isClosing { HStack { ProgressView().controlSize(.small); Text(L("Closing draft after its tasks finish…")).font(.caption) } }
             if needsConfiguration && task == nil { KDInlineNotice(L("Add an API endpoint and model in Settings. Your draft will stay here.")) }
@@ -67,19 +68,22 @@ struct AIContentView: View {
                     ForEach(store.configuration.aiActions) { Text($0.displayName).tag(Optional($0.id)) }
                 }.id(store.configuration.language).labelsHidden().frame(maxWidth: 320, alignment: .leading)
             }
-            if task == nil || !compact {
-                TextEditor(text: Binding(get: { draft.input }, set: { draft.editInput($0) })).focused($inputFocused).font(.system(size: 13)).frame(minHeight: 70, maxHeight: compact ? 100 : 150).scrollContentBackground(.hidden).padding(10).modifier(KDReadingSurface()).accessibilityLabel(L("AI input"))
+            // 两种窗口共用草稿；已有结果不能隐藏下一次提交的输入范围。
+            Group {
+                TextEditor(text: Binding(get: { draft.input }, set: { draft.editInput($0) })).focused($inputFocused).font(.system(size: 13)).frame(minHeight: 70, maxHeight: compact ? 100 : 150).scrollContentBackground(.hidden).padding(10).modifier(KDReadingSurface()).accessibilityLabel(L("Next run input"))
                 AIImageInputView(state: draft.imageInput,
                     supportsImages: effectiveSettings.map { AIImageInputPolicy.evidence(for: $0.configuration) != .unknown } ?? false,
                     choose: { store.selectAIImage($0, draft: draft) })
-                if !compact {
-                    HStack {
-                        Button(L("Use clipboard")) { store.useClipboardInput(draft) }
-                        Button(L("Clear input")) { draft.clearInput() }.disabled(draft.input.isEmpty && draft.inputProvenance == nil && draft.imageInput.selection == nil && !draft.imageInput.isLoading && !draft.imageInput.needsSelectionReview)
+                HStack {
+                    if !compact { Button(L("Use clipboard")) { store.useClipboardInput(draft) } }
+                    Button(L("Clear input")) { draft.clearInput() }.disabled(draft.input.isEmpty && draft.inputProvenance == nil && draft.imageInput.selection == nil && !draft.imageInput.isLoading && !draft.imageInput.needsSelectionReview)
+                    if !compact {
                         Button(L("Suggest CLI")) { store.performUserInputAction { store.generateCommandProposal(draft: draft) } }.disabled(commandSettings == nil || draft.imageInput.selection != nil || draft.imageInput.isLoading || draft.imageInput.needsSelectionReview)
                         Button(L("Read-only agent")) { store.performUserInputAction { store.runReadOnlyAgent(draft: draft) } }.disabled(readOnlySettings == nil || draft.imageInput.selection != nil || draft.imageInput.isLoading || draft.imageInput.needsSelectionReview)
-                        Spacer()
-                    }.controlSize(.small)
+                    }
+                    Spacer()
+                }.controlSize(.small)
+                if !compact {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(L("CLI suggestions model") + ": " + (commandSettings?.configuration.model ?? L("No model configured")))
                         Text(L("Read-only Agent model") + ": " + (readOnlySettings?.configuration.model ?? L("No model configured")))
@@ -89,7 +93,10 @@ struct AIContentView: View {
             }
             if compact && draft.input.isEmpty && draft.imageInput.selection == nil && !draft.imageInput.needsSelectionReview && task == nil { Text(L("No selected text. Enter text to begin.")).font(.caption).foregroundStyle(.secondary) }
             if let task {
+                Divider()
+                Text(task.displayTitle).font(.callout.weight(.semibold))
                 Text(L("Run input") + " · " + task.inputSourceTitle).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+                if let model = task.modelName { Text(L("Run model") + ": " + model).font(.caption).foregroundStyle(.secondary).textSelection(.enabled) }
                 if task.inputShape == .unretainedImage { Text(L("This run included an image that is not saved in task history.")).font(.caption).foregroundStyle(.secondary) }
                 HStack { Text(task.state).font(.caption).foregroundStyle(.secondary); Spacer() }
                 if store.pendingCommandReviews.contains(where: { $0.id == task.id }) {
