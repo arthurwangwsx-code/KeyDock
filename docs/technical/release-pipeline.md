@@ -1,5 +1,9 @@
 # 构建、调试、安装与发行流水线
 
+2026-12-03并发增量：cab6080的优化Preview日志显示，只有xcodebuild jobs2仍会生成WMO的num-threads10。非轻量统一入口现在申报写锁、2CPU／4GiB内存，原存储预算不变；Xcode使用`SWIFT_USE_PARALLEL_WHOLE_MODULE_OPTIMIZATION=NO`保留-O／WMO而关闭内部并行codegen，SwiftPM Release采样显式单线程。先检查dry-run计划，再检查实际编译日志；按每条命令的最后一个线程参数核对，违规计划不得进入编译或签名。
+
+设置依据为本机Xcode27.2随附Swift.xcspec的parallel-WMO开关；线程模式参见Swift官方[Driver说明](https://github.com/swiftlang/swift/blob/main/docs/Driver.md)及[编译性能说明](https://github.com/swiftlang/swift/blob/main/docs/CompilerPerformance.md)。193项Python／文档／本地化检查已通过，原8GiB预算内的实际有界构建仍待验，不能仅据传参认定已生效。此增量不放宽签名、公证、同源、存储或安装保护。
+
 2026-11-23。统一入口为 `python3 scripts/keydock.py`，Makefile提供短命令；Python3.9+标准库、Xcode27.2、XcodeGen、Git与GitHub CLI即可运行。版本／build、架构、bundleID、签名team与目标仓库由 [release/config.json](../../release/config.json)管理。
 
 2026-11-25个人Mac补充：统一CLI在共享`build_storage.py`存在时自动包裹整个命令，包括release内的检查／构建／导出／安装／上传及回执；已持有外层租约时仍经共享工具验证后复用。可用`PERSONAL_BUILD_STORAGE_TOOL`指定治理器，显式配置缺失时失败，不转未包裹编译器。其他开源开发机及CI未部署此个人工具时保留原工程容量检查。

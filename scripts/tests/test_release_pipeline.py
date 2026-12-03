@@ -18,6 +18,30 @@ from keydock_common import CONFIG, PipelineError, atomic_json, sha256, signature
 
 
 class ReleasePipelineTests(unittest.TestCase):
+    def test_codegen_log_rejects_unbounded_or_malformed_thread_counts(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "compiler.log"
+            for value in ["10", "2", "0", "-1", "unknown"]:
+                path.write_text("swiftc -O -whole-module-optimization -num-threads " + value + " -c synthetic.swift\n")
+                with self.subTest(value=value), self.assertRaises(PipelineError): keydock.require_single_thread_codegen(path)
+            path.write_text("swiftc -num-threads 1 -num-threads 10 -c synthetic.swift\n")
+            with self.assertRaises(PipelineError): keydock.require_single_thread_codegen(path)
+            for output in ["swiftc -O -whole-module-optimization -c synthetic.swift\n", "swiftc -num-threads 1 -c synthetic.swift\n", "swiftc -num-threads 10 -num-threads 1 -c synthetic.swift\n"]:
+                path.write_text(output); keydock.require_single_thread_codegen(path)
+
+    def test_bad_real_build_plan_stops_before_compilation_or_signing(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary); plan = root / "plan.log"
+            plan.write_text("swiftc -O -whole-module-optimization -num-threads 10 -c synthetic.swift\n")
+            calls = []
+            def stage(name, command, **kwargs): calls.append((name, command)); return plan
+            with patch.object(keydock, "BUILD", root), patch.object(keydock, "stage", side_effect=stage), patch.object(keydock, "require_build_space"), patch.object(keydock, "source_identity", return_value={"commit":"a"*40,"dirty":False}), patch.object(keydock.platform, "system", return_value="Darwin"), patch.object(keydock.platform, "machine", return_value=CONFIG["architecture"]), patch.object(keydock, "run", return_value="Xcode " + CONFIG["xcodeVersion"] + "\nBuild version synthetic\n") as run:
+                with self.assertRaisesRegex(PipelineError, "single-thread budget"): keydock.build("preview", configuration="Release")
+                self.assertEqual([name for name, _ in calls], ["xcodegen-preview", "build-plan-preview"])
+                self.assertIn("SWIFT_USE_PARALLEL_WHOLE_MODULE_OPTIMIZATION=NO", calls[-1][1])
+                self.assertIn("-dry-run", calls[-1][1])
+                self.assertEqual(run.call_count, 1)
+
     def test_build_storage_boundary_and_refusal_use_available_space(self):
         minimum = keydock.MINIMUM_BUILD_FREE_BYTES
         for free, ready in [(minimum - 1, False), (minimum, True), (minimum + 1, True)]:

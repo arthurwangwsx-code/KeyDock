@@ -1,5 +1,11 @@
 # AI原图草稿、发送与恢复接线
 
+并发修补测量`90562520-a6f5-4bf5-b31e-859e38cdc592`通过193项Python、180文档／208场景／261任务及1108中英key。前一轮`152e17d3-0ec6-43c7-9b0f-d1ecac379f04`因测试mock只给Xcode名称、缺Build行而先触发现有版本门禁，修正夹具后复验；没有放宽生产版本检查。证据`.local/acceptance/2026-12-03/image-input-controls-7da8fd02-32bd-4c25-a7f2-347b27b7de74`。原8GiB预算内实际构建和图片原生仍待验，任务54继续。
+
+后续完整检查：干净源cab6080的测量`e1791097-ccc8-451e-922e-464d34022ad3`通过1195项Swift执行（清单1174项）、190 Python、1108 key及生产OCR双轮。证据`.local/pipeline/20261203T113722062108Z/qualification.json`。同源Core CI47097087572／Docs47097087461成功；job144220821405核对准确SHA及cloud-core／系统OCR NOT_QUALIFIED，artifact15714236611。此资格只归属cab6080。
+
+优化Preview在`.local/pipeline/20261203T114343775891Z`完成，但发现WMO的`-num-threads 10`与申报2CPU不符，已取消原生控制器，测量`01b84bfb-238a-4518-aede-722fab7501c4`为130。取消时恰逢首次review启动，尚未观察任何原生图片UI；App45448、server45421已从进程表消失，旧JSON的running字段不证明仍活跃。保留`.local/acceptance/2026-12-03/image-input-native-29ec911b-4387-4b3f-b05b-fbd09c85d117`。任务54继续修补并发与真实原生资格，不能把构建完成当作UI通过。
+
 2026-12-03，承接[原图方案](../technical/ai-original-image-input.md)任务53。代码已增加明确选图、缩略预览、替换／移除、主AI动作请求和恢复输入决策；276项Swift定向和190项Python通过；完整本机、原生及正式交付仍待验，完整能力PARTIAL。
 
 ## 当前代码

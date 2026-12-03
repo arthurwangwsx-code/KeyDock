@@ -25,6 +25,16 @@ class BuildStorageGateTests(unittest.TestCase):
             self.assertEqual(result[-3:], ["release", "--publish", "--install"])
             self.assertIn("from keydock import run_cli", result[-4])
             self.assertNotIn("cli_entry", result[-4])
+            self.assertEqual(result[result.index("--access") + 1], "write")
+            self.assertEqual(result[result.index("--cpu-slots") + 1], "2")
+            self.assertEqual(result[result.index("--memory-gib") + 1], "4")
+
+    def test_negligible_read_only_plan_does_not_reserve_compiler_resources(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            tool = Path(temporary) / "governor.py"; tool.write_text("# synthetic\n")
+            result = build_storage_gate.entry(["ship", "--plan"], Path(temporary), tool=tool)
+            self.assertEqual(result[result.index("--expected-gib") + 1], "0")
+            self.assertNotIn("--cpu-slots", result)
 
     def test_inherited_marker_does_not_bypass_shared_validation(self):
         with tempfile.TemporaryDirectory() as temporary, patch.dict("os.environ", {"PERSONAL_BUILD_STORAGE_RUN": "synthetic-unverified"}):
