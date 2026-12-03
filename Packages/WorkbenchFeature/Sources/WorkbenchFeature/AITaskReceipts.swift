@@ -16,10 +16,10 @@ enum AITaskReceiptError: Error { case intentUnavailable }
 extension WorkbenchModel {
     @discardableResult func beginAIReceipt(id: UUID, kind: AITaskReceiptKind, authorization: ExecutionRequest,
                         runDefinition: RunDefinitionReference? = nil, attempt: AttemptExecutionContext? = nil,
-                        materialCapture: TaskMaterialCapture? = nil, configurationFingerprint: String? = nil, runTokenBudget: RunTokenBudgetSnapshot? = nil) async throws -> InvocationWorkerOwnership {
+                        materialCapture: TaskMaterialCapture? = nil, configurationFingerprint: String? = nil, runTokenBudget: RunTokenBudgetSnapshot? = nil, runEstimatedCostBudget: RunEstimatedCostBudget? = nil) async throws -> InvocationWorkerOwnership {
         try await beginOwnedReceipt(store: aiInvocationStore, id: id, name: kind.rawValue, authorization: authorization,
                                     configurationFingerprint: configurationFingerprint,
-                                    runDefinition: runDefinition, attempt: attempt, materialCapture: materialCapture, runTokenBudget: runTokenBudget)
+                                    runDefinition: runDefinition, attempt: attempt, materialCapture: materialCapture, runTokenBudget: runTokenBudget, runEstimatedCostBudget: runEstimatedCostBudget)
     }
 
     func finishAIReceipt(_ id: UUID, owner: InvocationWorkerOwnership? = nil) async {
@@ -35,11 +35,13 @@ extension WorkbenchModel {
         var message = task.status == .draftReady ? "ai.proposal.draftReady" : "ai." + task.status.rawValue
         if task.status == .paused, task.runTokenPauseReason == .thresholdReached { message = "ai.paused.tokens" }
         if task.status == .paused, task.runTokenPauseReason == .usageUnavailable { message = "ai.paused.usage" }
+        if task.status == .paused, task.runCostPauseReason == .thresholdReached { message = "ai.paused.cost" }
+        if task.status == .paused, task.runCostPauseReason == .usageUnavailable { message = "ai.paused.costUsage" }
         do {
             if let owner {
                 guard owner.id == id else { throw InvocationStoreError.staleRecovery }
-                try await owner.finish(.init(state: state, message: message), runTokenBudget: task.runTokenBudget)
-            } else { try await aiInvocationStore.finish(id: id, result: .init(state: state, message: message), runTokenBudget: task.runTokenBudget) }
+                try await owner.finish(.init(state: state, message: message), runTokenBudget: task.runTokenBudget, runEstimatedCostBudget: task.runEstimatedCostBudget)
+            } else { try await aiInvocationStore.finish(id: id, result: .init(state: state, message: message), runTokenBudget: task.runTokenBudget, runEstimatedCostBudget: task.runEstimatedCostBudget) }
         }
         catch {
             // 实际模型结果不因落盘失败被改写；旧 intent 仍是重启时的保守 unknown 围栏。
@@ -57,7 +59,7 @@ extension WorkbenchModel {
         guard !tasks.contains(where: { $0.id == receipt.id }) else { return }
         guard !isShuttingDown, !isClearingHistory, makeSessionRoom(taskSlots: 1) else { return }
         let kind = AITaskReceiptKind(rawValue: receipt.name) ?? .text
-        let paused = ["ai.paused", "ai.paused.tokens", "ai.paused.usage"].contains(receipt.message)
+        let paused = ["ai.paused", "ai.paused.tokens", "ai.paused.usage", "ai.paused.cost", "ai.paused.costUsage"].contains(receipt.message)
         let status: TaskStatus = receipt.message == "ai.proposal.draftReady" ? .draftReady : (paused ? .paused : stateLabel(receipt.state))
         var task = RunningTaskItem(id: receipt.id, title: L(kind.rawValue), state: status,
             output: "",
@@ -72,6 +74,12 @@ extension WorkbenchModel {
                 task.runTokenBudget = budget.status == .awaitingUsage ? .init(maximumTokens: budget.maximumTokens, knownTokens: budget.knownTokens, completedTurns: budget.completedTurns, status: .usageUnavailable) : budget
             }
         }
+        if let budget = receipt.runEstimatedCostBudget {
+            task.runEstimatedCostBudget = !acceptsUsageRestoreRead(usageRead) ? budget.redactingUsage :
+                (budget.status == .awaitingUsage ? budget.markingUsageUnavailable : budget)
+        }
+        if receipt.message == "ai.paused.cost" { task.runCostPauseReason = .thresholdReached; task.noticeMessage = agentCostPauseNotice(.thresholdReached) }
+        if receipt.message == "ai.paused.costUsage" { task.runCostPauseReason = .usageUnavailable; task.noticeMessage = agentCostPauseNotice(.usageUnavailable) }
         if receipt.message == "ai.paused.tokens" { task.runTokenPauseReason = .thresholdReached; task.noticeMessage = agentTokenPauseNotice(.thresholdReached) }
         if receipt.message == "ai.paused.usage" { task.runTokenPauseReason = .usageUnavailable; task.noticeMessage = agentTokenPauseNotice(.usageUnavailable) }
         if kind != .context { task.aiUsageSummary = .unknown }

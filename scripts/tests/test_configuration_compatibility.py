@@ -14,6 +14,27 @@ from invocation_compatibility import runtime_data_lease
 
 
 class ConfigurationCompatibilityTests(unittest.TestCase):
+    def test_v5_cost_limit_is_explicit_nullable_and_old_versions_reject_field(self):
+        base = {"schemaVersion":5, "aiModelSettings":{}, "aiSettingsRevision":"00000000-0000-0000-0000-000000000001", "savedApplicationActions":[]}
+        limit = {"currency":"USD", "maximumAmount":"0.000000000000000001"}
+        for cost in (None, limit):
+            data = json.dumps(dict(base, agents=[{"maxRunTokens":None, "estimatedCostLimit":cost}])).encode()
+            path = self.write(data)
+            self.assertEqual(compatibility.probe_configuration(self.root), 5)
+            self.assertEqual(path.read_bytes(), data)
+        for row in ({}, {"maxRunTokens":None}, {"maxRunTokens":None,"estimatedCostLimit":0},
+                    {"maxRunTokens":None,"estimatedCostLimit":dict(limit,maximumAmount="0")}):
+            data = json.dumps(dict(base, agents=[row])).encode(); path = self.write(data)
+            with self.assertRaises(PipelineError): compatibility.probe_configuration(self.root)
+            self.assertEqual(path.read_bytes(), data)
+        for version in range(1,5):
+            old = dict(base, schemaVersion=version, agents=[{"estimatedCostLimit":None}])
+            if version == 1: old.pop("aiModelSettings"); old.pop("aiSettingsRevision")
+            if version < 3: old.pop("savedApplicationActions")
+            if version >= 4: old["agents"][0]["maxRunTokens"] = None
+            path = self.write(json.dumps(old).encode()); data = path.read_bytes()
+            with self.assertRaises(PipelineError): compatibility.probe_configuration(self.root)
+            self.assertEqual(path.read_bytes(), data)
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory(prefix="keydock-config-reader-")
         self.root = Path(self.temporary.name).resolve() / "SyntheticData"
@@ -70,9 +91,9 @@ class ConfigurationCompatibilityTests(unittest.TestCase):
             self.assertEqual(configuration_readers(old), [1])
         modern = current_data_compatibility()
         self.assertEqual(modern["schemaVersion"], 3)
-        self.assertEqual(configuration_readers(modern), [1,2,3,4])
-        self.assertEqual(modern["configuration"]["writeVersions"], [4])
-        modern["configuration"]["writeVersions"] = [5]
+        self.assertEqual(configuration_readers(modern), [1,2,3,4,5])
+        self.assertEqual(modern["configuration"]["writeVersions"], [5])
+        modern["configuration"]["writeVersions"] = [6]
         with self.assertRaises(PipelineError): validate_data_compatibility(modern)
 
     def test_v3_nullable_canonical_actions_and_legacy_field_rejection(self):

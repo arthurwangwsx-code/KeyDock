@@ -129,6 +129,7 @@ extension WorkbenchModel {
         for index in tasks.indices where report.budgetRedactedIDs.contains(tasks[index].id) {
             let id = tasks[index].id
             guard usageSummaryRevisions[id, default: 0] <= report.revision else { continue }
+            tasks[index].runEstimatedCostBudget = tasks[index].runEstimatedCostBudget?.redactingUsage
             if let budget = tasks[index].runTokenBudget {
                 tasks[index].runTokenBudget = .init(maximumTokens: budget.maximumTokens, knownTokens: nil, completedTurns: 0, status: .usageUnavailable)
             }
@@ -165,6 +166,7 @@ extension WorkbenchModel {
         defer { isClearingUsage = false }
         let report = await usageMetadataStore.clear()
         for index in tasks.indices where report.budgetRedactedIDs.contains(tasks[index].id) {
+            tasks[index].runEstimatedCostBudget = tasks[index].runEstimatedCostBudget?.redactingUsage
             if let budget = tasks[index].runTokenBudget {
                 tasks[index].runTokenBudget = .init(maximumTokens: budget.maximumTokens, knownTokens: nil, completedTurns: 0, status: .usageUnavailable)
             }

@@ -11,6 +11,7 @@ import pwd
 import stat
 
 from keydock_common import PipelineError, run
+from cost_compatibility import valid_cost_budget
 
 FILES = ("invocations", "ai-invocations", "agent-tool-invocations")
 MAX_BYTES = 16 * 1_048_576
@@ -138,13 +139,15 @@ def _read_version(parent):
             raise PipelineError("Invocation metadata changed while checking")
         value = json.loads(b"".join(chunks), object_pairs_hook=_unique_object, parse_constant=_reject_constant,
                            parse_int=_bounded_integer, parse_float=_bounded_float)
-        if not isinstance(value, dict) or type(value.get("version")) is not int or value["version"] not in (1, 2, 3) or not isinstance(value.get("receipts"), list) or not all(isinstance(row, dict) for row in value["receipts"]):
+        if not isinstance(value, dict) or type(value.get("version")) is not int or value["version"] not in (1, 2, 3, 4) or not isinstance(value.get("receipts"), list) or not all(isinstance(row, dict) for row in value["receipts"]):
             raise ValueError("unsupported envelope")
         if value["version"] == 1 and any(row.get("runAttempt") is not None for row in value["receipts"]):
             raise ValueError("typed data in a legacy envelope")
         for row in value["receipts"]:
-            if "runTokenBudget" in row and (value["version"] != 3 or not _valid_run_budget(row["runTokenBudget"])):
+            if "runTokenBudget" in row and (value["version"] < 3 or not _valid_run_budget(row["runTokenBudget"])):
                 raise ValueError("invalid run token budget")
+            if "runEstimatedCostBudget" in row and (value["version"] != 4 or not valid_cost_budget(row["runEstimatedCostBudget"])):
+                raise ValueError("invalid run estimated cost budget")
         return value["version"]
     except (OSError, ValueError, UnicodeError, RecursionError):
         raise PipelineError("Invocation metadata is unavailable, changed, malformed or unsupported; data was preserved") from None

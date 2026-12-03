@@ -1,6 +1,246 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Estimated cost threshold": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimated cost threshold"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预估费用阈值"
+          }
+        }
+      }
+    },
+    "Stop at an estimated cost threshold": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop at an estimated cost threshold"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "达到预估费用阈值后停止"
+          }
+        }
+      }
+    },
+    "Enter a three-letter uppercase currency and a positive decimal amount.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a three-letter uppercase currency and a positive decimal amount."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请输入三位大写币种代码及正数十进制金额。"
+          }
+        }
+      }
+    },
+    "Uses your saved rate for this exact service and model, frozen for the run. Unknown cost pauses further work. A request can exceed the threshold before usage is returned; this is an estimate, not a billing hard limit.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uses your saved rate for this exact service and model, frozen for the run. Unknown cost pauses further work. A request can exceed the threshold before usage is returned; this is an estimate, not a billing hard limit."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用此服务和准确模型已保存的费率，并在运行前冻结。费用未知时暂停后续操作；单次请求可能在返回用量前超过阈值，这是估算停止规则，并非账单硬上限。"
+          }
+        }
+      }
+    },
+    "Frozen estimated cost threshold": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frozen estimated cost threshold"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本次运行冻结的预估费用阈值"
+          }
+        }
+      }
+    },
+    "Estimated cost verified for completed requests": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimated cost verified for completed requests"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已核实已完成请求的预估费用"
+          }
+        }
+      }
+    },
+    "Estimated cost threshold reached": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimated cost threshold reached"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已达到预估费用阈值"
+          }
+        }
+      }
+    },
+    "Estimated cost could not be verified": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimated cost could not be verified"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法核实预估费用"
+          }
+        }
+      }
+    },
+    "Known estimated cost": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Known estimated cost"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已知预估费用"
+          }
+        }
+      }
+    },
+    "Known cost may be partial. It is not a remaining quota.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Known cost may be partial. It is not a remaining quota."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已知费用可能不完整，不能据此判断剩余额度。"
+          }
+        }
+      }
+    },
+    "The rate was frozen for this run. This threshold stops later work after usage is reported; it does not cap your provider's bill.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The rate was frozen for this run. This threshold stops later work after usage is reported; it does not cap your provider's bill."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "费率已在本次运行前冻结。阈值在收到用量后阻止后续操作，不限制服务商的实际账单。"
+          }
+        }
+      }
+    },
+    "Enter a positive estimated cost threshold and its currency.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a positive estimated cost threshold and its currency."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请输入正数的预估费用阈值及其币种。"
+          }
+        }
+      }
+    },
+    "Configure one matching rate and currency for this service and model before running the cost-limited Agent.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configure one matching rate and currency for this service and model before running the cost-limited Agent."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "运行费用受限的 Agent 前，请为此服务和模型配置唯一匹配的费率与币种。"
+          }
+        }
+      }
+    },
+    "Agent paused at the estimated cost threshold. No further tool or model request was dispatched.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agent paused at the estimated cost threshold. No further tool or model request was dispatched."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agent 已在预估费用阈值处暂停，未继续派发工具或模型请求。"
+          }
+        }
+      }
+    },
+    "Agent paused because estimated cost could not be verified. No further tool or model request was dispatched.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agent paused because estimated cost could not be verified. No further tool or model request was dispatched."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法核实预估费用，Agent 已暂停，未继续派发工具或模型请求。"
+          }
+        }
+      }
+    },
     "Check the connection or advanced model settings before saving.": {
       "localizations": {
         "en": {"stringUnit": {"state": "translated", "value": "Check the connection or advanced model settings before saving."}},

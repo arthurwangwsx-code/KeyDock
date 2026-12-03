@@ -105,6 +105,7 @@ public struct WorkspaceView: View {
                         if store.isRemovedMCPSource(task.inputProvenance) { Text(L("This MCP source was removed. The imported text is kept as a snapshot.")).font(.caption).foregroundStyle(.secondary) }
                     }
                     AgentApprovalView(store:store,runID:task.id)
+                    if let budget = task.runEstimatedCostBudget { RunEstimatedCostStatusView(snapshot: budget, language: store.configuration.language) }
                     if let budget = task.runTokenBudget { RunTokenBudgetStatusView(snapshot: budget, language: store.configuration.language) }
                     else if task.agentRunContractFingerprint != nil { Text(L("No run token threshold was enabled for this run.")).font(.caption).foregroundStyle(.secondary) }
                     if let checkpoint = store.workflowCheckpoints[task.id] { Text(L("Step")+" \(checkpoint.stepIndex+1) · "+workflowPhaseTitle(checkpoint.phase)).font(.caption).foregroundStyle(.secondary) }

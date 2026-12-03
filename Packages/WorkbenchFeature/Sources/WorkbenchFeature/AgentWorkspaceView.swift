@@ -7,6 +7,12 @@ struct AgentWorkspaceView: View {
     @ObservedObject var store: WorkbenchModel
     @ObservedObject var session: WorkspaceSession
     @State private var confirmRemoval = false
+    private var hasMatchingCostRate: Bool {
+        guard session.agentProfile.estimatedCostLimit != nil else { return true }
+        guard let settings = try? store.resolveAISettings(scene: .agent, override: session.agentProfile.modelOptions ?? .init(),
+            legacyModelOverride: session.agentProfile.modelOptions == nil ? session.agentProfile.modelOverride : "", requiresTools: true) else { return false }
+        return (try? store.freezeAgentRunContract(session.agentProfile, settings: settings)) != nil
+    }
     var body: some View {
         Form {
             Section(L("Agent workspace")) {
@@ -17,7 +23,7 @@ struct AgentWorkspaceView: View {
                 HStack {
                     TextField(L("Name"),text:$session.agentProfile.name)
                     Button(L("New profile")) { session.agentProfile = AgentDefinition() }
-                    Button(L("Save profile")) { session.saveAgentProfile(in: store) }.disabled(!session.hasValidAgentTokenThresholdDraft)
+                    Button(L("Save profile")) { session.saveAgentProfile(in: store) }.disabled(!session.hasValidAgentTokenThresholdDraft || !session.hasValidAgentCostThresholdDraft)
                     if store.configuration.agents.contains(where:{$0.id == session.agentProfile.id}) { Button(L("Remove"),role:.destructive) { confirmRemoval = true } }
                 }
                 let saveState = session.agentProfileSaveState(in: store)
@@ -85,12 +91,24 @@ struct AgentWorkspaceView: View {
                     if !session.hasValidAgentTokenThresholdDraft { KDInlineNotice(L("Enter a whole number from 1 to 1000000000.")) }
                     Text(L("Counts include reported input and output tokens. Missing or conflicting usage pauses the run. A request can exceed this threshold before its usage is returned; this is not a billing hard limit.")).font(.caption).foregroundStyle(.secondary)
                 }
+                Toggle(L("Stop at an estimated cost threshold"), isOn: Binding(get: { session.agentProfile.estimatedCostLimit != nil }, set: session.setAgentCostThresholdEnabled))
+                if session.agentProfile.estimatedCostLimit != nil {
+                    TextField(L("Currency code"), text: Binding(get: { session.agentCostCurrencyText }, set: session.setAgentCostCurrencyText))
+                    TextField(L("Estimated cost threshold"), text: Binding(get: { session.agentCostAmountText }, set: session.setAgentCostAmountText))
+                    if !session.hasValidAgentCostThresholdDraft {
+                        KDInlineNotice(L("Enter a three-letter uppercase currency and a positive decimal amount."))
+                    } else if !hasMatchingCostRate {
+                        KDInlineNotice(L("Configure one matching rate and currency for this service and model before running the cost-limited Agent."))
+                    }
+                    Text(L("Uses your saved rate for this exact service and model, frozen for the run. Unknown cost pauses further work. A request can exceed the threshold before usage is returned; this is an estimate, not a billing hard limit."))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
                 Text(L("Budgets are frozen when a run starts. Profile edits affect new runs; pause the current run to stop it.")).font(.caption).foregroundStyle(.secondary)
                 Text(L("Tool scope is frozen when a run starts. Every command call needs approval; its output is sent to the selected model. Cancelling does not undo effects already completed.")).font(.caption).foregroundStyle(.secondary)
             }
             Section(L("Your task")) {
                 TextEditor(text:$session.agentInput).font(.body).frame(minHeight:140).modifier(KDReadingSurface()).accessibilityLabel(L("Agent task input"))
-                Button(L("Run agent")) { store.performUserInputAction { store.runAgent(session.agentProfile,input:session.agentInput) } }.buttonStyle(.borderedProminent).disabled(session.agentInput.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty || !session.hasValidAgentTokenThresholdDraft)
+                Button(L("Run agent")) { store.performUserInputAction { store.runAgent(session.agentProfile,input:session.agentInput) } }.buttonStyle(.borderedProminent).disabled(session.agentInput.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty || !session.hasValidAgentTokenThresholdDraft || !session.hasValidAgentCostThresholdDraft || !hasMatchingCostRate)
             }
         }.formStyle(.grouped).confirmationDialog(L("Remove this Agent profile? Running tasks keep their original snapshot."),isPresented:$confirmRemoval) { Button(L("Remove"),role:.destructive) { if store.removeAgent(session.agentProfile.id) { session.agentProfile = store.configuration.agents.first ?? AgentDefinition() } } }.onAppear {
             if !session.agentProfileLoaded { session.agentProfile = store.configuration.agents.first ?? AgentDefinition(); session.agentProfileLoaded = true }
@@ -114,6 +132,9 @@ struct AgentApprovalView: View {
                 Text(L("This tool may change your computer. Review its full arguments. Output may be sent to AI by this run.")).font(.caption).foregroundStyle(.secondary)
                 if approval.runContractFingerprint != nil {
                     Text(L("Frozen run token threshold") + ": " + (approval.maxRunTokens.map(String.init) ?? L("Off"))).font(.caption)
+                    if let limit = approval.estimatedCostLimit {
+                        Text(L("Frozen estimated cost threshold") + ": " + limit.currency + " " + limit.maximumAmount).font(.caption).monospacedDigit()
+                    }
                     Text(L("Profile edits affect new runs. Pause this run before changing its execution budget.")).font(.caption).foregroundStyle(.secondary)
                 }
                 HStack {

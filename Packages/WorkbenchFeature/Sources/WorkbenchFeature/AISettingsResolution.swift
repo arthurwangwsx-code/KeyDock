@@ -1,5 +1,6 @@
 import Foundation
 import AICore
+import AgentCore
 
 extension WorkbenchModel {
     func effectiveAIModelName(for action: AIActionPreset) -> String {
@@ -43,10 +44,18 @@ extension WorkbenchModel {
             legacyModelOverride: action.modelOptions == nil ? action.modelOverride : "")
     }
     func provider(settings: FrozenAIExecutionSettings) throws -> ResolvedAIProvider {
+        // 必须在凭据回调之前取快照，避免回调或未来适配改变本次请求的费率依据。
+        try provider(settings: settings, frozenRate: AIRateDefinition.snapshot(in: configuration.aiRates, configuration: settings.configuration))
+    }
+    func provider(settings: FrozenAIExecutionSettings, contract: FrozenAgentRunContract) throws -> ResolvedAIProvider {
+        _ = try AgentRunCostMeter(limit: contract.estimatedCostLimit, rate: contract.frozenRate, identity: .init(configuration: settings.configuration))
+        return try provider(settings: settings, frozenRate: contract.frozenRate)
+    }
+    private func provider(settings: FrozenAIExecutionSettings, frozenRate: AIRateSnapshot?) throws -> ResolvedAIProvider {
         try requireGeneralRuntime()
         let key = allowContextCapture ? (try credentialReader(settings.credentialAccount) ?? "") : ""
         return ResolvedAIProvider(configuration: settings.configuration, apiKey: key,
-            usageRecorder: AIUsageRecorder(rate: AIRateDefinition.snapshot(in: configuration.aiRates, configuration: settings.configuration)))
+            usageRecorder: AIUsageRecorder(rate: frozenRate))
     }
     func provider(action: AIActionPreset, scene: AIScene? = nil) throws -> ResolvedAIProvider {
         try provider(settings: resolveAISettings(action: action, scene: scene))

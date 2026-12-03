@@ -33,6 +33,10 @@ enum RunDefinitionFingerprint {
     private struct ActionV2: Encodable { let legacy: Action; let scene: AIScene?; let modelOptions: AIModelOptions? }
     private struct AgentV2: Encodable { let legacy: Agent; let modelOptions: AIModelOptions }
     private struct AgentV3: Encodable { let legacy: Agent; let modelOptions: AIModelOptions?; let maxRunTokens: Int; let tokenBudgetPolicyVersion: Int }
+    private struct AgentV4: Encodable {
+        let legacy: Agent; let modelOptions: AIModelOptions?; let maxRunTokens: Int?
+        let tokenBudgetPolicyVersion: Int; let estimatedCostLimit: EstimatedCostLimit; let costPolicyVersion: Int
+    }
     private struct Workflow: Encodable {
         struct Step: Encodable {
             let id: UUID
@@ -78,6 +82,13 @@ enum RunDefinitionFingerprint {
             allowedMCPServerIDs: value.allowedMCPServerIDs.sorted { $0.uuidString < $1.uuidString },
             allowedMCPToolNames: value.allowedMCPToolNames.sorted(by: utf8Less), maxToolCalls: value.maxToolCalls,
             maxTurns: value.maxTurns, timeoutSeconds: value.timeoutSeconds)
+        if let limit = value.estimatedCostLimit {
+            guard limit.isValid else { throw AgentToolError.invalidDefinition }
+            return try reference(kind: .agent, id: value.id, version: value.version,
+                definition: AgentV4(legacy: projected, modelOptions: value.modelOptions, maxRunTokens: value.maxRunTokens,
+                    tokenBudgetPolicyVersion: RunTokenBudgetSnapshot.currentPolicyVersion, estimatedCostLimit: limit,
+                    costPolicyVersion: RunEstimatedCostBudget.currentPolicyVersion), projectionVersion: 4)
+        }
         if let threshold = value.maxRunTokens {
             return try reference(kind: .agent, id: value.id, version: value.version,
                 definition: AgentV3(legacy: projected, modelOptions: value.modelOptions, maxRunTokens: threshold,

@@ -7,6 +7,7 @@ import uuid
 from invocation_compatibility import (_open_directory, _identity, _entry_identity, _unique_object,
                                      _reject_constant, _bounded_integer, _bounded_float)
 from keydock_common import PipelineError
+from cost_compatibility import valid_cost_limit
 
 MAX_BYTES = 16 * 1_048_576
 NAME = "configuration.json"
@@ -66,7 +67,7 @@ def probe_configuration(root, guard=None):
                            parse_int=_bounded_integer, parse_float=_bounded_float)
         if not isinstance(value, dict): raise ValueError("invalid configuration")
         version = value.get("schemaVersion", 1)
-        if type(version) is not int or version not in (1, 2, 3, 4): raise ValueError("unsupported configuration")
+        if type(version) is not int or version not in (1, 2, 3, 4, 5): raise ValueError("unsupported configuration")
         if version == 1 and any(key in value for key in ("aiModelSettings", "aiSettingsRevision")):
             raise ValueError("new settings in legacy configuration")
         if version >= 2:
@@ -81,6 +82,10 @@ def probe_configuration(root, guard=None):
         if version >= 4 or agents is not None:
             if not isinstance(agents, list) or not all(isinstance(row, dict) for row in agents): raise ValueError("invalid agents")
             for row in agents:
+                if version < 5:
+                    if "estimatedCostLimit" in row: raise ValueError("new cost threshold in legacy configuration")
+                elif "estimatedCostLimit" not in row or (row["estimatedCostLimit"] is not None and not valid_cost_limit(row["estimatedCostLimit"])):
+                    raise ValueError("invalid or missing cost threshold state")
                 if version < 4:
                     if "maxRunTokens" in row: raise ValueError("new token threshold in legacy configuration")
                 else:

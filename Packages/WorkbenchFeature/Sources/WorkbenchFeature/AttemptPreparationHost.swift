@@ -13,6 +13,7 @@ private struct AttemptDependencies: Encodable {
     var providers: [Provider] = []
     var contribution: FrozenCommandContribution?
     var mcp: [AttemptMCPScope] = []
+    var agentRunContract: String?
 }
 
 @MainActor private final class AttemptAdmissionWaiter {
@@ -46,6 +47,10 @@ extension WorkbenchModel {
                   mcpCatalogs[scope.serverID]?.revision.utf8.elementsEqual(scope.catalogRevision.utf8) == true else { return false }
         }
         if case .agent(let definition) = current {
+            guard let settings = try? resolveAISettings(scene: .agent, override: definition.modelOptions ?? .init(),
+                legacyModelOverride: definition.modelOptions == nil ? definition.modelOverride : "", requiresTools: true),
+                let contract = try? freezeAgentRunContract(definition, settings: settings),
+                review.agentRunContractFingerprint == contract.fingerprint else { return false }
             guard mcpSettingsOwner == nil, !mcpSettingsChanging, definition.allowedMCPServerIDs.isDisjoint(with: mcpSessionDisabled),
                   definition.allowedMCPServerIDs.allSatisfy({ id in configuration.mcpServers.filter { $0.id == id && $0.enabled }.count == 1 }) else { return false }
         }
@@ -64,6 +69,7 @@ extension WorkbenchModel {
         let current = try definition.reference
         var dependencies = AttemptDependencies(), lines: [AttemptScopeLine] = []
         var requiresInput = false, allowsInput = true, previews: [String] = []
+        var agentRunContractFingerprint: String?
         let previewEncoder = JSONEncoder(); previewEncoder.outputFormatting = [.withoutEscapingSlashes]
         func command(_ value: SavedCommand) throws {
             try value.validate(); dependencies.commands.append(try RunDefinitionFingerprint.reference(value))
@@ -101,6 +107,9 @@ extension WorkbenchModel {
             try value.validate(); requiresInput = true
             guard value.allowedMCPToolNames.allSatisfy({ name in MCPToolReference.validName(name) && value.allowedMCPServerIDs.filter { MCPToolReference.references(name, sourceID: $0) }.count == 1 }) else { throw AttemptPreparationError.unavailable }
             let settings = try resolveAISettings(scene: .agent, override: value.modelOptions ?? .init(), legacyModelOverride: value.modelOptions == nil ? value.modelOverride : "", requiresTools: true)
+            let contract = try freezeAgentRunContract(value, settings: settings)
+            agentRunContractFingerprint = contract.fingerprint; dependencies.agentRunContract = contract.fingerprint
+            if let limit = contract.estimatedCostLimit { lines.append(.init(kind: .cost, value: limit.currency + " " + limit.maximumAmount)) }
             let service = settings.configuration
             dependencies.providers.append(.init(definitionID: value.id, configuration: service, settingsFingerprint: settings.fingerprint))
             lines.append(.init(kind: .service, value: (service.endpoint.host ?? "") + service.endpoint.path + " · " + service.model))
@@ -171,7 +180,8 @@ extension WorkbenchModel {
         guard lines.reduce(0, { $0 + $1.value.utf8.count }) + preview.utf8.count <= 1_048_576 else { throw AttemptPreparationError.scopeTooLarge }
         return .init(origin: origin, recovery: checked, definition: current, stamp: stamp,
             dependencyFingerprint: fingerprint, mcpScopes: dependencies.mcp, title: definition.name, lines: lines,
-            scopePreview: preview, allowsInput: allowsInput, requiresInput: requiresInput)
+            scopePreview: preview, allowsInput: allowsInput, requiresInput: requiresInput,
+            agentRunContractFingerprint: agentRunContractFingerprint)
     }
 
     func publishAttempt(_ begun: InvocationBeginReceipt, context: AttemptExecutionContext?) {
@@ -181,7 +191,8 @@ extension WorkbenchModel {
     func beginOwnedReceipt(store: InvocationStore, id: UUID, name: String, authorization: ExecutionRequest,
                            configurationFingerprint: String? = nil, initialMessage: String = "",
                            runDefinition: RunDefinitionReference? = nil, attempt: AttemptExecutionContext? = nil,
-                           materialCapture: TaskMaterialCapture? = nil, runTokenBudget: RunTokenBudgetSnapshot? = nil) async throws -> InvocationWorkerOwnership {
+                           materialCapture: TaskMaterialCapture? = nil, runTokenBudget: RunTokenBudgetSnapshot? = nil,
+                           runEstimatedCostBudget: RunEstimatedCostBudget? = nil) async throws -> InvocationWorkerOwnership {
         var owner: InvocationWorkerOwnership?
         do {
             // 新尝试在取消／关闭时不得消费旧审阅；普通已接纳任务仍写入取消终态所需的intent。
@@ -189,7 +200,7 @@ extension WorkbenchModel {
             if let attempt { guard attempt.id == id, attempt.review.definition == runDefinition else { throw AttemptPreparationError.changed } }
             let begun = try await store.begin(id: id, name: name, commandID: authorization.commandID,
                 commandVersion: authorization.commandVersion, configurationFingerprint: configurationFingerprint,
-                caller: authorization.caller.rawValue, initialMessage: initialMessage, runDefinition: runDefinition, runTokenBudget: runTokenBudget,
+                caller: authorization.caller.rawValue, initialMessage: initialMessage, runDefinition: runDefinition, runTokenBudget: runTokenBudget, runEstimatedCostBudget: runEstimatedCostBudget,
                 recovering: attempt?.review.recovery)
             let ownership = InvocationWorkerOwnership(store: store, begun: begun); owner = ownership
             publishAttempt(begun, context: attempt)

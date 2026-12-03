@@ -229,14 +229,40 @@ private struct LauncherCatalogProvider: CommandProviding {
     @Published public var agentInput = ""
     private var editingAgentTokenThreshold = false
     @Published var agentRunTokenText = "32000"
+    private var editingAgentCostThreshold = false
+    @Published var agentCostCurrencyText = ""
+    @Published var agentCostAmountText = ""
     @Published public var agentProfile = AgentDefinition() {
         didSet {
             if !editingAgentTokenThreshold && (agentProfile.id != oldValue.id || agentProfile.version != oldValue.version || agentProfile.maxRunTokens != oldValue.maxRunTokens) {
                 agentRunTokenText = agentProfile.maxRunTokens.map(String.init) ?? "32000"
             }
+            if !editingAgentCostThreshold && (agentProfile.id != oldValue.id || agentProfile.version != oldValue.version || agentProfile.estimatedCostLimit != oldValue.estimatedCostLimit) {
+                agentCostCurrencyText = agentProfile.estimatedCostLimit?.currency ?? ""
+                agentCostAmountText = agentProfile.estimatedCostLimit?.maximumAmount ?? ""
+            }
         }
     }
     var hasValidAgentTokenThresholdDraft: Bool { agentProfile.maxRunTokens.map { (1...RunTokenBudgetSnapshot.maximumThreshold).contains($0) } ?? true }
+    var hasValidAgentCostThresholdDraft: Bool { agentProfile.estimatedCostLimit?.isValid != false }
+    func setAgentCostCurrencyText(_ text: String) {
+        editingAgentCostThreshold = true; defer { editingAgentCostThreshold = false }
+        agentCostCurrencyText = text
+        if agentProfile.estimatedCostLimit != nil { agentProfile.estimatedCostLimit = costThresholdDraft }
+    }
+    func setAgentCostAmountText(_ text: String) {
+        editingAgentCostThreshold = true; defer { editingAgentCostThreshold = false }
+        agentCostAmountText = text
+        if agentProfile.estimatedCostLimit != nil { agentProfile.estimatedCostLimit = costThresholdDraft }
+    }
+    private var costThresholdDraft: EstimatedCostLimit {
+        .init(currency: agentCostCurrencyText.trimmingCharacters(in: .whitespacesAndNewlines),
+              maximumAmount: agentCostAmountText.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+    func setAgentCostThresholdEnabled(_ enabled: Bool) {
+        editingAgentCostThreshold = true; defer { editingAgentCostThreshold = false }
+        agentProfile.estimatedCostLimit = enabled ? costThresholdDraft : nil
+    }
     func setAgentTokenThresholdText(_ text: String) {
         editingAgentTokenThreshold = true; defer { editingAgentTokenThreshold = false }
         agentRunTokenText = text; agentProfile.maxRunTokens = Int(text.trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0

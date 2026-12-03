@@ -65,6 +65,35 @@ private final class AttemptTestIO: @unchecked Sendable {
 }
 
 @MainActor @Suite(.serialized) struct AttemptPreparationIntegrationTests {
+    @Test func costRateEditDeleteAndABAInvalidateReviewWithoutAnyDispatch() async throws {
+        let server = try StoreSSEServer(); defer { server.stop() }
+        try await withAttemptFixture { f, _ in
+            let store = f.store
+            store.configuration.endpoint = server.endpoint("attempt-echo"); store.configuration.localHTTP = true; store.configuration.model = "synthetic-cost-review"
+            let rate = AIRateDefinition(endpointFingerprint: AIServiceIdentity.fingerprint(try #require(URL(string: store.configuration.endpoint))),
+                model: store.configuration.model, currency: "USD", inputPerMillion: "1", outputPerMillion: "2")
+            #expect(store.saveAIRate(rate, replacing: nil))
+            var agent = AgentDefinition(); agent.estimatedCostLimit = .init(currency: "USD", maximumAmount: "1")
+            #expect(store.saveAgent(agent)); agent = try #require(store.configuration.agents.first { $0.id == agent.id })
+            let origin = try await seedAttempt(f, definition: .agent(agent)), first = try await store.reviewAttempt(origin)
+            #expect(store.isCurrentAttemptReview(first) && first.lines.contains { $0.kind == .cost && $0.value == "USD 1" })
+            #expect(try await store.reviewAttempt(origin).dependencyFingerprint == first.dependencyFingerprint)
+            let original = try #require(store.configuration.aiRates.first)
+            var changed = original; changed.inputPerMillion = "3"
+            #expect(store.saveAIRate(changed, replacing: original))
+            #expect(!store.isCurrentAttemptReview(first))
+            let secondRate = try #require(store.configuration.aiRates.first)
+            var restored = secondRate; restored.inputPerMillion = original.inputPerMillion
+            #expect(store.saveAIRate(restored, replacing: secondRate))
+            let afterABA = try await store.reviewAttempt(origin)
+            #expect(!store.isCurrentAttemptReview(first) && afterABA.dependencyFingerprint != first.dependencyFingerprint)
+            #expect(afterABA.agentRunContractFingerprint != first.agentRunContractFingerprint)
+            #expect(store.removeAIRate(try #require(store.configuration.aiRates.first)))
+            #expect(!store.isCurrentAttemptReview(afterABA))
+            await #expect(throws: AgentRunCostError.rateUnavailable) { try await store.reviewAttempt(origin) }
+            let stats = try await server.stats(); #expect(stats["post_requests"] == 0 && store.pendingApprovals.isEmpty)
+        }
+    }
     @Test(arguments: [false, true])
     func terminalInvocationStillWaitsForItsWorkerOwnership(_ isAI: Bool) async throws {
         try await withAttemptFixture { f, _ in
@@ -108,6 +137,7 @@ private final class AttemptTestIO: @unchecked Sendable {
             var action = AIActionPreset(name: "Synthetic saved AI", prompt: "Use only this synthetic input.")
             #expect(store.saveAction(action))
             var agent = AgentDefinition(); agent.name = "Synthetic saved agent"
+            agent.estimatedCostLimit = .init(currency: "USD", maximumAmount: "1")
             #expect(store.saveAgent(agent))
             agent = try #require(store.configuration.agents.first { $0.id == agent.id })
             let oldID: UUID
@@ -133,6 +163,10 @@ private final class AttemptTestIO: @unchecked Sendable {
             #expect(newTask.status == .completed && newTask.output.contains("Synthetic NEW input") && !newTask.output.contains("Synthetic OLD input"))
             #expect(newTask.runAttempt?.recoveryOf == oldID && newTask.aiUsageSummary?.cost.amounts.first?.amount == "0.00017")
             #expect(store.latestAutoCopyRunID == nil && store.resultTargets[newID] == nil && newTask.notice.isEmpty)
+            if kind == "agent" {
+                #expect(oldTask.runEstimatedCostBudget?.knownAmount == "0.000044" && newTask.runEstimatedCostBudget?.knownAmount == "0.00017")
+                #expect(oldTask.runEstimatedCostBudget?.rateFingerprint != newTask.runEstimatedCostBudget?.rateFingerprint)
+            }
             #expect(try f.task(oldID).output == oldTask.output && f.task(oldID).aiUsageSummary == oldTask.aiUsageSummary)
             #expect(try await server.stats()["post_requests"] == 2)
         }

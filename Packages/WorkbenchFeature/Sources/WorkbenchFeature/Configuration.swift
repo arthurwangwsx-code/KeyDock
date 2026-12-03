@@ -29,7 +29,7 @@ public struct AIActionPreset: Identifiable, Codable, Sendable {
     public init(name: String, prompt: String, builtinKey: String? = nil, scene: AIScene = .text) { self.name = name; self.prompt = prompt; self.builtinKey = builtinKey; self.scene = scene }
 }
 public struct AppConfiguration: Codable, Sendable {
-    public var schemaVersion = 4
+    public var schemaVersion = 5
     public var preferences = CommandPreferences()
     public var launcherShortcut: HotkeyBinding? = HotkeyBinding()
     public var commandShortcuts: [String: HotkeyBinding] = [:]
@@ -78,7 +78,7 @@ public struct AppConfiguration: Codable, Sendable {
         self.init()
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let version = try c.decodeIfPresent(Int.self, forKey: .schemaVersion) ?? 1
-        guard (1...4).contains(version) else { throw CocoaError(.coderReadCorrupt) }
+        guard (1...5).contains(version) else { throw CocoaError(.coderReadCorrupt) }
         if version == 1, c.contains(.aiModelSettings) || c.contains(.aiSettingsRevision) { throw CocoaError(.coderReadCorrupt) }
         if version >= 2, !c.contains(.aiModelSettings) || !c.contains(.aiSettingsRevision) { throw CocoaError(.coderReadCorrupt) }
         if version < 3, c.contains(.savedApplicationActions) { throw CocoaError(.coderReadCorrupt) }
@@ -99,10 +99,11 @@ public struct AppConfiguration: Codable, Sendable {
         if c.contains(.agents), !(try c.decodeNil(forKey: .agents)) {
             var rows = try c.nestedUnkeyedContainer(forKey: .agents)
             var decoded: [AgentDefinition] = []
-            enum BudgetKey: String, CodingKey { case maxRunTokens }
+            enum BudgetKey: String, CodingKey { case maxRunTokens, estimatedCostLimit }
             while !rows.isAtEnd {
                 let row = try rows.superDecoder(), keys = try row.container(keyedBy: BudgetKey.self)
                 guard version >= 4 ? keys.contains(.maxRunTokens) : !keys.contains(.maxRunTokens) else { throw CocoaError(.coderReadCorrupt) }
+                guard version >= 5 ? keys.contains(.estimatedCostLimit) : !keys.contains(.estimatedCostLimit) else { throw CocoaError(.coderReadCorrupt) }
                 let value = try AgentDefinition(from: row)
                 guard value.maxRunTokens.map({ (1...RunTokenBudgetSnapshot.maximumThreshold).contains($0) }) ?? true else { throw CocoaError(.coderReadCorrupt) }
                 decoded.append(value)
@@ -134,7 +135,7 @@ public struct AppConfiguration: Codable, Sendable {
         migrateLegacyBuiltins()
     }
     public func encode(to encoder: any Encoder) throws {
-        guard schemaVersion == 4 else { throw CocoaError(.coderInvalidValue) }
+        guard schemaVersion == 5 else { throw CocoaError(.coderInvalidValue) }
         if let actions = savedApplicationActions { _ = try ApplicationActionArchive(actions: actions).encoded() }
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(schemaVersion, forKey: .schemaVersion)
@@ -186,6 +187,7 @@ public struct RunningTaskItem: Identifiable {
     public var runEstimatedCostBudget: RunEstimatedCostBudget?
     public var agentRunContractFingerprint: String?
     public var runTokenPauseReason: AgentRunTokenError?
+    public var runCostPauseReason: AgentRunCostError?
     var receiptIsAI = false
     var runAttempt: RunAttemptMetadata?
     public var exitCode: Int32?

@@ -18,8 +18,9 @@ public struct InvocationReceipt: Identifiable, Codable, Sendable, Equatable {
     public var desktopWorkspaceResult: DesktopWorkspaceRunResult?
     public var runAttempt: RunAttemptMetadata?
     public var runTokenBudget: RunTokenBudgetSnapshot?
+    public var runEstimatedCostBudget: RunEstimatedCostBudget?
 
-    public init(id: UUID, name: String, state: ExecutionState, startedAt: Date = Date(), finishedAt: Date? = nil, exitCode: Int32? = nil, message: String = "", commandID: String? = nil, commandVersion: Int? = nil, configurationFingerprint: String? = nil, caller: String? = nil, desktopWorkspace: DesktopWorkspaceReceiptContext? = nil, desktopWorkspaceRun: DesktopWorkspaceRunContext? = nil, desktopWorkspaceResult: DesktopWorkspaceRunResult? = nil, runAttempt: RunAttemptMetadata? = nil, runTokenBudget: RunTokenBudgetSnapshot? = nil) {
+    public init(id: UUID, name: String, state: ExecutionState, startedAt: Date = Date(), finishedAt: Date? = nil, exitCode: Int32? = nil, message: String = "", commandID: String? = nil, commandVersion: Int? = nil, configurationFingerprint: String? = nil, caller: String? = nil, desktopWorkspace: DesktopWorkspaceReceiptContext? = nil, desktopWorkspaceRun: DesktopWorkspaceRunContext? = nil, desktopWorkspaceResult: DesktopWorkspaceRunResult? = nil, runAttempt: RunAttemptMetadata? = nil, runTokenBudget: RunTokenBudgetSnapshot? = nil, runEstimatedCostBudget: RunEstimatedCostBudget? = nil) {
         self.id = id
         self.name = name
         self.state = state
@@ -34,6 +35,11 @@ public struct InvocationReceipt: Identifiable, Codable, Sendable, Equatable {
         self.desktopWorkspaceResult = desktopWorkspaceResult
         self.runAttempt = runAttempt
         self.runTokenBudget = runTokenBudget
+        self.runEstimatedCostBudget = runEstimatedCostBudget
+    }
+    var hasRecordedBudgetNumbers: Bool {
+        (runTokenBudget.map { $0.knownTokens != nil || $0.completedTurns != 0 } ?? false) ||
+        (runEstimatedCostBudget.map { $0.knownAmount != nil || $0.completedTurns != 0 } ?? false)
     }
 }
 
@@ -50,17 +56,20 @@ public actor InvocationStore {
         let version: Int
         let receipts: [InvocationReceipt]
         enum CodingKeys: String, CodingKey { case version, receipts }
-        enum BudgetKey: String, CodingKey { case runTokenBudget }
+        enum BudgetKey: String, CodingKey { case runTokenBudget, runEstimatedCostBudget }
         init(version: Int, receipts: [InvocationReceipt]) { self.version = version; self.receipts = receipts }
         init(from decoder: any Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
             version = try c.decode(Int.self, forKey: .version)
-            guard (1...3).contains(version) else { throw InvocationStoreError.unsupportedVersion }
+            guard (1...4).contains(version) else { throw InvocationStoreError.unsupportedVersion }
             var rows = try c.nestedUnkeyedContainer(forKey: .receipts), values: [InvocationReceipt] = []
             while !rows.isAtEnd {
                 let row = try rows.superDecoder(), keys = try row.container(keyedBy: BudgetKey.self)
                 if keys.contains(.runTokenBudget) {
-                    guard version == 3, try !keys.decodeNil(forKey: .runTokenBudget) else { throw InvocationStoreError.invalidMetadata }
+                    guard version >= 3, try !keys.decodeNil(forKey: .runTokenBudget) else { throw InvocationStoreError.invalidMetadata }
+                }
+                if keys.contains(.runEstimatedCostBudget) {
+                    guard version == 4, try !keys.decodeNil(forKey: .runEstimatedCostBudget) else { throw InvocationStoreError.invalidMetadata }
                 }
                 values.append(try InvocationReceipt(from: row))
             }
@@ -128,6 +137,7 @@ public actor InvocationStore {
                     if let budget = receipt.runTokenBudget {
                         receipt.runTokenBudget = .init(maximumTokens: budget.maximumTokens, knownTokens: budget.knownTokens, completedTurns: budget.completedTurns, status: .usageUnavailable)
                     }
+                    receipt.runEstimatedCostBudget = receipt.runEstimatedCostBudget?.markingUsageUnavailable
                 }
                 values[receipt.id] = receipt
             }
@@ -163,10 +173,15 @@ public actor InvocationStore {
                       configurationFingerprint: String? = nil, caller: String? = nil, initialMessage: String = "",
                       desktopWorkspace: DesktopWorkspaceReceiptContext? = nil, desktopWorkspaceRun: DesktopWorkspaceRunContext? = nil,
                       runDefinition: RunDefinitionReference? = nil, runTokenBudget: RunTokenBudgetSnapshot? = nil,
+                      runEstimatedCostBudget: RunEstimatedCostBudget? = nil,
                       recovering check: RunRecoveryCheck? = nil) throws -> InvocationBeginReceipt {
         guard receipts[id] == nil else { throw InvocationStoreError.duplicateInvocation }
         if let budget = runTokenBudget {
             guard budget.isValid, budget.status == .awaitingUsage, budget.knownTokens == 0, budget.completedTurns == 0 else { throw InvocationStoreError.invalidMetadata }
+        }
+        if let budget = runEstimatedCostBudget {
+            guard budget.isValid, budget.status == .awaitingUsage, budget.knownAmount.flatMap(ExactCostAmount.computed) == 0,
+                  budget.completedTurns == 0 else { throw InvocationStoreError.invalidMetadata }
         }
         // 缺失但仍被引用的历史ID不能重用，否则会重绑旧祖先，甚至把合法历史写成坏图。
         guard !receipts.values.contains(where: { $0.runAttempt?.logicalRunID == id || $0.runAttempt?.recoveryOf == id }) else { throw InvocationStoreError.duplicateInvocation }
@@ -198,7 +213,7 @@ public actor InvocationStore {
         }
         next[id] = .init(id: id, name: String(Self.boundedName(name).prefix(256)), state: .running,
             startedAt: now, message: initialMessage, commandID: commandID, commandVersion: commandVersion,
-            configurationFingerprint: configurationFingerprint, caller: caller, desktopWorkspace: desktopWorkspace, desktopWorkspaceRun: desktopWorkspaceRun, runAttempt: runAttempt, runTokenBudget: runTokenBudget)
+            configurationFingerprint: configurationFingerprint, caller: caller, desktopWorkspace: desktopWorkspace, desktopWorkspaceRun: desktopWorkspaceRun, runAttempt: runAttempt, runTokenBudget: runTokenBudget, runEstimatedCostBudget: runEstimatedCostBudget)
         if runAttempt != nil { try RunAttemptValidation.validate(next) }
         do {
             try commit(next); liveProtectedIDs.insert(id); if let parent { liveParentIDs.insert(parent) }
@@ -218,7 +233,7 @@ public actor InvocationStore {
         }
     }
 
-    public func finish(id: UUID, result: ProcessResult, desktopWorkspaceResult: DesktopWorkspaceRunResult? = nil, runTokenBudget: RunTokenBudgetSnapshot? = nil, expectedRunStamp: RunAttemptStamp? = nil) throws {
+    public func finish(id: UUID, result: ProcessResult, desktopWorkspaceResult: DesktopWorkspaceRunResult? = nil, runTokenBudget: RunTokenBudgetSnapshot? = nil, runEstimatedCostBudget: RunEstimatedCostBudget? = nil, expectedRunStamp: RunAttemptStamp? = nil) throws {
         guard let receipt = receipts[id] else { throw InvocationStoreError.missingInvocation }
         guard receipt.runAttempt == nil || expectedRunStamp != nil else { throw InvocationStoreError.staleRecovery }
         if let expectedRunStamp {
@@ -227,10 +242,10 @@ public actor InvocationStore {
             guard expectedRunStamp.invocationID == id, receipt.runAttempt?.revision == expectedRunStamp.revision,
                   receipt.runAttempt?.recordIdentity == expectedRunStamp.recordIdentity else { throw InvocationStoreError.staleRecovery }
         }
-        try finishResult(id: id, result: result, desktopWorkspaceResult: desktopWorkspaceResult, runTokenBudget: runTokenBudget)
+        try finishResult(id: id, result: result, desktopWorkspaceResult: desktopWorkspaceResult, runTokenBudget: runTokenBudget, runEstimatedCostBudget: runEstimatedCostBudget)
     }
 
-    private func finishResult(id: UUID, result: ProcessResult, desktopWorkspaceResult: DesktopWorkspaceRunResult? = nil, runTokenBudget: RunTokenBudgetSnapshot? = nil) throws {
+    private func finishResult(id: UUID, result: ProcessResult, desktopWorkspaceResult: DesktopWorkspaceRunResult? = nil, runTokenBudget: RunTokenBudgetSnapshot? = nil, runEstimatedCostBudget: RunEstimatedCostBudget? = nil) throws {
         guard var receipt = receipts[id] else { throw InvocationStoreError.missingInvocation }
         guard result.state.isTerminal else { throw InvocationStoreError.nonterminalResult }
         // 不覆盖取消/恢复后的终态；不确定的持久状态由显式维护重试确认。
@@ -243,6 +258,15 @@ public actor InvocationStore {
         }
         if let budget = receipt.runTokenBudget, budget.status == .awaitingUsage {
             receipt.runTokenBudget = .init(maximumTokens: budget.maximumTokens, knownTokens: budget.knownTokens, completedTurns: budget.completedTurns, status: .usageUnavailable)
+        }
+        if let budget = runEstimatedCostBudget {
+            guard budget.isValid, let original = receipt.runEstimatedCostBudget, original.limit == budget.limit,
+                  original.policyVersion == budget.policyVersion, original.rateFingerprint == budget.rateFingerprint,
+                  budget.completedTurns >= original.completedTurns else { throw InvocationStoreError.invalidMetadata }
+            receipt.runEstimatedCostBudget = budget
+        }
+        if receipt.runEstimatedCostBudget?.status == .awaitingUsage {
+            receipt.runEstimatedCostBudget = receipt.runEstimatedCostBudget?.markingUsageUnavailable
         }
         try desktopWorkspaceResult?.validate(manifest: receipt.desktopWorkspaceRun)
         if let workspace = desktopWorkspaceResult { guard workspace.state == result.state else { throw InvocationStoreError.invalidMetadata } }
@@ -370,18 +394,24 @@ public actor InvocationStore {
         for id in selected {
             guard !liveProtectedIDs.contains(id), receipts[id]?.state.isTerminal != false else {
                 if ids.contains(id) { deferred.insert(id) }
-                if let receipt = receipts[id], receipt.state.isTerminal, let budget = receipt.runTokenBudget,
-                   budget.knownTokens != nil || budget.completedTurns != 0, let birth = usageBirths[id] {
+                if let receipt = receipts[id], receipt.state.isTerminal, receipt.hasRecordedBudgetNumbers, let birth = usageBirths[id] {
                     deferred.insert(id)
                     deferredBudgets.append(.init(invocationID: id, storeIdentity: runStoreIdentity, birth: birth))
                 }
                 continue
             }
             guard let receipt = receipts[id] else { continue }
-            guard let budget = receipt.runTokenBudget else { continue }
-            let redacted = RunTokenBudgetSnapshot(maximumTokens: budget.maximumTokens, knownTokens: nil, completedTurns: 0, status: .usageUnavailable)
-            changed = changed || redacted != budget
-            next[id]?.runTokenBudget = redacted
+            guard receipt.runTokenBudget != nil || receipt.runEstimatedCostBudget != nil else { continue }
+            if let budget = receipt.runTokenBudget {
+                let redacted = RunTokenBudgetSnapshot(maximumTokens: budget.maximumTokens, knownTokens: nil, completedTurns: 0, status: .usageUnavailable)
+                changed = changed || redacted != budget
+                next[id]?.runTokenBudget = redacted
+            }
+            if let budget = receipt.runEstimatedCostBudget {
+                let redacted = budget.redactingUsage
+                changed = changed || redacted != budget
+                next[id]?.runEstimatedCostBudget = redacted
+            }
             cleared.insert(id)
         }
         if changed { try commit(next) }
@@ -506,7 +536,7 @@ public actor InvocationStore {
     }
     private static func encoded(_ values: [UUID: InvocationReceipt]) throws -> Data {
         // v3保护预算事实，即使内建只读Agent没有typed runAttempt也不允许旧App忽略后重写。
-        try JSONEncoder().encode(Envelope(version: values.values.contains { $0.runTokenBudget != nil } ? 3 : (values.values.contains { $0.runAttempt != nil } ? 2 : 1),
+        try JSONEncoder().encode(Envelope(version: values.values.contains { $0.runEstimatedCostBudget != nil } ? 4 : (values.values.contains { $0.runTokenBudget != nil } ? 3 : (values.values.contains { $0.runAttempt != nil } ? 2 : 1)),
             receipts: values.values.sorted { $0.id.uuidString < $1.id.uuidString }))
     }
     private static func readBounded(directoryFD: Int32, maximum: Int) throws -> Data? {

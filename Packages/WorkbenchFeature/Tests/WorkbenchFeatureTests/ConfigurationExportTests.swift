@@ -53,7 +53,7 @@ struct ConfigurationExportProjectionTests {
         let frozen = try ConfigurationExportProjection.make(source: source, sections: [.definitions])
         let document = try ConfigurationExportFixture.object(frozen)
         let definitions = try #require(document["definitions"] as? [String: Any]), agents = try #require(definitions["agents"] as? [[String: Any]])
-        #expect(definitions["schemaVersion"] as? Int == 2)
+        #expect(definitions["schemaVersion"] as? Int == 3)
         if let threshold { #expect(agents[0]["maxRunTokens"] as? Int == threshold) }
         else { #expect(agents[0]["maxRunTokens"] is NSNull) }
     }
@@ -126,7 +126,7 @@ struct ConfigurationExportProjectionTests {
         c.preferences.favorites = []; let command = SavedCommand(name: "Synthetic", executable: "/synthetic/missing")
         c.savedCommands = [command, command]
         #expect(throws: ConfigurationExportError.self) { try ConfigurationExportProjection.make(source: ConfigurationExportFixture.source(c), sections: [.definitions]) }
-        c.savedCommands = []; c.schemaVersion = 5
+        c.savedCommands = []; c.schemaVersion = 6
         #expect(throws: ConfigurationExportError.self) { try ConfigurationExportProjection.make(source: ConfigurationExportFixture.source(c), sections: [.preferences]) }
     }
     @Test func invalidWorkflowCLIBindingsAndEndpointStructuresFail() throws {

@@ -47,9 +47,11 @@ public struct AgentToolApproval: Identifiable, Sendable {
     public let effects: Set<ExecutionEffect>
     public let runContractFingerprint: String?
     public let maxRunTokens: Int?
-    public init(id: UUID, runID: UUID, toolName: String, summary: String, effects: Set<ExecutionEffect>, runContractFingerprint: String? = nil, maxRunTokens: Int? = nil, displayTitle: String? = nil) {
+    public let estimatedCostLimit: EstimatedCostLimit?
+    public init(id: UUID, runID: UUID, toolName: String, summary: String, effects: Set<ExecutionEffect>, runContractFingerprint: String? = nil, maxRunTokens: Int? = nil, displayTitle: String? = nil, estimatedCostLimit: EstimatedCostLimit? = nil) {
         self.id = id; self.runID = runID; self.toolName = toolName; self.summary = summary; self.effects = effects
         self.runContractFingerprint = runContractFingerprint; self.maxRunTokens = maxRunTokens
+        self.estimatedCostLimit = estimatedCostLimit
         self.displayTitle = frozenApprovalTitle(displayTitle, fallback: toolName)
     }
 }
@@ -63,17 +65,19 @@ public actor ScopedToolBroker: AgentToolRouting {
     private let approvalTimeout: Duration
     private let runContractFingerprint: String?
     private let maxRunTokens: Int?
+    private let estimatedCostLimit: EstimatedCostLimit?
     private var seen: Set<String> = []
     private var active: [UUID: Task<String, any Error>] = [:]
     private var closed = false
     private var uncertainInvocationIDs: Set<UUID> = []
     public init(runID: UUID, tools: [ScopedAITool], journal: InvocationStore,
-                approvalTimeout: Duration = .seconds(90), runContractFingerprint: String? = nil, maxRunTokens: Int? = nil,
+                approvalTimeout: Duration = .seconds(90), runContractFingerprint: String? = nil, maxRunTokens: Int? = nil, estimatedCostLimit: EstimatedCostLimit? = nil,
                 approve: @escaping @Sendable (AgentToolApproval) async throws -> Bool) throws {
         var entries: [String: ScopedAITool] = [:]
         guard tools.count <= 64, approvalTimeout > .zero else { throw AgentToolError.invalidDefinition }
         guard runContractFingerprint.map({ $0.range(of: "^[0-9a-f]{64}$", options: .regularExpression) != nil }) ?? true,
-              maxRunTokens.map({ (1...RunTokenBudgetSnapshot.maximumThreshold).contains($0) && runContractFingerprint != nil }) ?? true else { throw AgentToolError.invalidDefinition }
+              maxRunTokens.map({ (1...RunTokenBudgetSnapshot.maximumThreshold).contains($0) && runContractFingerprint != nil }) ?? true,
+              estimatedCostLimit.map({ $0.isValid && runContractFingerprint != nil }) ?? true else { throw AgentToolError.invalidDefinition }
         for tool in tools {
             guard tool.definition.name.range(of:"^[A-Za-z0-9_-]{1,64}$",options:.regularExpression) != nil,
                   tool.version > 0, !tool.effects.isEmpty, entries[tool.definition.name] == nil,
@@ -87,6 +91,7 @@ public actor ScopedToolBroker: AgentToolRouting {
         }
         self.runID = runID; self.tools = entries; self.journal = journal; self.approvalTimeout = approvalTimeout; self.approve = approve
         self.runContractFingerprint = runContractFingerprint; self.maxRunTokens = maxRunTokens
+        self.estimatedCostLimit = estimatedCostLimit
     }
     public func definitions() -> [AIToolDefinition] { tools.keys.sorted().compactMap { tools[$0]?.definition } }
     public func invoke(_ call: AIToolCall, allowed: Set<String>) async throws -> String {
@@ -115,7 +120,7 @@ public actor ScopedToolBroker: AgentToolRouting {
         if effectful {
             let encoder = JSONEncoder(); encoder.outputFormatting = [.sortedKeys,.prettyPrinted]
             let argumentPreview = String(decoding:try encoder.encode(arguments),as:UTF8.self)
-            let proposal = AgentToolApproval(id:id,runID:runID,toolName:call.name,summary:tool.approvalSummary+"\n"+argumentPreview,effects:tool.effects,runContractFingerprint:runContractFingerprint,maxRunTokens:maxRunTokens,displayTitle:tool.displayTitle)
+            let proposal = AgentToolApproval(id:id,runID:runID,toolName:call.name,summary:tool.approvalSummary+"\n"+argumentPreview,effects:tool.effects,runContractFingerprint:runContractFingerprint,maxRunTokens:maxRunTokens,displayTitle:tool.displayTitle,estimatedCostLimit:estimatedCostLimit)
             let approved = try await withThrowingTaskGroup(of:Bool.self) { group in
                 group.addTask { try await self.approve(proposal) }
                 group.addTask { try await Task.sleep(for:self.approvalTimeout); throw AgentToolError.approvalTimedOut }

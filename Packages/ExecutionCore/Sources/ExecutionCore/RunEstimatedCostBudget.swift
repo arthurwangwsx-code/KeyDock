@@ -95,9 +95,11 @@ public struct RunEstimatedCostBudget: Codable, Equatable, Sendable {
         return status == .thresholdReached ? known >= maximum : known < maximum
     }
     public var redactingUsage: Self { .init(limit: limit, rateFingerprint: rateFingerprint, knownAmount: nil, status: .usageUnavailable) }
+    public var markingUsageUnavailable: Self { .init(limit: limit, rateFingerprint: rateFingerprint, knownAmount: knownAmount, completedTurns: completedTurns, status: .usageUnavailable) }
     private enum CodingKeys: String, CodingKey { case policyVersion, limit, rateFingerprint, knownAmount, completedTurns, status }
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
+        guard c.contains(.knownAmount) else { throw CocoaError(.coderReadCorrupt) }
         policyVersion = try c.decode(Int.self, forKey: .policyVersion); limit = try c.decode(EstimatedCostLimit.self, forKey: .limit)
         rateFingerprint = try c.decode(String.self, forKey: .rateFingerprint); knownAmount = try c.decodeIfPresent(String.self, forKey: .knownAmount)
         completedTurns = try c.decode(Int.self, forKey: .completedTurns); status = try c.decode(Status.self, forKey: .status)

@@ -21,6 +21,40 @@ spec.loader.exec_module(installer)
 
 @unittest.skipUnless(sys.platform == "darwin", "renamex_np qualification runs on macOS")
 class InstallAppTests(unittest.TestCase):
+    def test_cost_facts_and_nullable_config_block_old_reader_install_and_rollback(self):
+        old = self.app("cost-old", "synthetic pre-cost reader")
+        capability = current_data_compatibility()
+        capability["configuration"] = {"readVersions":[1,2,3,4],"writeVersions":[4]}
+        capability["invocationEnvelope"] = {"readVersions":[1,2,3],"writeVersions":[1,2,3]}
+        (old / "synthetic-capability.json").write_text(json.dumps(capability))
+        installer.install(self.arguments(old, "cost-first"))
+        modern = self.app("cost-new", "synthetic cost reader")
+        args = self.arguments(modern, "cost-second"); record = installer.install(args)
+        rollback = SimpleNamespace(rollback=args.receipt, helper=self.helper, quit_running=False, dry_run=False)
+        config = self.data_root / "configuration.json"
+        base = {"schemaVersion":3,"savedApplicationActions":None,"aiModelSettings":{},"aiSettingsRevision":"00000000-0000-0000-0000-000000000001"}
+        config.write_text(json.dumps(base)); config.chmod(0o600)
+        folder = self.data_root / "ai-invocations"; folder.mkdir(mode=0o700)
+        receipt = folder / "invocations.json"
+        cost = {"policyVersion":1,"limit":{"currency":"USD","maximumAmount":"0.01"},"rateFingerprint":"a"*64,
+                "knownAmount":"1e-24","completedTurns":1,"status":"verified"}
+        for budget in (cost,dict(cost,knownAmount=None,completedTurns=0,status="usageUnavailable")):
+            data = json.dumps({"version":4,"receipts":[{"runEstimatedCostBudget":budget}]}).encode(); receipt.write_bytes(data); receipt.chmod(0o600)
+            self.calls.clear()
+            with self.assertRaises(PipelineError): installer.install(self.arguments(old, "cost-declined"))
+            with self.assertRaises(PipelineError): installer.rollback(rollback)
+            self.assertFalse(any("quit" in call for call in self.calls))
+            self.assertEqual(receipt.read_bytes(), data)
+            self.assertEqual(tree_digest(self.destination), tree_digest(modern))
+            self.assertEqual(tree_digest(Path(record["backup_path"])), tree_digest(old))
+        receipt.unlink()
+        for value in (None, cost["limit"]):
+            data = json.dumps(dict(base,schemaVersion=5,agents=[{"maxRunTokens":None,"estimatedCostLimit":value}])).encode()
+            config.write_bytes(data); self.calls.clear()
+            with self.assertRaisesRegex(PipelineError, "current configuration"): installer.install(self.arguments(old, "cost-config-declined"))
+            with self.assertRaisesRegex(PipelineError, "current configuration"): installer.rollback(rollback)
+            self.assertFalse(any("quit" in call for call in self.calls))
+            self.assertEqual(config.read_bytes(), data)
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory(prefix="keydock-install-test-")
         self.directory = Path(self.temporary.name).resolve()

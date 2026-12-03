@@ -192,7 +192,7 @@ extension WorkbenchModel {
         let id = UUID(), revision = draft.revision
         do {
             settings = try resolveAISettings(scene: .readOnlyAgent, requiresTools: true)
-            contract = try freezeAgentRunContract(nil, settings: settings); service = try provider(settings: settings)
+            contract = try freezeAgentRunContract(nil, settings: settings); service = try provider(settings: settings, contract: contract)
             authorization = try authorizeHostAction(id: "ai.manual", operation: .runReadOnlyAgent, resource: contract.fingerprint + "|" + input, availableContext: [.explicitInput], invocation: id, aiSettings: settings)
         } catch { draft.noticeMessage = aiErrorNotice(error); return }
         guard reserveExecution(id, draft: draft, aiConversation: service.configuration.requestProtocol == .responses) else { return }
@@ -289,7 +289,8 @@ extension WorkbenchModel {
         }
     }
     func aiErrorNotice(_ error: Error) -> LocalizedNotice {
-        switch error {
+        if let error = error as? AgentRunCostError { return agentCostPauseNotice(error) }
+        return switch error {
         case SessionAdmissionError.capacity: noticeKey("KeyDock is at its task or text limit. Finish a task or clear older history, then try again.")
         case AITextResultError.empty: noticeKey("The model returned no output. Nothing was copied or replaced.")
         case AITaskReceiptError.intentUnavailable: noticeKey("AI request was not sent because its task receipt could not be saved.")

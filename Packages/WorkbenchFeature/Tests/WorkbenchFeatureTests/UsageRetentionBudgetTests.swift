@@ -85,9 +85,11 @@ private final class RetentionIOFault: @unchecked Sendable {
 @MainActor private func seedRetentionBudget(in store: WorkbenchModel, id: UUID = UUID(), release: Bool = true) async throws -> InvocationWorkerOwnership {
     let core = store.aiInvocationStore
     let definition = RunDefinitionReference(kind: .agent, definitionID: UUID(), definitionVersion: 1, fingerprint: String(repeating: "b", count: 64))
-    let begun = try await core.begin(id: id, name: "Agent run", runDefinition: definition, runTokenBudget: .init(maximumTokens: 100))
+    let cost = RunEstimatedCostBudget(limit: .init(currency: "USD", maximumAmount: "1"), rateFingerprint: String(repeating: "c", count: 64))
+    let begun = try await core.begin(id: id, name: "Agent run", runDefinition: definition, runTokenBudget: .init(maximumTokens: 100), runEstimatedCostBudget: cost)
     let owner = InvocationWorkerOwnership(store: core, begun: begun)
-    try await owner.finish(.init(state: .succeeded), runTokenBudget: .init(maximumTokens: 100, knownTokens: 31, completedTurns: 2, status: .verified))
+    try await owner.finish(.init(state: .succeeded), runTokenBudget: .init(maximumTokens: 100, knownTokens: 31, completedTurns: 2, status: .verified),
+        runEstimatedCostBudget: .init(limit: cost.limit, rateFingerprint: cost.rateFingerprint, knownAmount: "0.000031", completedTurns: 2, status: .verified))
     if release { await owner.release() }
     return owner
 }
@@ -104,6 +106,24 @@ private func retentionRecord(_ id: UUID, at date: Date, padding: Int = 0) throws
 }
 
 extension UsageRetentionBudgetTests {
+    @Test func expiredCostCannotReturnFromLateReceiptEvenBeforeReportArrives() async throws {
+        try await withBudgetRetentionFixture { fixture in
+            let owner = try await seedRetentionBudget(fixture)
+            let old = try #require(await fixture.store.aiInvocationStore.list().first { $0.id == owner.id })
+            #expect(old.runEstimatedCostBudget?.knownAmount == "0.000031")
+            let ticket = fixture.store.captureUsageRestoreRead()
+            _ = try putRetentionRecord(fixture, owner.id, at: Date().addingTimeInterval(-91 * 86_400))
+            await fixture.store.usageMetadataStore.setReportHandler { _ in }
+            let report = await fixture.store.usageMetadataStore.maintain()
+            #expect(report.isComplete && report.removedIDs == [owner.id])
+            fixture.store.tasks.removeAll { $0.id == owner.id }
+            fixture.store.restoreHistorySnapshot(cli: [], ai: [old], generation: fixture.store.historyGeneration, usageRead: ticket)
+            let restored = try #require(fixture.store.tasks.first { $0.id == owner.id })
+            #expect(restored.runEstimatedCostBudget == old.runEstimatedCostBudget?.redactingUsage)
+            let disk = try #require(await fixture.store.aiInvocationStore.list().first { $0.id == owner.id })
+            #expect(disk.runEstimatedCostBudget == old.runEstimatedCostBudget?.redactingUsage)
+        }
+    }
     @Test func ownerReleasedBetweenClearPhasesResolvesDeferredReport() async throws {
         let pause = RetentionPause(), id = UUID()
         var options = AIUsageStorageDependencies()
@@ -311,6 +331,7 @@ extension UsageRetentionBudgetTests {
             #expect(retried.isComplete && retried.removedIDs == [owner.id] && fault.unlinks == 1)
             let row = try #require(await fixture.store.aiInvocationStore.list().first { $0.id == owner.id })
             #expect(row.runTokenBudget?.knownTokens == nil && row.runTokenBudget?.maximumTokens == 100)
+            #expect(row.runEstimatedCostBudget?.knownAmount == nil && row.runEstimatedCostBudget?.completedTurns == 0 && row.runEstimatedCostBudget?.limit.maximumAmount == "1")
         }
     }
 

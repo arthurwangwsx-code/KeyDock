@@ -4,6 +4,7 @@
 
 | 文档 | 用途 |
 |---|---|
+| [Agent费用配置与持久化](implementation/agent-cost-host-2026-12-03.md) | 运行前冻结、schema5／Envelope4、双run／审批／恢复及费用清除的合成证据 |
 | [产品能力与建设目标](product/capability-goals.md) | 用户确认的七类能力、整体目标及完整验收关联 |
 | [产品基线与安装失败诊断](implementation/product-baseline-install-2026-12-03.md) | 正式安装被系统卸载拒绝、保留证据及错误诊断回归 |
 | [剪贴板尺寸适配复查](implementation/clipboard-layout-2026-12-03.md) | 592×432至860×540、中英明暗、合并与查询保留及故障边界 |
@@ -33,7 +34,7 @@
 | [AI 与自动化](technical/ai-and-automation.md) | Provider、快捷 AI、CLI、分析、Agent/MCP/ACP |
 | [Agent运行token阈值](technical/agent-run-token-budget.md) | 跨轮用量核实、冻结限制、输出cap和旧reader保护；费用阈值另行建设 |
 | [Agent预算实施与验收](implementation/agent-run-token-budget-2026-11-26.md) | 真实生产链路合成联调、失败保留和分别记录的原生／发行资格 |
-| [费用停止阈值初稿](technical/agent-estimated-cost-limit.md) | 原5.4剩余工程：Decimal精度、冻结费率、recorder终态及reader／清除设计，尚未实现 |
+| [Agent估算费用阈值合同](technical/agent-estimated-cost-limit.md) | Decimal精度、冻结费率、recorder终态及reader／清除合同；工程接线已实现，正式资格继续 |
 | [下一轮原生复查](technical/native-ui-followup-2026-11-26.md) | 叶子视图语言依赖、冻结审批名称、工具栏／启动台尺寸和Review证据边界 |
 | [可选AI费率与调用快照](technical/ai-rate-snapshots.md) | 准确模型／服务、逐请求冻结、父子归因与独立本地分析 |
 | [AI费率与用量实现复查](implementation/ai-rate-snapshots-2026-11-25.md) | 定向回归、评审修补与独立记录的完整／原生／发行资格 |

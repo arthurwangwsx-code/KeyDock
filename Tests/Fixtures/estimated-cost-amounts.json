@@ -1,0 +1,192 @@
+[
+  {
+    "text": "0",
+    "computed": true,
+    "threshold": false
+  },
+  {
+    "text": "0.0100",
+    "computed": true,
+    "threshold": true
+  },
+  {
+    "text": "0.000000000000000001",
+    "computed": true,
+    "threshold": true
+  },
+  {
+    "text": "0.000000000000000000000001",
+    "computed": true,
+    "threshold": false
+  },
+  {
+    "text": "1e-24",
+    "computed": true,
+    "threshold": false
+  },
+  {
+    "text": "1e-128",
+    "computed": true,
+    "threshold": false
+  },
+  {
+    "text": "1e-129",
+    "computed": false,
+    "threshold": false
+  },
+  {
+    "text": "1e127",
+    "computed": true,
+    "threshold": false
+  },
+  {
+    "text": "1e128",
+    "computed": false,
+    "threshold": false
+  },
+  {
+    "text": "1e165",
+    "computed": false,
+    "threshold": false
+  },
+  {
+    "text": "1e166",
+    "computed": false,
+    "threshold": false
+  },
+  {
+    "text": "0e-256",
+    "computed": false,
+    "threshold": false
+  },
+  {
+    "text": "12345678901234567890123456789012345678",
+    "computed": true,
+    "threshold": false
+  },
+  {
+    "text": "123456789012345678901234567890123456789",
+    "computed": false,
+    "threshold": false
+  },
+  {
+    "text": "999999999999999999",
+    "computed": true,
+    "threshold": true
+  },
+  {
+    "text": "999999999999999999.1",
+    "computed": true,
+    "threshold": false
+  },
+  {
+    "text": "-1",
+    "computed": false,
+    "threshold": false
+  },
+  {
+    "text": "+1",
+    "computed": false,
+    "threshold": false
+  },
+  {
+    "text": "1e999",
+    "computed": false,
+    "threshold": false
+  },
+  {
+    "text": "NaN",
+    "computed": false,
+    "threshold": false
+  },
+  {
+    "text": "1\n",
+    "computed": false,
+    "threshold": false
+  },
+  {
+    "text": "１",
+    "computed": false,
+    "threshold": false
+  },
+  {
+    "text": ".1",
+    "computed": false,
+    "threshold": false
+  },
+  {
+    "text": "1.",
+    "computed": false,
+    "threshold": false
+  },
+  {
+    "text": "0e-128",
+    "computed": true,
+    "threshold": false
+  },
+  {
+    "text": "0e128",
+    "computed": false,
+    "threshold": false
+  },
+  {
+    "text": "0.0e-128",
+    "computed": false,
+    "threshold": false
+  },
+  {
+    "text": "0.00e128",
+    "computed": true,
+    "threshold": false
+  },
+  {
+    "text": "0.1e128",
+    "computed": true,
+    "threshold": false
+  },
+  {
+    "text": "1.0e128",
+    "computed": true,
+    "threshold": false
+  },
+  {
+    "text": "10e127",
+    "computed": true,
+    "threshold": false
+  },
+  {
+    "text": "0.01e-127",
+    "computed": false,
+    "threshold": false
+  },
+  {
+    "text": "0.00e-127",
+    "computed": false,
+    "threshold": false
+  },
+  {
+    "text": "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "computed": true,
+    "threshold": false
+  },
+  {
+    "text": "1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "computed": true,
+    "threshold": false
+  },
+  {
+    "text": "10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "computed": false,
+    "threshold": false
+  },
+  {
+    "text": "1.0e-128",
+    "computed": false,
+    "threshold": false
+  },
+  {
+    "text": "10e-129",
+    "computed": false,
+    "threshold": false
+  }
+]

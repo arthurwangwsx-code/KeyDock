@@ -26,7 +26,7 @@ struct AttemptMCPScope: Codable, Equatable, Sendable {
 }
 struct AttemptScopeLine: Identifiable, Sendable {
     let id = UUID()
-    enum Kind: String, Sendable { case command, service, tools, budget, steps, turns, calls, builtIn, directory, environment }
+    enum Kind: String, Sendable { case command, service, tools, budget, cost, steps, turns, calls, builtIn, directory, environment }
     let kind: Kind
     let value: String
     var title: String {
@@ -35,6 +35,7 @@ struct AttemptScopeLine: Identifiable, Sendable {
         case .service: L("AI service and model")
         case .tools: L("MCP tool")
         case .budget: L("Timeout")
+        case .cost: L("Estimated cost threshold")
         case .steps: L("Steps")
         case .turns: L("Maximum turns")
         case .calls: L("Maximum tool calls")
@@ -57,6 +58,7 @@ struct AttemptPreparationReview: Identifiable, Sendable {
     let scopePreview: String
     let allowsInput: Bool
     let requiresInput: Bool
+    var agentRunContractFingerprint: String? = nil
     var definitionChanged: Bool { recovery.receipt.runAttempt?.definition != definition }
     var requiresEffectAcknowledgment: Bool {
         recovery.receipt.state == .interrupted || recovery.receipt.message.hasPrefix("terminal.")
@@ -81,8 +83,8 @@ struct InvocationWorkerOwnership: Sendable {
     let store: InvocationStore
     let begun: InvocationBeginReceipt
     var id: UUID { begun.receipt.id }
-    func finish(_ result: ProcessResult, runTokenBudget: RunTokenBudgetSnapshot? = nil) async throws {
-        try await store.finish(id: id, result: result, runTokenBudget: runTokenBudget, expectedRunStamp: begun.runStamp)
+    func finish(_ result: ProcessResult, runTokenBudget: RunTokenBudgetSnapshot? = nil, runEstimatedCostBudget: RunEstimatedCostBudget? = nil) async throws {
+        try await store.finish(id: id, result: result, runTokenBudget: runTokenBudget, runEstimatedCostBudget: runEstimatedCostBudget, expectedRunStamp: begun.runStamp)
     }
     func release() async { await store.releaseProtection(for: id, expectedRunStamp: begun.runStamp) }
     func abandon() async { await store.abandonUndispatched(id, expectedRunStamp: begun.runStamp) }

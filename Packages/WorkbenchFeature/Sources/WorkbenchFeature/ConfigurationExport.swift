@@ -117,7 +117,8 @@ struct ExportAgent: Encodable {
     let allowedMCPToolNames: [String]
     let maxToolCalls: Int, maxTurns: Int, timeoutSeconds: Int
     let maxRunTokens: Int?
-    private enum CodingKeys: String, CodingKey { case id, version, name, instructions, modelOverride, modelOptions, allowedCommandIDs, allowedMCPServerIDs, allowedMCPToolNames, maxToolCalls, maxTurns, timeoutSeconds, maxRunTokens }
+    let estimatedCostLimit: EstimatedCostLimit?
+    private enum CodingKeys: String, CodingKey { case id, version, name, instructions, modelOverride, modelOptions, allowedCommandIDs, allowedMCPServerIDs, allowedMCPToolNames, maxToolCalls, maxTurns, timeoutSeconds, maxRunTokens, estimatedCostLimit }
     func encode(to encoder: any Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(id, forKey: .id); try c.encode(version, forKey: .version)
@@ -127,6 +128,7 @@ struct ExportAgent: Encodable {
         try c.encode(allowedMCPToolNames, forKey: .allowedMCPToolNames); try c.encode(maxToolCalls, forKey: .maxToolCalls)
         try c.encode(maxTurns, forKey: .maxTurns); try c.encode(timeoutSeconds, forKey: .timeoutSeconds)
         try c.encode(maxRunTokens, forKey: .maxRunTokens)
+        try c.encode(estimatedCostLimit, forKey: .estimatedCostLimit)
     }
 }
 struct ExportWorkflowStep: Encodable {
@@ -147,7 +149,7 @@ struct ExportSnippet: Encodable { let id: UUID; let name: String; let text: Stri
 struct ExportWebAction: Encodable { let id: UUID; let name: String; let urlTemplate: String }
 struct ExportCollection: Encodable { let id: UUID; let name: String; let commandIDs: [String] }
 struct ExportDefinitions: Encodable {
-    let schemaVersion = 2
+    let schemaVersion = 3
     let commands: [ExportCommand]
     let aiActions: [ExportAIAction]
     let agents: [ExportAgent]
