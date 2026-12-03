@@ -22,7 +22,7 @@ import uuid
 import zipfile
 
 from keydock_common import CONFIG, ROOT, PipelineError, atomic_json, inspect_app, run, sha256, source_identity, validate_version, current_data_compatibility, app_data_compatibility
-from compiler_budget import require_single_thread_codegen
+from compiler_budget import require_single_thread_codegen, require_single_thread_settings
 import release_quality as quality
 import release_delivery as delivery
 
@@ -200,8 +200,8 @@ def build(profile="preview", configuration=None, allow_dirty=False, identity=Non
         command += ["build"]
         built = output / "DerivedData/Build/Products" / build_configuration / (product + ".app")
     # Xcode 27.2的此设置保留-O／WMO，关闭任务内部按整机CPU数启动的并行codegen。
-    # 先检查真实构建计划，再检查实际日志，不能只相信一个已传入的参数。
-    require_single_thread_codegen(stage("build-plan-" + profile, command + ["-dry-run"]))
+    # 先检查解析后的有效设置，再检查实际日志，不能只相信一个已传入的参数。
+    require_single_thread_settings(stage("build-settings-" + profile, command + ["-showBuildSettings"]), "KeyDock")
     require_single_thread_codegen(stage("build-" + profile, command))
     if source_identity(require_clean=not allow_dirty) != source:
         raise PipelineError("Source changed while building; rerun against one reviewed commit")
@@ -781,7 +781,7 @@ def performance(mode, app=None, pid=None, duration=1800, interval=5, condition="
     build_command = ["xcrun", "xcodebuild", "-project", ROOT / "KeyDock.xcodeproj", "-scheme", product + "Runner",
         "-configuration", "Release", "-jobs", "2", "-derivedDataPath", derived,
         "CODE_SIGNING_ALLOWED=NO", "ARCHS=arm64", "ONLY_ACTIVE_ARCH=YES", "SWIFT_USE_PARALLEL_WHOLE_MODULE_OPTIMIZATION=NO", "build"]
-    require_single_thread_codegen(stage("performance-plan-" + mode, build_command + ["-dry-run"]))
+    require_single_thread_settings(stage("performance-settings-" + mode, build_command + ["-showBuildSettings"]), product + "Runner")
     require_single_thread_codegen(stage("performance-build-" + mode, build_command))
     binary_directory = derived / "Build/Products/Release"
     command = [sys.executable, ROOT / "scripts/keydock_performance.py", "--mode", mode, "--probe", binary_directory / product,

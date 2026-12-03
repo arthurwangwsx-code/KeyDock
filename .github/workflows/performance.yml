@@ -29,6 +29,15 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Prepare pinned XcodeGen
+        run: |
+          tool_root="$RUNNER_TEMP/keydock-xcodegen-2.43.0"
+          mkdir -p "$tool_root"
+          curl --fail --location --retry 2 --max-time 60 --output "$tool_root/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.43.0/xcodegen.zip
+          printf '%s  %s\n' 'a4847ed77d3341a4d24049bc4424a3babca4c94ff1dcaaee923eaca2b32c678f' "$tool_root/xcodegen.zip" | shasum -a 256 -c -
+          ditto -xk "$tool_root/xcodegen.zip" "$tool_root"
+          "$tool_root/xcodegen/bin/xcodegen" --version
+          printf '%s\n' "$tool_root/xcodegen/bin" >> "$GITHUB_PATH"
       - name: Measure Release synthetic queries
         run: python3 scripts/keydock.py performance --mode query
       - name: Verify owned process probe contracts

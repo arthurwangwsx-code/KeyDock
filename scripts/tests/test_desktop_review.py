@@ -58,7 +58,7 @@ class DesktopReviewPipelineTests(unittest.TestCase):
     def test_active_pair_does_not_replace_old_helper(self):
         with self.environment() as (base, _, manifest):
             helper = base / "tools/helper"; helper.parent.mkdir(); helper.write_text("old helper")
-            log = base / "plan.log"; log.write_text("swiftc -O synthetic.swift\n")
+            log = base / "settings.log"; log.write_text("Build settings for action build and target KeyDock:\n    SWIFT_USE_PARALLEL_WHOLE_MODULE_OPTIMIZATION = NO\n")
             def stage(name, args):
                 if name == "review-lifecycle": Path(args[-1]).write_text("candidate helper")
                 return log
@@ -66,18 +66,18 @@ class DesktopReviewPipelineTests(unittest.TestCase):
                 with self.assertRaises(PipelineError): review.build_pair(stage)
             self.assertEqual(helper.read_text(), "old helper")
 
-    def test_unbounded_plan_preserves_pair_and_helper_before_any_compile(self):
+    def test_unbounded_settings_preserve_pair_and_helper_before_any_compile(self):
         with self.environment() as (base, _, manifest):
             helper = base / "helper"; helper.write_text("old helper")
             sentinel = review.PAIR / "old-app"; sentinel.write_text("preserve")
-            log = base / "plan.log"; log.write_text("swiftc -O -num-threads 10 synthetic.swift\n")
+            log = base / "settings.log"; log.write_text("Build settings for action build and target KeyDock:\n    SWIFT_USE_PARALLEL_WHOLE_MODULE_OPTIMIZATION = YES\n")
             calls = []
             def stage(name, command): calls.append((name, command)); return log
             with patch.object(review, "HELPER", helper), patch.object(review, "source_identity", return_value=manifest["source"]), patch.object(review, "run") as run, patch.object(review, "archive_pair") as archive:
                 with self.assertRaisesRegex(PipelineError, "single-thread budget"): review.build_pair(stage)
                 run.assert_not_called(); archive.assert_not_called()
-            self.assertEqual([name for name, _ in calls], ["review-xcodegen", "review-build-plan"])
-            self.assertIn("-dry-run", calls[-1][1])
+            self.assertEqual([name for name, _ in calls], ["review-xcodegen", "review-build-settings"])
+            self.assertIn("-showBuildSettings", calls[-1][1])
             self.assertIn("SWIFT_USE_PARALLEL_WHOLE_MODULE_OPTIMIZATION=NO", calls[-1][1])
             self.assertEqual(helper.read_text(), "old helper"); self.assertEqual(sentinel.read_text(), "preserve")
 
@@ -85,7 +85,7 @@ class DesktopReviewPipelineTests(unittest.TestCase):
         with self.environment() as (base, _, manifest):
             helper = base / "helper"; helper.write_text("old helper")
             sentinel = review.PAIR / "old-app"; sentinel.write_text("preserve")
-            safe = base / "plan.log"; safe.write_text("swiftc -O synthetic.swift\n")
+            safe = base / "settings.log"; safe.write_text("Build settings for action build and target KeyDock:\n    SWIFT_USE_PARALLEL_WHOLE_MODULE_OPTIMIZATION = NO\n")
             unsafe = base / "build.log"; unsafe.write_text("swiftc -num-threads 1 -num-threads 3 synthetic.swift\n")
             calls = []
             def stage(name, command):
@@ -94,7 +94,7 @@ class DesktopReviewPipelineTests(unittest.TestCase):
                 return unsafe if name == "review-build" else safe
             with patch.object(review, "HELPER", helper), patch.object(review, "source_identity", return_value=manifest["source"]), patch.object(review, "run", return_value="[]"), patch.object(review, "archive_pair"):
                 with self.assertRaisesRegex(PipelineError, "single-thread budget"): review.build_pair(stage)
-            self.assertEqual(calls, ["review-xcodegen", "review-build-plan", "review-lifecycle", "review-build"])
+            self.assertEqual(calls, ["review-xcodegen", "review-build-settings", "review-lifecycle", "review-build"])
             self.assertEqual(sentinel.read_text(), "preserve")
 
     def test_symlink_cache_refuses_before_native_build(self):

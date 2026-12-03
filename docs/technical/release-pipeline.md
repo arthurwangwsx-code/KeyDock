@@ -2,7 +2,11 @@
 
 实际CI修补：59e2399的性能CI47101461361失败，原工件15715649470显示Swift Build后端把显式num-threads1后追加为3，日志围栏正确拒绝，未获得性能结果。性能探针改为本项目两个独立Xcode tool scheme，与App复用相同的受控构建设置及固定Release DerivedData；不切换到已弃用的SwiftPM native后端，不降低-O／WMO或50ms预算。两个scheme只构建对应CLI源，探针路径与实际产品一致；真实有界构建和新CI继续验证。
 
-2026-12-03并发增量：cab6080的优化Preview日志显示，只有xcodebuild jobs2仍会生成WMO的num-threads10。非轻量统一入口现在申报写锁、2CPU／4GiB内存，原存储预算不变；App、独立Desktop Review及性能探针均使用Xcode的`SWIFT_USE_PARALLEL_WHOLE_MODULE_OPTIMIZATION=NO`保留-O／WMO而关闭内部并行codegen。共用`scripts/compiler_budget.py`先检查dry-run计划，再检查实际编译日志；按每条命令的最后一个线程参数核对。违规计划不编译helper／App、不替换Review配对，也不进入签名；实际日志违规则停止后续打包／签名。
+2026-12-03并发增量：cab6080的优化Preview日志显示，只有xcodebuild jobs2仍会生成WMO的num-threads10。非轻量统一入口现在申报写锁、2CPU／4GiB内存，原存储预算不变；App、独立Desktop Review及性能探针均使用Xcode的`SWIFT_USE_PARALLEL_WHOLE_MODULE_OPTIMIZATION=NO`保留-O／WMO而关闭内部并行codegen。共用`scripts/compiler_budget.py`先通过`-showBuildSettings`检查目标有效设置，再检查实际编译日志；设置缺失／错误或显式线程覆盖在编译前拒绝，实际日志按每条命令的最后一个线程参数核对。设置预检不等同完整执行计划，依赖模块最终仍以实际日志为依据；实际日志违规则停止后续打包／签名。
+
+真实首轮测量`2ed59b8f-4ac3-44c1-a9fa-7d5d8f5d5575`以1失败：Xcode27.2明确移除`-dry-run`，并未开始编译、性能采样或后续完整检查。独立help测量`df1be9de-c4e9-4a20-8713-093969ad1df1`确认当前支持的`-showBuildSettings`；本工程改用该预检，不伪称存在完整干运行计划。命令行设置优先级按Apple[目标设置文档](https://developer.apple.com/documentation/xcode/configuring-the-build-settings-of-a-target/)核对，实际codegen仍单独验证。
+
+ec01a92的性能CI47105957259／job144251711619另在XcodeGen缺失处失败，尚未调用Xcode；现在从官方[2.43.0 Release](https://github.com/yonaskolb/XcodeGen/releases/tag/2.43.0)准备与本机一致的工具，固定ZIP SHA-256 `a4847ed77d3341a4d24049bc4424a3babca4c94ff1dcaaee923eaca2b32c678f`，只加入runner临时PATH。测量`7f90eecf-7029-4f08-8045-11f85b55bef5`已从官方资产核对4275931字节、摘要及bin布局，未执行下载工具；实际CI安装仍单独验收。
 
 设置依据为本机Xcode27.2随附Swift.xcspec的parallel-WMO开关；线程模式参见Swift官方[Driver说明](https://github.com/swiftlang/swift/blob/main/docs/Driver.md)及[编译性能说明](https://github.com/swiftlang/swift/blob/main/docs/CompilerPerformance.md)。最新196项Python／文档／本地化检查已通过，原8GiB预算内的实际有界构建仍待验，不能仅据传参认定已生效。此增量不放宽签名、公证、同源、存储或安装保护。
 

@@ -22,15 +22,15 @@ class ReleasePipelineTests(unittest.TestCase):
         for mode, product in [("query", "KeyDockDiagnostics"), ("probe-check", "KeyDockProcessProbe")]:
             with self.subTest(mode=mode), tempfile.TemporaryDirectory() as temporary:
                 root = Path(temporary); log = root / "plan.log"
-                log.write_text("swiftc -O -whole-module-optimization -c synthetic.swift\n")
+                log.write_text("Build settings for action build and target " + product + "Runner:\n    SWIFT_USE_PARALLEL_WHOLE_MODULE_OPTIMIZATION = NO\n")
                 calls = []
                 def stage(name, command, **kwargs): calls.append((name, command)); return log
-                with patch.object(keydock, "BUILD", root), patch.object(keydock, "stage", side_effect=stage), patch.object(keydock, "require_build_space"), patch.object(keydock, "run", return_value="Xcode " + CONFIG["xcodeVersion"] + "\nBuild version synthetic\n"):
+                with patch.object(keydock, "BUILD", root), patch.object(keydock, "stage", side_effect=stage), patch.object(keydock, "require_build_space"), patch.object(keydock.platform, "system", return_value="Darwin"), patch.object(keydock.platform, "machine", return_value="arm64"), patch.object(keydock, "run", return_value="Xcode " + CONFIG["xcodeVersion"] + "\nBuild version synthetic\n"):
                     keydock.performance(mode)
-                plan, build, probe = dict(calls)["performance-plan-" + mode], dict(calls)["performance-build-" + mode], dict(calls)["performance-" + mode]
+                plan, build, probe = dict(calls)["performance-settings-" + mode], dict(calls)["performance-build-" + mode], dict(calls)["performance-" + mode]
                 self.assertEqual(build[build.index("-scheme") + 1], product + "Runner")
                 self.assertIn("SWIFT_USE_PARALLEL_WHOLE_MODULE_OPTIMIZATION=NO", build)
-                self.assertEqual(plan, build + ["-dry-run"])
+                self.assertEqual(plan, build + ["-showBuildSettings"])
                 self.assertEqual(probe[probe.index("--probe") + 1], root / "release/DerivedData/Build/Products/Release" / product)
 
     def test_codegen_log_rejects_unbounded_or_malformed_thread_counts(self):
@@ -44,18 +44,27 @@ class ReleasePipelineTests(unittest.TestCase):
             for output in ["swiftc -O -whole-module-optimization -c synthetic.swift\n", "swiftc -num-threads 1 -c synthetic.swift\n", "swiftc -num-threads 10 -num-threads 1 -c synthetic.swift\n"]:
                 path.write_text(output); keydock.require_single_thread_codegen(path)
 
-    def test_bad_real_build_plan_stops_before_compilation_or_signing(self):
+    def test_bad_resolved_build_settings_stop_before_compilation_or_signing(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary); plan = root / "plan.log"
-            plan.write_text("swiftc -O -whole-module-optimization -num-threads 10 -c synthetic.swift\n")
+            plan.write_text("Build settings for action build and target KeyDock:\n    SWIFT_USE_PARALLEL_WHOLE_MODULE_OPTIMIZATION = YES\n")
             calls = []
             def stage(name, command, **kwargs): calls.append((name, command)); return plan
             with patch.object(keydock, "BUILD", root), patch.object(keydock, "stage", side_effect=stage), patch.object(keydock, "require_build_space"), patch.object(keydock, "source_identity", return_value={"commit":"a"*40,"dirty":False}), patch.object(keydock.platform, "system", return_value="Darwin"), patch.object(keydock.platform, "machine", return_value=CONFIG["architecture"]), patch.object(keydock, "run", return_value="Xcode " + CONFIG["xcodeVersion"] + "\nBuild version synthetic\n") as run:
                 with self.assertRaisesRegex(PipelineError, "single-thread budget"): keydock.build("preview", configuration="Release")
-                self.assertEqual([name for name, _ in calls], ["xcodegen-preview", "build-plan-preview"])
+                self.assertEqual([name for name, _ in calls], ["xcodegen-preview", "build-settings-preview"])
                 self.assertIn("SWIFT_USE_PARALLEL_WHOLE_MODULE_OPTIMIZATION=NO", calls[-1][1])
-                self.assertIn("-dry-run", calls[-1][1])
+                self.assertIn("-showBuildSettings", calls[-1][1])
                 self.assertEqual(run.call_count, 1)
+
+    def test_settings_preflight_rejects_echo_only_missing_target_and_flag_override(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            log = Path(temporary) / "settings.log"
+            valid = "Build settings for action build and target KeyDock:\n    SWIFT_USE_PARALLEL_WHOLE_MODULE_OPTIMIZATION = NO\n"
+            for text in ["Build settings from command line:\n    SWIFT_USE_PARALLEL_WHOLE_MODULE_OPTIMIZATION = NO\n", valid.replace("KeyDock:", "Unexpected:"), valid + "    OTHER_SWIFT_FLAGS = -num-threads 10\n", valid + "Build settings for action build and target Dependency:\n    SWIFT_VERSION = 6.0\n    SWIFT_USE_PARALLEL_WHOLE_MODULE_OPTIMIZATION = YES\n"]:
+                log.write_text(text)
+                with self.subTest(text=text), self.assertRaises(PipelineError): keydock.require_single_thread_settings(log, "KeyDock")
+            log.write_text(valid); keydock.require_single_thread_settings(log, "KeyDock")
 
     def test_build_storage_boundary_and_refusal_use_available_space(self):
         minimum = keydock.MINIMUM_BUILD_FREE_BYTES

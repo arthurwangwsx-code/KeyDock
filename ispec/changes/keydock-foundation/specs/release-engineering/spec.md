@@ -24,7 +24,7 @@
 
 #### Scenario: 编译器内部并发与共享额度
 - **WHEN** 本机通过统一入口构建、检查或采样
-- **THEN** 重任务显式申报checkout写锁及CPU／内存，Swift任务内部不按整机核心数再次并行；保留优化级别与存储门禁，实际构建计划／日志不满足codegen额度时拒绝继续签名交付
+- **THEN** 重任务显式申报checkout写锁及CPU／内存，Swift任务内部不按整机核心数再次并行；保留优化级别与存储门禁，解析后的目标设置不满足codegen额度时不编译，实际日志违规则拒绝继续签名交付；设置预检不冒充完整执行计划
 
 ### Requirement: 可信发行资产
 正式发行流水线 MUST 验证Developer ID team、Hardened Runtime、Apple公证Accepted、装订与Gatekeeper，全部修改完成后计算最终ZIP／DMG摘要。
