@@ -252,7 +252,7 @@ import Combine
             store.objectWillChange.sink { [weak self] in self?.scheduleLauncherLayout() }.store(in: &launcherLayoutSubscriptions)
             NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification)
                 .receive(on: RunLoop.main)
-                .sink { [weak self] _ in self?.scheduleLauncherLayout() }.store(in: &launcherLayoutSubscriptions)
+                .sink { [weak self] _ in self?.scheduleLauncherLayout(); self?.constrainClipboardPanel() }.store(in: &launcherLayoutSubscriptions)
         }
         store.startApplicationUpdates(); applyAppearance(); installMenus()
         do { try installShortcuts(configuration: store.configuration) }
@@ -494,7 +494,7 @@ import Combine
             dismissLauncher(restore: false)
             clipboardTarget = captured
             if clipboardPanel == nil {
-                let panel = LauncherPanel(contentRect: NSRect(x: 0, y: 0, width: 860, height: 540), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+                let panel = LauncherPanel(contentRect: NSRect(origin: .zero, size: ClipboardPanelLayout.preferredSize), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
                 panel.title = AppL("Clipboard history"); panel.backgroundColor = .clear; panel.isOpaque = false
                 panel.hasShadow = true; panel.isReleasedWhenClosed = false; panel.hidesOnDeactivate = false
                 panel.isFloatingPanel = true; panel.level = .floating
@@ -507,13 +507,17 @@ import Combine
             clipboardSession.present(access: store.clipboardStore, returnTarget: identity ?? captured?.identity, onMutation: { [weak self] in self?.store.refreshClipboard() })
             clipboardSession.canInsert = captured != nil && !safeSmoke && store.desktop.clipboardInsertionAvailable
             clipboardSession.targetName = captured?.identity.name ?? ""
-            if let screen = NSScreen.screens.first(where: { $0.frame.contains(NSEvent.mouseLocation) }) ?? NSScreen.main, let panel = clipboardPanel {
-                var frame = panel.frame; frame.origin.x = screen.visibleFrame.midX - frame.width / 2
-                frame.origin.y = max(screen.visibleFrame.minY + 24, screen.visibleFrame.midY - frame.height / 2)
+            if let screen = NSScreen.screens.first(where: { $0.frame.contains(NSEvent.mouseLocation) }) ?? NSScreen.main, let panel = clipboardPanel,
+               let frame = ClipboardPanelLayout.frame(in: screen.visibleFrame) {
                 panel.setFrame(frame, display: false)
             }
             NSApp.activate(ignoringOtherApps: true); clipboardPanel?.makeKeyAndOrderFront(nil)
         }
+    }
+    private func constrainClipboardPanel() {
+        guard let panel = clipboardPanel, panel.isVisible, let screen = panel.screen ?? NSScreen.main,
+              let frame = ClipboardPanelLayout.frame(in: screen.visibleFrame, preserving: panel.frame), frame != panel.frame else { return }
+        panel.setFrame(frame, display: true)
     }
     private func dismissClipboard(restore: Bool) {
         let identity = clipboardSession.returnTarget
@@ -689,6 +693,10 @@ import Combine
                     let entry = NSMenuItem(title: title, action: #selector(resizeReviewWorkspace(_:)), keyEquivalent: "")
                     entry.target = self; entry.tag = tag; previewMenu.addItem(entry)
                 }
+                for (tag, title) in [(0, AppL("Compact clipboard size")), (1, AppL("Standard clipboard size"))] {
+                    let entry = NSMenuItem(title: title, action: #selector(resizeReviewClipboard(_:)), keyEquivalent: "")
+                    entry.target = self; entry.tag = tag; previewMenu.addItem(entry)
+                }
                 let attempts = NSMenuItem(title: AppL("Sample task attempts"), action: #selector(openAttemptDemoAction), keyEquivalent: "")
                 attempts.target = self; previewMenu.addItem(attempts)
                 let workspaceSample = NSMenuItem(title: AppL("Sample workspace results"), action: #selector(openWorkspaceResultsDemoAction), keyEquivalent: "")
@@ -769,6 +777,20 @@ import Combine
                 print("KEYDOCK_WORKSPACE_LAYOUT " + line)
             }
         }
+    }
+    @objc private func resizeReviewClipboard(_ sender: NSMenuItem) {
+        guard safeSmoke, visualReview.allowsChanges, let panel = clipboardPanel, panel.isVisible,
+              let screen = panel.screen ?? NSScreen.main, sender.tag == 0 || sender.tag == 1 else { return }
+        var area = screen.visibleFrame
+        if sender.tag == 0 {
+            let size = CGSize(width: min(640, area.width), height: min(480, area.height))
+            area = CGRect(x: area.midX - size.width / 2, y: area.midY - size.height / 2, width: size.width, height: size.height)
+        }
+        guard let frame = ClipboardPanelLayout.frame(in: area) else { return }
+        panel.setFrame(frame, display: true)
+        if ProcessInfo.processInfo.arguments.contains("--review-fixture-root"),
+           let data = try? JSONSerialization.data(withJSONObject: ["width": frame.width, "height": frame.height], options: [.sortedKeys]),
+           let line = String(data: data, encoding: .utf8) { print("KEYDOCK_CLIPBOARD_LAYOUT " + line) }
     }
     @objc private func openWorkspaceResultsDemoAction() {
         #if KEYDOCK_PREVIEW
@@ -899,6 +921,7 @@ import Combine
     }
     func windowDidChangeScreen(_ notification: Notification) {
         if let window = notification.object as? NSWindow, window === launcher { scheduleLauncherLayout() }
+        if let window = notification.object as? NSWindow, window === clipboardPanel { constrainClipboardPanel() }
     }
     func windowDidResize(_ notification: Notification) {
         guard let window = notification.object as? NSWindow, window === launcher, window.isVisible,

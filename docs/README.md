@@ -1,11 +1,13 @@
 # KeyDock 文档总览
 
-更新时间为 2026-11-27。当前公开版本为已公证的 alpha.30（30），正式本机安装仍为 alpha.28（28）。[alpha.30 交付证据](implementation/alpha30-release-2026-11-27.md)记录应用图标、AI 快速设置、本机回归和真实发行；[alpha.29 一键发行证据](implementation/alpha29-release-2026-11-27.md)记录前序流水线与审计；[自动清理、重启和发行记录](implementation/retention-shutdown-2026-11-26.md)保留前序原生界面、正式回退和完整目标缺口。此前版本的真实模型、视觉和设备验收保留各自边界。
+更新时间为 2026-12-03。[七类产品能力](product/capability-goals.md)是共同建设基线；[剪贴板尺寸复查](implementation/clipboard-layout-2026-12-03.md)记录最新原生切片。当前公开版本为已公证的 alpha.30（30），正式本机安装仍为 alpha.28（28），本轮安装被系统正常卸载拒绝。此前版本的真实模型、视觉和设备验收保留各自边界。[alpha.30 交付证据](implementation/alpha30-release-2026-11-27.md)、[alpha.29 一键发行](implementation/alpha29-release-2026-11-27.md)及[自动清理与重启](implementation/retention-shutdown-2026-11-26.md)分别保留历史事实。
 
 | 文档 | 用途 |
 |---|---|
 | [产品能力与建设目标](product/capability-goals.md) | 用户确认的七类能力、整体目标及完整验收关联 |
 | [产品基线与安装失败诊断](implementation/product-baseline-install-2026-12-03.md) | 正式安装被系统卸载拒绝、保留证据及错误诊断回归 |
+| [剪贴板尺寸适配复查](implementation/clipboard-layout-2026-12-03.md) | 592×432至860×540、中英明暗、合并与查询保留及故障边界 |
+| [剪贴板尺寸合同](technical/clipboard-panel-layout.md) | 共用纯几何、视口布局与不改变目标／提交身份的约束 |
 | [最新规划对照与master规范](implementation/planning-progress-2026-12-03.md) | 2026-12-03实际分支／公开包／安装包核查、原P0–P4进度和后续验收目标 |
 | [alpha.30 交付证据](implementation/alpha30-release-2026-11-27.md) | 实际包图标、AI 快速配置、同源回归与公开发行 |
 | [AI 服务快速配置与应用图标](technical/ai-service-quick-setup.md) | 预设、模型目录与密钥隔离的交互合同 |

@@ -109,9 +109,10 @@ public struct KDIconButton: View {
 public struct KDKeyboardHint: View {
     let keys: String
     let label: String
-    public init(_ keys: String, label: String) { self.keys = keys; self.label = label }
+    let emphasized: Bool
+    public init(_ keys: String, label: String, emphasized: Bool = false) { self.keys = keys; self.label = label; self.emphasized = emphasized }
     public var body: some View {
-        HStack(spacing: 5) { KDKeycap(keys); Text(label).font(KDTokens.Typography.detail).foregroundStyle(.secondary) }
+        HStack(spacing: 5) { KDKeycap(keys); Text(label).font(KDTokens.Typography.detail).foregroundStyle(emphasized ? .primary : .secondary) }
             .accessibilityElement(children: .ignore).accessibilityLabel(label + ", " + keys)
     }
 }

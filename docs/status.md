@@ -1,5 +1,7 @@
 # 当前状态总账
 
+2026-12-03剪贴板增量：屏幕边界内尺寸、负坐标纯几何、比例历史栏与窄宽合并控件已实现；24项定向、开发态完整本机1114 Swift／177 Python／1056中英key、生产OCR两轮及优化Preview通过。隔离原生已查看中英×明暗×标准／紧凑八格、720×464查询／合并保留及外层滚动、592×432英文控件换行与无匹配状态；底栏居中／文字层级失败已修补复查。[分项记录](implementation/clipboard-layout-2026-12-03.md)。干净发行资格、正式安装与完整产品资格不补算。
+
 2026-12-03续作：[七类产品能力与建设目标](product/capability-goals.md)已形成共同基线，完整P0–P4及验收义务保留。alpha.30安装在DMG只读校验卷卸载阶段被CoreDeviceService阻止，尚未交换App；正式本机仍为alpha.28。已修补卸载失败隐藏系统原因及原验证错误的诊断问题，4项定向／177项Python通过，真实安装与原生账号配置仍开放。[本轮记录](implementation/product-baseline-install-2026-12-03.md)。
 
 2026-12-03审计：当前canonical checkout在master，修改前与origin/master同为`41df727`，干净且仅一个worktree；68个本地／45个远端分支引用均已包含在master。最新公开alpha.30，本机Info.plist／BuildInfo实读仍为alpha.28。用户新决定为默认直接在master串行开发、小步验证提交，临时分支只作明确请求的例外。完整规划对照、剩余工程与验收顺序见[本次核查](implementation/planning-progress-2026-12-03.md)；完整产品仍PARTIAL。

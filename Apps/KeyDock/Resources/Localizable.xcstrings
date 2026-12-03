@@ -704,6 +704,38 @@
           }
         }
       }
+    },
+    "Compact clipboard size": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compact clipboard size"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "紧凑剪贴板尺寸"
+          }
+        }
+      }
+    },
+    "Standard clipboard size": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standard clipboard size"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标准剪贴板尺寸"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

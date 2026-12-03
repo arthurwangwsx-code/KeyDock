@@ -36,6 +36,7 @@ import OSLog
     private var stopping = false
     private let taskLifetime = OwnedTaskLifetime()
     private var activationObserver: NSObjectProtocol?
+    private var screenObserver: NSObjectProtocol?
     init(store: WorkbenchModel, scope: DesktopReviewScope) {
         self.store = store; self.scope = scope
         session = ClipboardPanelSession(preferences: store.clipboardPreferences)
@@ -67,6 +68,9 @@ import OSLog
                 if self.preparingTarget && pid != ProcessInfo.processInfo.processIdentifier && pid != self.scope.targetIdentity.pid { self.dismiss(restore: false) }
                 if let fence = self.fence { fence.observeActivation(pid: pid); if fence.revoked { self.dismiss(restore: false) } }
             }
+        }
+        screenObserver = NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.constrainPanel() }
         }
     }
     func start() {
@@ -100,6 +104,7 @@ import OSLog
         beginShutdown()
         if let activationObserver { NSWorkspace.shared.notificationCenter.removeObserver(activationObserver) }
         activationObserver = nil
+        if let screenObserver { NotificationCenter.default.removeObserver(screenObserver) }; screenObserver = nil
         if let statusItem { NSStatusBar.system.removeStatusItem(statusItem) }
         statusItem = nil
     }
@@ -193,7 +198,7 @@ import OSLog
             guard frontIsTarget(), generation == request, !Task.isCancelled, store.desktopReviewAvailable else { return }
             target = captured
             if panel == nil {
-                let window = LauncherPanel(contentRect: NSRect(x: 0, y: 0, width: 860, height: 540), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+                let window = LauncherPanel(contentRect: NSRect(origin: .zero, size: ClipboardPanelLayout.preferredSize), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
                 window.title = AppL("Clipboard history"); window.backgroundColor = .clear; window.isOpaque = false; window.hasShadow = true
                 window.isReleasedWhenClosed = false; window.hidesOnDeactivate = false; window.isFloatingPanel = true; window.level = .floating
                 window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]; window.delegate = self; window.isMovableByWindowBackground = true
@@ -203,6 +208,8 @@ import OSLog
             session.present(access: store.clipboardStore, returnTarget: identity, onMutation: { [weak self] in self?.store.refreshClipboard() })
             session.canInsert = captured != nil && store.desktop.clipboardInsertionAvailable
             session.targetName = identity.name
+            if let screen = NSScreen.screens.first(where: { $0.frame.contains(NSEvent.mouseLocation) }) ?? NSScreen.main,
+               let frame = ClipboardPanelLayout.frame(in: screen.visibleFrame) { panel?.setFrame(frame, display: false) }
             NSApp.activate(ignoringOtherApps: true); panel?.makeKeyAndOrderFront(nil)
         }
     }
@@ -235,6 +242,14 @@ import OSLog
     }
     func windowWillClose(_ notification: Notification) {
         if notification.object as? NSWindow === panel { dismiss(restore: false) }
+    }
+    private func constrainPanel() {
+        guard let panel, panel.isVisible, let screen = panel.screen ?? NSScreen.main,
+              let frame = ClipboardPanelLayout.frame(in: screen.visibleFrame, preserving: panel.frame), frame != panel.frame else { return }
+        panel.setFrame(frame, display: true)
+    }
+    func windowDidChangeScreen(_ notification: Notification) {
+        if notification.object as? NSWindow === panel { constrainPanel() }
     }
     func windowDidResignKey(_ notification: Notification) {
         if notification.object as? NSWindow === panel, fence == nil { dismiss(restore: false) }

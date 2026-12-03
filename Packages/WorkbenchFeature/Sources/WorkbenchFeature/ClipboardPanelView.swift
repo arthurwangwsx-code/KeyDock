@@ -29,6 +29,7 @@ public struct ClipboardPanelView: View {
         self.store = store; self.session = session; browser = session.browser; preferences = session.preferences; self.dismiss = dismiss
     }
     public var body: some View {
+        GeometryReader { geometry in
         VStack(spacing: 0) {
             HStack(spacing: 14) {
                 Image(systemName: "clipboard").font(.system(size: 23, weight: .light)).foregroundStyle(.secondary)
@@ -42,7 +43,7 @@ public struct ClipboardPanelView: View {
             }.padding(.horizontal, 22).frame(height: 76)
             Divider().opacity(0.5)
             HStack(spacing: 0) {
-                history.frame(width: 334)
+                history.frame(width: ClipboardPanelLayout.historyWidth(for: geometry.size.width))
                 Divider().opacity(0.4)
                 preview.frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -50,20 +51,40 @@ public struct ClipboardPanelView: View {
             if !browser.notice.isEmpty { KDInlineNotice(browser.notice).lineLimit(2) }
             if !store.clipboardCaptureNotice.isEmpty { KDInlineNotice(store.clipboardCaptureNotice).lineLimit(2) }
             Divider().opacity(0.5)
-            HStack(spacing: 12) {
-                KDIconButton("gearshape", label: L("Clipboard privacy")) { store.onOpenSettings?(.clipboard) }
-                KDIconButton("keyboard", label: L("Clipboard shortcut")) { store.onOpenSettings?(.shortcuts) }
-                Text(L("Plain text")).font(.caption).foregroundStyle(.secondary)
-                KDKeyboardHint("⇧↩", label: L("Select for merge"))
-                Spacer()
-                Button { session.commit(insert: false) } label: { KDKeyboardHint(preferences.primaryAction == .copy ? "↩" : "⌘↩", label: L("Copy")) }
-                    .buttonStyle(.plain).disabled(!session.canCommit)
-                Button { session.commit(insert: true) } label: { KDKeyboardHint(preferences.primaryAction == .insert ? "↩" : "⌘↩", label: L("Insert")) }
-                    .buttonStyle(.plain).disabled(!session.canCommit || !session.canInsert)
-            }.padding(.horizontal, 20).frame(height: 48)
-        }.frame(width: 860, height: 540)
+            footer.padding(.horizontal, 20).padding(.vertical, 9)
+        }.frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
             .environment(\.locale, KDLocalizer.locale)
             .onReceive(store.$clipboardRevision.dropFirst()) { _ in session.refresh() }
+    }
+    private var privacyButtons: some View {
+        HStack(spacing: 12) {
+            KDIconButton("gearshape", label: L("Clipboard privacy")) { store.onOpenSettings?(.clipboard) }
+            KDIconButton("keyboard", label: L("Clipboard shortcut")) { store.onOpenSettings?(.shortcuts) }
+        }
+    }
+    private var commitButtons: some View {
+        HStack(spacing: 14) {
+            Button { session.commit(insert: false) } label: { KDKeyboardHint(preferences.primaryAction == .copy ? "↩" : "⌘↩", label: L("Copy"), emphasized: true) }
+                .buttonStyle(.plain).disabled(!session.canCommit)
+            Button { session.commit(insert: true) } label: { KDKeyboardHint(preferences.primaryAction == .insert ? "↩" : "⌘↩", label: L("Insert"), emphasized: true) }
+                .buttonStyle(.plain).disabled(!session.canCommit || !session.canInsert)
+        }.fixedSize()
+    }
+    private var footer: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) {
+                privacyButtons.fixedSize()
+                Text(L("Plain text")).font(.caption).foregroundStyle(.secondary).fixedSize()
+                KDKeyboardHint("⇧↩", label: L("Select for merge")).fixedSize()
+                Spacer(minLength: 20)
+                commitButtons
+            }
+            VStack(spacing: 8) {
+                HStack { privacyButtons; Spacer(); KDKeyboardHint("⇧↩", label: L("Select for merge")) }
+                HStack { Text(L("Plain text")).font(.caption).foregroundStyle(.secondary); Spacer(); commitButtons }
+            }
+        }
     }
     private var history: some View {
         VStack(spacing: 0) {
@@ -122,6 +143,8 @@ public struct ClipboardPanelView: View {
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(session.selectedID == entry.id ? Color.accentColor.opacity(highContrast ? 0.9 : 0.32) : .clear, lineWidth: highContrast ? 1.5 : 1))
     }
     private var preview: some View {
+        GeometryReader { geometry in
+        ScrollView {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text(session.markedItems.isEmpty ? L("Preview") : L("Merged preview")).font(.headline)
@@ -135,6 +158,7 @@ public struct ClipboardPanelView: View {
             if browser.isPreviewLoading || session.isCompositionLoading { ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity) }
             else if let text = session.previewText {
                 ClipboardReadOnlyText(text: text, transparent: true)
+                    .frame(height: max(160, geometry.size.height - (session.markedItems.isEmpty ? 150 : 340)))
                     .background(Color(nsColor: .textBackgroundColor).opacity(opaqueSurface ? 1 : 0.55), in: RoundedRectangle(cornerRadius: 12))
                     .clipShape(RoundedRectangle(cornerRadius: 12))
             }
@@ -145,10 +169,13 @@ public struct ClipboardPanelView: View {
             } else {
                 Text(L("Insertion needs Accessibility permission and an unchanged text target. You can still copy the item.")).font(.caption).foregroundStyle(.secondary)
             }
-        }.padding(20)
+        }.padding(20).frame(maxWidth: .infinity, minHeight: geometry.size.height, alignment: .topLeading)
+        }
+        }
     }
     private var mergeControls: some View {
         VStack(alignment: .leading, spacing: 8) {
+            ViewThatFits(in: .horizontal) {
             HStack {
                 Text(L("Selected items") + " · \(session.markedItems.count)/20").font(.caption.weight(.medium))
                 Spacer()
@@ -156,6 +183,17 @@ public struct ClipboardPanelView: View {
                     ForEach(ClipboardSeparator.allCases, id: \.self) { Text($0.title).tag($0) }
                 }.labelsHidden().frame(width: 120).accessibilityLabel(L("Separator"))
                 Button(L("Clear selection")) { session.clearMarks() }
+            }.fixedSize(horizontal: true, vertical: false)
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Text(L("Selected items") + " · \(session.markedItems.count)/20").font(.caption.weight(.medium))
+                    Spacer()
+                    Button(L("Clear selection")) { session.clearMarks() }
+                }
+                Picker(L("Separator"), selection: $preferences.separator) {
+                    ForEach(ClipboardSeparator.allCases, id: \.self) { Text($0.title).tag($0) }
+                }.frame(maxWidth: .infinity, alignment: .leading)
+            }
             }.controlSize(.small)
             ScrollView {
                 VStack(spacing: 4) {

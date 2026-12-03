@@ -11,6 +11,7 @@
 ## Decisions
 
 - 2026-12-03用户确认[七类产品能力与建设目标](../../../docs/product/capability-goals.md)，作为原P0–P4的共同基线，分别维护实现、真实使用及发行资格；不以子集绿测或已发布版本缩小范围。
+- 剪贴板尺寸采用共用纯CGRect几何，AppKit负责选屏／夹紧，SwiftUI消费hosting视口；尺寸变化不调用present或重新捕获目标。详见[尺寸合同](../../../docs/technical/clipboard-panel-layout.md)。
 
 - 原生 Swift 6 + AppKit Panel/SwiftUI，暂定 macOS 14；模块化单体，App 薄组合根。Electron/RN 方案推迟到确有跨平台需求。
 - CommandCore/ExecutionCore/AICore 为纯合同；SearchEngine/AgentCore 通过 host seams 依赖 OS/模型/存储。统一执行服务避免各功能重复权限和取消逻辑。
