@@ -26,6 +26,18 @@ Envelope5同时保护保存和未保存工作流；未保存定义不因步骤�
 
 本次只提升步骤状态的文字层级与对比，并将单行步骤合为可访问组；后续以同根冷启动、中英明暗重新观察，不增加与样式等价的单元测试。正式包／安装和完整产品资格继续开放。
 
+## 文字修补后的同源复查
+
+源008c14dbb8469963ca5911a7783acaff36649a42的Core CI47062017761及Docs CI47062017732均成功。针对样式的WorkbenchFeature编译通过（49ae97c6-cb82-4a6c-bb61-fca57fc61492），未追加镜像样式实现的单元测试。
+
+同源clean ReleasePreview以同一个owned合成根冷启动为进程94391，观察目录run-dd356fb7-7faf-438c-b2ab-010ed33d7fc3；步骤记录仍为两个父／两个子、事实数1与4，没有新增子执行。中英×明暗×两种任务的八张JPEG及对应AX文本位于.local/acceptance/2026-12-03/workflow-native-recheck-780025db-7f81-4fba-833e-09844c2cc806；浅色文字修补复查通过，unknown／关联动作分开、语言刷新和任务选择保留均已看到。
+
+正常退出0、PID消失和完整脚本结果已核对，测量eed1a546-5a97-4b0b-bead-7ab30d557aa8。方向键为CUA注入，仅证明本次列表选择，不是实体键盘验收。截图任务为合成metadata投影，不冒充本轮执行了真实命令或模型；真实命令及故障效果沿用前述集成证据。
+
+曾因真实容量／CPU额度拒绝或排队的回执保留，未降低门槛或停止其他任务。DMG默认文件系统与显式HFS+的比较探针已准备，但首个请求run-d516cbec0651462db2aa07417c2f526a在测试前被容量门禁拒绝，不能写成探针已运行或已找到系统根因。正式交付和完整P0–P4仍PARTIAL。
+
+资源变化后，文件系统探针实际运行（f7561055-4324-436b-b6f1-99cc2d2117f1；run-6ba95c10914749c1a1173de74eff5c6b）。同一owned文字／链接输入的默认模式和显式HFS+均在create阶段退出1、报告资源忙，未进入挂载／payload核验。源为008c14d加本轮文档WIP，macOS27.2；原始stdout／stderr及结果见.local/acceptance/2026-12-03/dmg-filesystem-probe-latest.json。改变文件系统同样未解决问题，不修改生产制作方式或宣称已查明系统根因；保留alpha.31Accepted输入、现有校验卷及正式App。
+
 ## alpha.31保留的发行失败
 
 固定干净源b4e2e2e1e5169754686524b1ada61229d68b970b的本机1150 Swift／182 Python／1071 key、生产OCR双轮、Core CI47046300540和Docs CI47046300520成功。App公证22f8a624-91fb-41d7-87b6-d167fdae07bf为Accepted，装订及Gatekeeper通过。
