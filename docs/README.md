@@ -8,6 +8,7 @@
 | [产品基线与安装失败诊断](implementation/product-baseline-install-2026-12-03.md) | 正式安装被系统卸载拒绝、保留证据及错误诊断回归 |
 | [剪贴板尺寸适配复查](implementation/clipboard-layout-2026-12-03.md) | 592×432至860×540、中英明暗、合并与查询保留及故障边界 |
 | [剪贴板尺寸合同](technical/clipboard-panel-layout.md) | 共用纯几何、视口布局与不改变目标／提交身份的约束 |
+| [Agent费用阈值核心](implementation/agent-cost-core-2026-12-03.md) | 精确金额、冻结费率依据及逐轮停止已实现；App配置／持久化接线继续 |
 | [最新规划对照与master规范](implementation/planning-progress-2026-12-03.md) | 2026-12-03实际分支／公开包／安装包核查、原P0–P4进度和后续验收目标 |
 | [alpha.30 交付证据](implementation/alpha30-release-2026-11-27.md) | 实际包图标、AI 快速配置、同源回归与公开发行 |
 | [AI 服务快速配置与应用图标](technical/ai-service-quick-setup.md) | 预设、模型目录与密钥隔离的交互合同 |

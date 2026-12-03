@@ -164,11 +164,13 @@ public enum AIEvent: Sendable {
 
 public protocol AIProvider: Sendable {
     var usageRecorder: AIUsageRecorder? { get }
+    var usageIdentity: AIUsageIdentity? { get }
     func stream(_ request: AIRequest) -> AsyncThrowingStream<AIEvent, any Error>
     func makeConversation() -> any AIConversation
 }
 public extension AIProvider {
     var usageRecorder: AIUsageRecorder? { nil }
+    var usageIdentity: AIUsageIdentity? { nil }
     func makeConversation() -> any AIConversation { ChatAIConversation(provider: self) }
 }
 

@@ -59,6 +59,14 @@ public struct AIRateSnapshot: Codable, Equatable, Sendable {
         schemaVersion == 1 && unitTokens == 1_000_000 && source == "userProvided" && rate.isValid && rate.enabled && frozenAt.timeIntervalSinceReferenceDate.isFinite &&
         rate.endpointFingerprint == endpointFingerprint && rate.model.utf8.elementsEqual(model.utf8)
     }
+    /// 时间不属于配置依据；revision使正常编辑后恢复相同单价也需要新审阅。
+    public var basisFingerprint: String? {
+        struct Basis: Encodable { let schemaVersion: Int; let unitTokens: Int; let source: String; let rate: AIRateDefinition }
+        guard isValid(endpointFingerprint: rate.endpointFingerprint, model: rate.model) else { return nil }
+        let encoder = JSONEncoder(); encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+        guard let data = try? encoder.encode(Basis(schemaVersion: schemaVersion, unitTokens: unitTokens, source: source, rate: rate)) else { return nil }
+        return SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+    }
 }
 
 /// 单价最多18位小数和18位有效数字；任何算术错误保持未知。

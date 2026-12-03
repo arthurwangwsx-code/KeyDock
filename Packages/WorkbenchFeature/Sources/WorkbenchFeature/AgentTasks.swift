@@ -97,6 +97,7 @@ extension WorkbenchModel {
                         case .usage(let value): mergeUsage(value,into:&usage,id:id)
                         case .usageUnknown(let attempt): usage.markUnknown(attemptID:attempt)
                         case .tokenBudget(let snapshot): if let index = tasks.firstIndex(where: { $0.id == id }) { tasks[index].runTokenBudget = snapshot }
+                        case .estimatedCostBudget(let snapshot): if let index = tasks.firstIndex(where: { $0.id == id }) { tasks[index].runEstimatedCostBudget = snapshot }
                         case .completed: break
                         }
                     }

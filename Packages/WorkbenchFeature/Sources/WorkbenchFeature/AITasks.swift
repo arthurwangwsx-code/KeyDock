@@ -224,6 +224,7 @@ extension WorkbenchModel {
                         usage.markUnknown(attemptID: attemptID)
                         publishAIUsage(id, facts: AIUsageFacts(accumulator: usage, outcome: "running"))
                     case .tokenBudget(let snapshot): if let index = tasks.firstIndex(where: { $0.id == id }) { tasks[index].runTokenBudget = snapshot }
+                    case .estimatedCostBudget(let snapshot): if let index = tasks.firstIndex(where: { $0.id == id }) { tasks[index].runEstimatedCostBudget = snapshot }
                     case .completed: break
                     }
                 }

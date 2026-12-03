@@ -1,5 +1,7 @@
 # 当前状态总账
 
+2026-12-03费用阈值核心：精确金额／每run meter、稳定费率依据、Provider用量身份及Chat／Responses Runner停止顺序已接入，47项定向、开发态完整本机1132 Swift／177 Python／1056 key和生产OCR两轮通过，另有两种协议超时优先样本。用户设置、Host冻结／审批、配置schema5、Invocation Envelope4、清除及原生资格仍在任务50.3–50.5，App尚未开放费用限制。[核心记录](implementation/agent-cost-core-2026-12-03.md)。上一剪贴板源`d7b7739`的Core CI47034354930、性能47034354885和文档47034354995均已成功；这些CI不代表本费用增量已获资格。
+
 2026-12-03剪贴板增量：屏幕边界内尺寸、负坐标纯几何、比例历史栏与窄宽合并控件已实现；24项定向、开发态完整本机1114 Swift／177 Python／1056中英key、生产OCR两轮及优化Preview通过。隔离原生已查看中英×明暗×标准／紧凑八格、720×464查询／合并保留及外层滚动、592×432英文控件换行与无匹配状态；底栏居中／文字层级失败已修补复查。[分项记录](implementation/clipboard-layout-2026-12-03.md)。干净发行资格、正式安装与完整产品资格不补算。
 
 2026-12-03续作：[七类产品能力与建设目标](product/capability-goals.md)已形成共同基线，完整P0–P4及验收义务保留。alpha.30安装在DMG只读校验卷卸载阶段被CoreDeviceService阻止，尚未交换App；正式本机仍为alpha.28。已修补卸载失败隐藏系统原因及原验证错误的诊断问题，4项定向／177项Python通过，真实安装与原生账号配置仍开放。[本轮记录](implementation/product-baseline-install-2026-12-03.md)。

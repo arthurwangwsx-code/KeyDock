@@ -76,6 +76,7 @@ actor ChatAIConversation: AIConversation {
 public struct ResolvedAIProvider: AIProvider {
     public let configuration: AIProviderConfiguration
     public let usageRecorder: AIUsageRecorder?
+    public var usageIdentity: AIUsageIdentity? { .init(configuration: configuration) }
     private let apiKey: String
     private let transport: any AIHTTPTransport
     public init(configuration: AIProviderConfiguration, apiKey: String,

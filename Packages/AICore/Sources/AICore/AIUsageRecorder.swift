@@ -1,5 +1,17 @@
 import Foundation
 
+/// 提供方声明其实际请求身份，使费用准入可在首个HTTP前核对准确服务与wire模型。
+public struct AIUsageIdentity: Equatable, Sendable {
+    public let endpointFingerprint: String
+    public let model: String
+    public init(configuration: AIProviderConfiguration) {
+        endpointFingerprint = AIServiceIdentity.fingerprint(configuration.serviceIdentityEndpoint); model = configuration.model
+    }
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.endpointFingerprint == rhs.endpointFingerprint && lhs.model.utf8.elementsEqual(rhs.model.utf8)
+    }
+}
+
 public struct AIRecordedCall: Codable, Equatable, Sendable {
     public enum Outcome: String, Codable, Sendable { case running, succeeded, failed, cancelled }
     public let attemptID: UUID

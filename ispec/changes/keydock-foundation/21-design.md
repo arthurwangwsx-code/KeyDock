@@ -10,6 +10,8 @@
 
 ## Decisions
 
+- Agent估算费用阈值承接原5.4，冻结唯一费率及稳定依据，逐轮非封口读取recorder并在工具／下一模型前比较精确Decimal；配置schema5与Invocation Envelope4保护新字段和未保存profile。先完整落实运行／存储／清除／界面合同再开放，费用未知不降级成零。方案见[费用停止阈值](../../../docs/technical/agent-estimated-cost-limit.md)。
+
 - 2026-12-03用户确认[七类产品能力与建设目标](../../../docs/product/capability-goals.md)，作为原P0–P4的共同基线，分别维护实现、真实使用及发行资格；不以子集绿测或已发布版本缩小范围。
 - 剪贴板尺寸采用共用纯CGRect几何，AppKit负责选屏／夹紧，SwiftUI消费hosting视口；尺寸变化不调用present或重新捕获目标。详见[尺寸合同](../../../docs/technical/clipboard-panel-layout.md)。
 

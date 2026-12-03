@@ -183,6 +183,7 @@ public struct RunningTaskItem: Identifiable {
     public var outputIsIncomplete = false
     public var aiUsageSummary: AIUsageSummary?
     public var runTokenBudget: RunTokenBudgetSnapshot?
+    public var runEstimatedCostBudget: RunEstimatedCostBudget?
     public var agentRunContractFingerprint: String?
     public var runTokenPauseReason: AgentRunTokenError?
     var receiptIsAI = false

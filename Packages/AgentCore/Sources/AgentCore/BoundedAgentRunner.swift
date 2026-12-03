@@ -10,6 +10,7 @@ public enum AgentEvent: Sendable {
     /// 宿主标记一次成功但未报告用量的请求；不是提供商上报的计费观察。
     case usageUnknown(attemptID: UUID)
     case tokenBudget(RunTokenBudgetSnapshot)
+    case estimatedCostBudget(RunEstimatedCostBudget)
     case completed
 }
 
@@ -22,13 +23,15 @@ public struct BoundedAgentRunner: Sendable {
     private let maxOutputBytes: Int
     private let maxRunTokens: Int?
     private let perRequestOutputLimit: Int
+    private let estimatedCostLimit: EstimatedCostLimit?
     public init(provider: any AIProvider, broker: any AgentToolRouting, maxToolCalls: Int = 20,
                 maxTurns: Int = 8, wallTimeout: Duration = .seconds(300), maxOutputBytes: Int = 16_777_216,
-                maxRunTokens: Int? = nil, perRequestOutputLimit: Int = 2048) {
+                maxRunTokens: Int? = nil, perRequestOutputLimit: Int = 2048, estimatedCostLimit: EstimatedCostLimit? = nil) {
         self.provider = provider; self.broker = broker
         self.maxToolCalls = maxToolCalls; self.maxTurns = maxTurns; self.wallTimeout = wallTimeout
         self.maxOutputBytes = min(16_777_216,max(1,maxOutputBytes))
         self.maxRunTokens = maxRunTokens; self.perRequestOutputLimit = perRequestOutputLimit
+        self.estimatedCostLimit = estimatedCostLimit
     }
     public func run(messages: [AIMessage], allowedTools: Set<String>) -> AsyncThrowingStream<AgentEvent, any Error> {
         let recorder = provider.usageRecorder, worker = recorder?.beginWorker()
@@ -57,13 +60,15 @@ public struct BoundedAgentRunner: Sendable {
     }
     private func execute(messages: [AIMessage], allowedTools: Set<String>,
                          continuation: AsyncThrowingStream<AgentEvent, any Error>.Continuation) async throws {
+        var costs = try AgentRunCostMeter(limit: estimatedCostLimit, rate: provider.usageRecorder?.frozenRate, identity: provider.usageIdentity)
+        try costs.validateInitialUsage(provider.usageRecorder?.snapshot())
         let conversation = provider.makeConversation()
         do {
-            try await executeTurns(messages: messages, allowedTools: allowedTools, conversation: conversation, continuation: continuation)
+            try await executeTurns(messages: messages, allowedTools: allowedTools, conversation: conversation, costs: &costs, continuation: continuation)
             await conversation.close()
         } catch { await conversation.close(); throw error }
     }
-    private func executeTurns(messages: [AIMessage], allowedTools: Set<String>, conversation: any AIConversation,
+    private func executeTurns(messages: [AIMessage], allowedTools: Set<String>, conversation: any AIConversation, costs: inout AgentRunCostMeter,
                               continuation: AsyncThrowingStream<AgentEvent, any Error>.Continuation) async throws {
         var tokens = try AgentRunTokenMeter(maximumTokens: maxRunTokens)
         let initialCap = try tokens.nextOutputLimit(perRequestLimit: perRequestOutputLimit)
@@ -76,11 +81,14 @@ public struct BoundedAgentRunner: Sendable {
         for _ in 0..<maxTurns {
             try Task.checkCancellation()
             try tokens.beginTurn()
+            try costs.beginTurn(provider.usageRecorder?.snapshot())
             if let snapshot = tokens.snapshot { continuation.yield(.tokenBudget(snapshot)) }
+            if let snapshot = costs.snapshot { continuation.yield(.estimatedCostBudget(snapshot)) }
             var calls: [AIToolCall] = []
             var completed = false
             let unreportedAttemptID = UUID()
             var receivedUsage = false
+            do {
             let stream = await conversation.stream(input)
             for try await event in stream {
                 try Task.checkCancellation()
@@ -99,11 +107,23 @@ public struct BoundedAgentRunner: Sendable {
                 }
             }
             guard completed else { throw AIProviderError.truncatedStream }
+            } catch {
+                costs.finishTurn(provider.usageRecorder?.snapshot())
+                if let snapshot = costs.snapshot { continuation.yield(.estimatedCostBudget(snapshot)) }
+                try Task.checkCancellation()
+                if costs.snapshot?.status == .usageUnavailable, !(error is CancellationError), (error as? AIProviderError) != .deadlineExceeded {
+                    throw AgentRunCostError.usageUnavailable
+                }
+                throw error
+            }
             try Task.checkCancellation()
             if !receivedUsage && provider.usageRecorder == nil { continuation.yield(.usageUnknown(attemptID: unreportedAttemptID)) }
             tokens.finishTurn()
+            costs.finishTurn(provider.usageRecorder?.snapshot())
             if let snapshot = tokens.snapshot { continuation.yield(.tokenBudget(snapshot)) }
+            if let snapshot = costs.snapshot { continuation.yield(.estimatedCostBudget(snapshot)) }
             try tokens.authorizeContinuation(hasToolCalls: !calls.isEmpty)
+            try costs.authorizeContinuation(hasToolCalls: !calls.isEmpty)
             if calls.isEmpty { return }
             toolCount += calls.count
             guard toolCount <= maxToolCalls, Set(calls.map(\.id)).count == calls.count else {
