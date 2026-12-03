@@ -86,7 +86,7 @@ extension WorkbenchModel {
         if kind != .context { task.aiUsageSummary = .unknown }
         task.outputIsIncomplete = status == .interrupted
         if status == .interrupted { task.noticeMessage = noticeKey("Previous execution was interrupted. Outcome is unknown; it was not replayed.") }
-        if receipt.inputShape == .unretainedImage { task.noticeMessage = task.noticeMessage.appending(noticeKey("This run included an image that is not saved in task history.")) }
+        // 图片范围由inputShape独立投影到详情；不重复附加为通用错误／状态提示。
         // 没有draft、执行Task、resultTarget或审批callback；后续Task只读取子metadata，不重发或复制。
         tasks.append(task)
         if let record = receipt.workflowRun {

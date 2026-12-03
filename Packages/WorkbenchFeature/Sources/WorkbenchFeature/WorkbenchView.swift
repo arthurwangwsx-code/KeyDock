@@ -204,10 +204,12 @@ private struct TaskHistoryRow: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(task.displayTitle).font(.system(size: 12, weight: .medium)).lineLimit(1)
                 Text(task.state).font(.system(size: 10)).foregroundStyle(.secondary)
+                Text(task.startedAt, format: .dateTime.year().month(.twoDigits).day(.twoDigits).hour().minute().second())
+                    .font(.system(size: 11).monospacedDigit()).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer(minLength: 0)
             if task.isRunning { ProgressView().controlSize(.mini) }
-        }.frame(height: 36).padding(.vertical, 6)
+        }.frame(minHeight: 44).padding(.vertical, 6)
     }
 }
 

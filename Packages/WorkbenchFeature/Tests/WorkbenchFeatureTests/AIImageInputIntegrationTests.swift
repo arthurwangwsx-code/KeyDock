@@ -207,6 +207,12 @@ private actor ImageReadBarrier {
             store.selectAIImage(url, draft: draft); await draft.imageInput.waitForReads()
             let oldID = try #require(store.runAI(action: action, draft: draft)); try await f.drain(oldID)
             draft.clearInput()
+            let oldReceipt = try #require(await store.aiInvocationStore.list().first { $0.id == oldID })
+            store.tasks.removeAll { $0.id == oldID }
+            store.restoreAIReceipt(oldReceipt)
+            let restored = try f.task(oldID)
+            #expect(restored.restoredFromReceipt && restored.inputShape == .unretainedImage)
+            #expect(restored.noticeMessage == .none)
             if !reselect { store.configuration.endpoint = server.endpoint("attempt-echo") }
             let presentation = AttemptPreparationPresentation(.init(store: .ai, invocationID: oldID))
             await presentation.refresh(in: store)?.value

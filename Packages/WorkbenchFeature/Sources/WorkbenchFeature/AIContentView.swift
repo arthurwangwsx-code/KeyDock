@@ -19,7 +19,14 @@ struct AIContentView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: compact ? 12 : 18) {
             heading
-            ScrollView { content }.frame(maxWidth: .infinity, maxHeight: .infinity)
+            if compact { nextRunScope }
+            ScrollViewReader { reader in
+                ScrollView { content }.frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .onChange(of: task?.id) { _, id in
+                        // 只在新运行出现时定位；输出分片和用量更新不能抢走用户滚动位置。
+                        if compact, let id { reader.scrollTo(id, anchor: .top) }
+                    }
+            }
             if compact && !draft.notice.isEmpty { KDInlineNotice(draft.notice).lineLimit(2) }
             footer.zIndex(1)
             if !compact { HStack { Spacer(); closeDraftButton }.controlSize(.small) }
@@ -31,6 +38,24 @@ struct AIContentView: View {
                 await Task.yield()
                 inputFocused = true
             }
+    }
+    private var nextRunScope: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(L("Next run input") + " · " + draft.inputSourceTitle)
+            Text(L("Next run model") + ": " + (effectiveSettings?.configuration.model ?? L("No model configured")))
+                .textSelection(.enabled)
+            if compact {
+                if draft.imageInput.isLoading { Text(L("Reading image…")) }
+                else if let image = draft.imageInput.selection {
+                    Label(image.snapshot.displayName, systemImage: "photo").lineLimit(1).truncationMode(.middle)
+                }
+                if !draft.input.isEmpty {
+                    // 仅限制常驻摘要的投影；编辑器和实际请求继续使用完整草稿。
+                    Text(TaskTextLimits.prefix(draft.input, maximumBytes: 256)).lineLimit(2)
+                }
+            }
+        }.font(.system(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
     private var heading: some View {
         HStack(spacing: 12) {
@@ -53,11 +78,7 @@ struct AIContentView: View {
     }
     private var content: some View {
         VStack(alignment: .leading, spacing: compact ? 12 : 18) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(L("Next run input") + " · " + draft.inputSourceTitle)
-                Text(L("Next run model") + ": " + (effectiveSettings?.configuration.model ?? L("No model configured")))
-                    .textSelection(.enabled)
-            }.font(.system(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            if !compact { nextRunScope }
             if store.isRemovedMCPSource(draft.inputProvenance) { Text(L("This MCP source was removed. The imported text is kept as a snapshot.")).font(.caption).foregroundStyle(.secondary) }
             if draft.isClosing { HStack { ProgressView().controlSize(.small); Text(L("Closing draft after its tasks finish…")).font(.caption) } }
             if needsConfiguration && task == nil { KDInlineNotice(L("Add an API endpoint and model in Settings. Your draft will stay here.")) }
@@ -93,21 +114,29 @@ struct AIContentView: View {
             }
             if compact && draft.input.isEmpty && draft.imageInput.selection == nil && !draft.imageInput.needsSelectionReview && task == nil { Text(L("No selected text. Enter text to begin.")).font(.caption).foregroundStyle(.secondary) }
             if let task {
-                Divider()
-                Text(task.displayTitle).font(.callout.weight(.semibold))
-                Text(L("Run input") + " · " + task.inputSourceTitle).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
-                if let model = task.modelName { Text(L("Run model") + ": " + model).font(.caption).foregroundStyle(.secondary).textSelection(.enabled) }
-                if task.inputShape == .unretainedImage { Text(L("This run included an image that is not saved in task history.")).font(.caption).foregroundStyle(.secondary) }
-                HStack { Text(task.state).font(.caption).foregroundStyle(.secondary); Spacer() }
-                if store.pendingCommandReviews.contains(where: { $0.id == task.id }) {
-                    Button(L("Review command draft")) { store.presentCommandReview(task.id) }
-                }
-                if let summary = task.aiUsageSummary { AIUsageStatusView(summary: summary, language: store.configuration.language, compact: compact) }
-                ReadOnlyTextPreview(text: task.output.isEmpty && task.isRunning ? L("Waiting for response…") : task.output,
-                    accessibilityLabel: L("Task output"), pointSize: compact ? 13 : 14)
-                    .frame(maxWidth: .infinity, minHeight: compact ? 140 : 180, idealHeight: compact ? 140 : 260, maxHeight: compact ? 140 : 420).clipped().modifier(KDReadingSurface())
+                runResult(task).id(task.id)
             } else if !compact { KDEmptyState(symbol: "sparkles", title: L("Ready when you are"), detail: L("Choose an action and add text or an image. Only this input is sent to your model.")) }
             if !compact && !draft.notice.isEmpty { KDInlineNotice(draft.notice).lineLimit(4) }
+        }.frame(maxWidth: .infinity, alignment: .leading)
+    }
+    private func runResult(_ task: RunningTaskItem) -> some View {
+        VStack(alignment: .leading, spacing: compact ? 12 : 18) {
+            Divider()
+            HStack {
+                Text(task.displayTitle).font(.callout.weight(.semibold))
+                Spacer()
+                Text(task.state).font(.caption).foregroundStyle(.secondary)
+            }
+            if let model = task.modelName { Text(L("Run model") + ": " + model).font(.caption).foregroundStyle(.secondary).textSelection(.enabled) }
+            if store.pendingCommandReviews.contains(where: { $0.id == task.id }) {
+                Button(L("Review command draft")) { store.presentCommandReview(task.id) }
+            }
+            ReadOnlyTextPreview(text: task.output.isEmpty && task.isRunning ? L("Waiting for response…") : task.output,
+                accessibilityLabel: L("Task output"), pointSize: compact ? 13 : 14)
+                .frame(maxWidth: .infinity, minHeight: compact ? 140 : 180, idealHeight: compact ? 140 : 260, maxHeight: compact ? 140 : 420).clipped().modifier(KDReadingSurface())
+            Text(L("Run input") + " · " + task.inputSourceTitle).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+            if task.inputShape == .unretainedImage { Text(L("This run included an image that is not saved in task history.")).font(.caption).foregroundStyle(.secondary) }
+            if let summary = task.aiUsageSummary { AIUsageStatusView(summary: summary, language: store.configuration.language, compact: compact) }
         }.frame(maxWidth: .infinity, alignment: .leading)
     }
     private var footer: some View {
