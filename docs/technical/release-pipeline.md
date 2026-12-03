@@ -1,5 +1,7 @@
 # 构建、调试、安装与发行流水线
 
+实际App补证：98749b3的原8GiB／2CPU／4GiB内存整段流程已完成完整本机检查、优化Preview及两次合成原生启动，测量`f47ada87-cfe3-406b-b57a-8a79ea5728c5`为0。实际App日志`.local/pipeline/20261203T130821735334Z/build-preview.log`保留-O／WMO且最终线程值全部1，正常退出后自有服务／App均结束。此前5a55ad1的两CLI证据仍只归属工具，独立Desktop Review实编和正式发行继续分别验证。
+
 实际CI修补：59e2399的性能CI47101461361失败，原工件15715649470显示Swift Build后端把显式num-threads1后追加为3，日志围栏正确拒绝，未获得性能结果。性能探针改为本项目两个独立Xcode tool scheme，与App复用相同的受控构建设置及固定Release DerivedData；不切换到已弃用的SwiftPM native后端，不降低-O／WMO或50ms预算。两个scheme只构建对应CLI源，探针路径与实际产品一致；真实有界构建和新CI继续验证。
 
 2026-12-03并发增量：cab6080的优化Preview日志显示，只有xcodebuild jobs2仍会生成WMO的num-threads10。非轻量统一入口现在申报写锁、2CPU／4GiB内存，原存储预算不变；App、独立Desktop Review及性能探针均使用Xcode的`SWIFT_USE_PARALLEL_WHOLE_MODULE_OPTIMIZATION=NO`保留-O／WMO而关闭内部并行codegen。共用`scripts/compiler_budget.py`先通过`-showBuildSettings`检查目标有效设置，再检查实际编译日志；设置缺失／错误或显式线程覆盖在编译前拒绝，实际日志按每条命令的最后一个线程参数核对。设置预检不等同完整执行计划，依赖模块最终仍以实际日志为依据；实际日志违规则停止后续打包／签名。
