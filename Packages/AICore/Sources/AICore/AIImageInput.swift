@@ -117,6 +117,10 @@ public struct AIImageCapabilityDeclaration: Codable, Sendable, Equatable {
         serviceFingerprint == AIServiceIdentity.fingerprint(configuration.serviceIdentityEndpoint)
             && model.utf8.elementsEqual(configuration.model.utf8) && requestProtocol == configuration.requestProtocol
     }
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.serviceFingerprint == rhs.serviceFingerprint && lhs.model.utf8.elementsEqual(rhs.model.utf8)
+            && lhs.requestProtocol == rhs.requestProtocol
+    }
 }
 
 public enum AIImageCapabilityEvidence: Sendable, Equatable { case unknown, officialCatalog, userDeclaration }

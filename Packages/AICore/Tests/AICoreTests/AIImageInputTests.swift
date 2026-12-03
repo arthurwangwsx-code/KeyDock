@@ -95,6 +95,14 @@ private actor ImageSnapshotCompletion {
         let decoded = try JSONDecoder().decode(AIProviderConfiguration.self, from: JSONEncoder().encode(value))
         #expect(decoded == value)
         #expect(!String(decoding: try JSONEncoder().encode(AIMessage(role: "user", content: "synthetic")), as: UTF8.self).contains("image"))
+        // 视觉等价的模型标识仍是不同API字节；配置相等性不能掩盖能力声明变化。
+        value.model = "caf\u{e9}"
+        value.imageCapabilityDeclaration = .init(endpoint: value.endpoint, model: value.model, requestProtocol: value.requestProtocol)
+        var distinct = value
+        distinct.imageCapabilityDeclaration = .init(endpoint: value.endpoint, model: "cafe\u{301}", requestProtocol: value.requestProtocol)
+        #expect(value.imageCapabilityDeclaration != distinct.imageCapabilityDeclaration && value != distinct)
+        #expect(AIImageInputPolicy.evidence(for: value) == .userDeclaration)
+        #expect(AIImageInputPolicy.evidence(for: distinct) == .unknown)
     }
     @Test(arguments: [AIImageInput.Format.png, .jpeg]) func chatHasExactMIMEAndBytes(_ format: AIImageInput.Format) throws {
         let image = try syntheticAIImage(format), attachment = AIImageAttachment(messageIndex: 1, image: image)
