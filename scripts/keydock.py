@@ -553,6 +553,7 @@ def verify_dmg_contents(dmg, expected_app):
     # 只读挂载到独占目录；从不选择用户现有卷，也不force detach。
     directory = Path(tempfile.mkdtemp(prefix="keydock-dmg-identity-")).resolve()
     mount = directory / "volume"; mount.mkdir()
+    verification_error = None
     try:
         data = run(["/usr/bin/hdiutil", "attach", "-readonly", "-nobrowse", "-mountpoint", mount, "-plist", dmg], capture=True)
         entities = plistlib.loads(data.encode())["system-entities"]
@@ -562,11 +563,19 @@ def verify_dmg_contents(dmg, expected_app):
         actual = inspect_app(mount / "KeyDock.app")
         compare_app_payloads(actual, expected_app)
         run(["/usr/sbin/spctl", "--assess", "--type", "execute", mount / "KeyDock.app"], capture=True)
+    except Exception as error:
+        verification_error = error
+        raise
     finally:
         if mount.is_mount():
             result = subprocess.run(["/usr/bin/hdiutil", "detach", mount], capture_output=True, text=True)
             if result.returncode or mount.is_mount():
-                raise PipelineError("Read-only verification volume retained for normal detach: " + str(mount))
+                # 系统拒绝必须可诊断；不能以清理错误掩盖原来的验证失败，也不强制卸载。
+                reason = "\n".join(value.strip() for value in (result.stdout, result.stderr) if value and value.strip())[:2048]
+                message = "Read-only verification volume retained for normal detach: " + str(mount)
+                if reason: message += "\n" + reason
+                if verification_error is not None: message = "DMG verification failed: " + str(verification_error) + "\n" + message
+                raise PipelineError(message)
         shutil.rmtree(directory)
 
 

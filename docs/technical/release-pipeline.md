@@ -4,7 +4,9 @@
 
 2026-11-25个人Mac补充：统一CLI在共享`build_storage.py`存在时自动包裹整个命令，包括release内的检查／构建／导出／安装／上传及回执；已持有外层租约时仍经共享工具验证后复用。可用`PERSONAL_BUILD_STORAGE_TOOL`指定治理器，显式配置缺失时失败，不转未包裹编译器。其他开源开发机及CI未部署此个人工具时保留原工程容量检查。
 
-通用Swift／iSpec原生命令须在整段外层使用`python3 /Users/ai/project/_workspace/tools/build_storage.py run --source-root <canonical> --expected-gib N -- COMMAND ARG`。日常目标至少300 GB（优先350 GB）、物理硬底线120 GiB，按status的活跃预留和buildHeadroomGiB准入；当前KeyDock为admission-only，不自动扩大清理白名单。复用固定缓存，保留最新两份完整原始发行和引用中的失败证据，结束记录源身份／退出状态／证据位置并仅收尾任务自有scratch。空间治理与产品验收分别报告。
+通用Swift／iSpec原生命令须在整段外层使用`python3 /Users/ai/project/_workspace/tools/build_storage.py run --source-root <canonical> --expected-gib N -- COMMAND ARG`。日常目标至少300 GB（优先350 GB）、物理硬底线120 GiB，按status的活跃预留和buildHeadroomGiB准入；当前KeyDock为admission-only，不自动扩大清理白名单。复用固定缓存，保留各平台最新完整可用发行／导出、必要当前缓存和引用中的失败证据；历史可再生产物须经任务owner核验后精确清理。结束记录源身份／退出状态／证据位置并仅收尾任务自有scratch。空间治理与产品验收分别报告。
+
+DMG与ZIP中App的一致性通过独占目录只读挂载验证。系统阻止正常卸载时，流水线保留卷并停止安装，输出准确路径和有界的系统诊断；若验证与卸载都失败，两种原因同时保留。不要强制卸载或停止CoreDevice等系统服务；系统状态恢复后，核对该卷仍属于本次镜像与目录，再执行普通卸载并重新运行完整安装。
 
 ```mermaid
 flowchart LR
