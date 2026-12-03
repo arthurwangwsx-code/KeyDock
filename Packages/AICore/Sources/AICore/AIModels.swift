@@ -52,12 +52,14 @@ public struct AIProviderConfiguration: Codable, Equatable, Sendable {
     public var maxOutputTokens: Int
     public var serviceEndpoint: URL?
     public var allowsUnverifiedReasoning: Bool
+    public var imageCapabilityDeclaration: AIImageCapabilityDeclaration?
     public var serviceIdentityEndpoint: URL { serviceEndpoint ?? endpoint }
 
     public init(endpoint: URL, model: String, allowsLocalHTTP: Bool = false,
                 tokenLimitParameter: TokenLimitParameter = .maxCompletionTokens, timeout: TimeInterval = 120,
                 requestProtocol: AIRequestProtocol = .chatCompletions, reasoningEffort: String? = nil,
-                maxOutputTokens: Int = 2048, serviceEndpoint: URL? = nil, allowsUnverifiedReasoning: Bool = false) {
+                maxOutputTokens: Int = 2048, serviceEndpoint: URL? = nil, allowsUnverifiedReasoning: Bool = false,
+                imageCapabilityDeclaration: AIImageCapabilityDeclaration? = nil) {
         self.endpoint = endpoint
         self.model = model
         self.allowsLocalHTTP = allowsLocalHTTP
@@ -66,9 +68,10 @@ public struct AIProviderConfiguration: Codable, Equatable, Sendable {
         self.requestProtocol = requestProtocol; self.reasoningEffort = reasoningEffort; self.maxOutputTokens = maxOutputTokens
         self.serviceEndpoint = serviceEndpoint
         self.allowsUnverifiedReasoning = allowsUnverifiedReasoning
+        self.imageCapabilityDeclaration = imageCapabilityDeclaration
     }
 
-    private enum CodingKeys: String, CodingKey { case endpoint, model, allowsLocalHTTP, tokenLimitParameter, timeout, requestProtocol, reasoningEffort, maxOutputTokens, serviceEndpoint, allowsUnverifiedReasoning }
+    private enum CodingKeys: String, CodingKey { case endpoint, model, allowsLocalHTTP, tokenLimitParameter, timeout, requestProtocol, reasoningEffort, maxOutputTokens, serviceEndpoint, allowsUnverifiedReasoning, imageCapabilityDeclaration }
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         self.init(endpoint: try c.decode(URL.self, forKey: .endpoint), model: try c.decode(String.self, forKey: .model),
@@ -79,16 +82,19 @@ public struct AIProviderConfiguration: Codable, Equatable, Sendable {
             reasoningEffort: try c.decodeIfPresent(String.self, forKey: .reasoningEffort),
             maxOutputTokens: try c.decodeIfPresent(Int.self, forKey: .maxOutputTokens) ?? 2048,
             serviceEndpoint: try c.decodeIfPresent(URL.self, forKey: .serviceEndpoint),
-            allowsUnverifiedReasoning: try c.decodeIfPresent(Bool.self, forKey: .allowsUnverifiedReasoning) ?? false)
+            allowsUnverifiedReasoning: try c.decodeIfPresent(Bool.self, forKey: .allowsUnverifiedReasoning) ?? false,
+            imageCapabilityDeclaration: try c.decodeIfPresent(AIImageCapabilityDeclaration.self, forKey: .imageCapabilityDeclaration))
     }
     public static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.endpoint == rhs.endpoint && lhs.model.utf8.elementsEqual(rhs.model.utf8) && lhs.allowsLocalHTTP == rhs.allowsLocalHTTP
             && lhs.tokenLimitParameter == rhs.tokenLimitParameter && lhs.timeout == rhs.timeout && lhs.requestProtocol == rhs.requestProtocol
             && lhs.reasoningEffort == rhs.reasoningEffort && lhs.maxOutputTokens == rhs.maxOutputTokens && lhs.serviceEndpoint == rhs.serviceEndpoint
             && lhs.allowsUnverifiedReasoning == rhs.allowsUnverifiedReasoning
+            && lhs.imageCapabilityDeclaration == rhs.imageCapabilityDeclaration
     }
 
     public func validate() throws {
+        try imageCapabilityDeclaration?.validate()
         let scheme = endpoint.scheme?.lowercased()
         let host = endpoint.host?.lowercased() ?? ""
         let loopback = ["localhost", "127.0.0.1", "::1", "[::1]"].contains(host)
@@ -136,8 +142,9 @@ public struct AIRequest: Sendable {
     public var messages: [AIMessage]
     public var maxTokens: Int?
     public var tools: [AIToolDefinition]
-    public init(messages: [AIMessage], maxTokens: Int? = nil, tools: [AIToolDefinition] = []) {
-        self.messages = messages; self.maxTokens = maxTokens; self.tools = tools
+    public var image: AIImageAttachment?
+    public init(messages: [AIMessage], maxTokens: Int? = nil, tools: [AIToolDefinition] = [], image: AIImageAttachment? = nil) {
+        self.messages = messages; self.maxTokens = maxTokens; self.tools = tools; self.image = image
     }
 }
 

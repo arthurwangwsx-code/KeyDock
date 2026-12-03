@@ -5,6 +5,39 @@ import AICore
 
 private enum FixtureError: Error { case missingScript, startupFailed, timedOut }
 
+@Suite(.serialized) struct ImageLoopbackTests {
+    @Test(arguments: [AIRequestProtocol.chatCompletions, .responses], [AIImageInput.Format.png, .jpeg])
+    func actualHTTPPreservesOriginalMIMEBytesAndIndependentBudget(_ kind: AIRequestProtocol, _ format: AIImageInput.Format) async throws {
+        let server = try SSEFixture(); defer { server.stop() }
+        let endpoint = server.baseURL.appendingPathComponent(kind == .responses ? "image-responses" : "image-chat")
+        let image = try syntheticAIImage(format, width: 800, height: 700, noise: true)
+        if format == .png { #expect(image.data.count > 1_048_576) }
+        var configuration = AIProviderConfiguration(endpoint: endpoint, model: "synthetic-image-model", allowsLocalHTTP: true, requestProtocol: kind)
+        configuration.imageCapabilityDeclaration = .init(endpoint: endpoint, model: configuration.model, requestProtocol: kind)
+        let service = ResolvedAIProvider(configuration: configuration, apiKey: "")
+        let request = AIRequest(messages: [.init(role: "system", content: "Synthetic image check"), .init(role: "user", content: "Synthetic image input")],
+            image: .init(messageIndex: 1, image: image))
+        var result = ""
+        for try await event in service.stream(request) { if case .text(let text) = event { result += text } }
+        let facts = try JSONDecoder().decode([String: JSONValue].self, from: Data(result.utf8))
+        #expect(facts["sha256"]?.stringValue == image.fingerprint)
+        #expect(facts["mime"]?.stringValue == format.mimeType)
+        #expect(facts["bytes"]?.numberValue == Double(image.data.count))
+        let (bytes, _) = try await URLSession.shared.data(from: server.baseURL.appendingPathComponent("stats"))
+        let stats = try JSONDecoder().decode([String: Int].self, from: bytes)
+        #expect(stats["post_requests"] == 1 && stats["authorization_seen"] == 0)
+    }
+    @Test(arguments: [AIRequestProtocol.chatCompletions, .responses]) func unknownCapabilityNeverReachesActualHTTP(_ kind: AIRequestProtocol) async throws {
+        let server = try SSEFixture(); defer { server.stop() }
+        let endpoint = server.baseURL.appendingPathComponent(kind == .responses ? "image-responses" : "image-chat")
+        let service = ResolvedAIProvider(configuration: .init(endpoint: endpoint, model: "gpt-6.2-sol", allowsLocalHTTP: true, requestProtocol: kind), apiKey: "")
+        let request = AIRequest(messages: [.init(role: "user", content: "synthetic")], image: .init(messageIndex: 0, image: try syntheticAIImage()))
+        await #expect(throws: AIImageInputError.unsupportedModel) { for try await _ in service.stream(request) {} }
+        let (bytes, _) = try await URLSession.shared.data(from: server.baseURL.appendingPathComponent("stats"))
+        #expect(try JSONDecoder().decode([String: Int].self, from: bytes)["post_requests"] == 0)
+    }
+}
+
 @Suite struct ModelInventoryLoopbackTests {
     private struct HeldConsumerTransport: AIHTTPTransport {
         var forceStreaming = true

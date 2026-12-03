@@ -1,10 +1,10 @@
-# AI原图输入建设方案（尚未实现）
+# AI原图输入建设方案（进行中）
 
-2026-12-03。基于KeyDock当前008c14d的接口与AiBox Provider设计，只读分析；尚未实现、不计作验收完成。承接原目标剩余工程中的原图／附件；本文件是后续实现合同草案，不把OCR文字路径当作原图已接通。
+2026-12-03。初稿基于KeyDock 008c14d与AiBox Provider的只读设计分析。当前已实现临时图片值、身份固定的读取适配和两种协议wire基础，142项定向回归通过；App选择／预览、场景设置、内存池及恢复保护尚未接通，完整能力仍为PARTIAL。见[基础层实现复查](../implementation/ai-image-foundation-2026-12-03.md)。承接原目标剩余工程中的原图／附件，不把OCR文字或底层API当作App原图闭环已完成。
 
 ## 现状与参考
 
-- AIModels.swift的AIMessage只有字符串content；ResponsesProvider将其映射成input_text。当前OCR／导入文本入口不等于已能发送原图。
+- AIMessage继续只有字符串content；新AIRequest.image是非Codable的单张临时载荷。Responses文字history保持原预算，图片只在当前wire投影；App当前OCR／导入文本入口仍不等于已能发送原图。
 - AiBox的OpenAIResponsesWire与OpenAICompatibleProvider+Requests按模型图像输入能力决定content parts，再分协议编码。只借鉴能力判断与adapter分层，不复制私有实现，也不迁移真实附件、会话或凭据。
 - 只读参考版本为AiBox 19aa63e7cdc827d728745635a41b37c1d20dcfe4，上述两个provider文件在检查时无工作区修改。
 - OpenAI官方[图像输入指南](https://developers.openai.com/api/docs/guides/images-vision?api-mode=chat)及[Responses参考](https://developers.openai.com/api/reference/resources/responses/methods/create)支持Base64 data URL；两种协议的图像part结构不同。支持的detail依模型而异，不能从模型名或服务清单推断。
@@ -25,3 +25,11 @@
 用自有生成的PNG/JPEG验证两种协议的准确MIME、原始字节与wire parts；不兼容模型零HTTP／零凭据访问，坏格式、超限、文件替换、取消与迟到回调有确定性回归。实际中英深浅色审阅预览、移除、关闭和切换模型；确认导出／磁盘metadata不含图片。真实服务联调另记，不能以loopback宣称所有自定义兼容服务支持。
 
 通用Agent／Workflow若后续接入图片，须消费同一冻结输入合同，不能另建绕开权限、预算与生命周期的图片旁路。
+
+## 当前实现边界
+
+纯AICore提供4MiB／32MP快照、PNG分块CRC及JPEG头尾／尺寸检查、准确user消息绑定、官方能力依据和按服务／模型／协议绑定的自定义声明。MacAdapters单向依赖AICore复用快照与上限，另做真实ImageIO解码、全局串行解码和文件读前／读后身份核对；基础层不反向依赖平台。
+
+2026-12-03逐项核对官方模型页面：[Sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol)、[Astra](https://developers.openai.com/api/docs/models/gpt-6.2-astra)、[Terra](https://developers.openai.com/api/docs/models/gpt-6.1-terra)、[Luna](https://developers.openai.com/api/docs/models/gpt-6-luna)及[4.1 mini](https://developers.openai.com/api/docs/models/gpt-4.1-mini)。只登记明确核对的图像输入与两种端点，不根据名称前缀或/models新增能力；不改变用户默认模型和现有推荐目录。
+
+下一步须在读取凭据前连接App预检，加入明确选择／缩略预览／移除、草稿revision、图片全局驻留预算及实际worker收口归还。自定义能力声明进入全局／场景解析时须冻结准确依据并保护配置reader；最小输入形态标识及新尝试的图片重选／明确改纯文字须同步保护回执reader。当前配置仍为schema5、Invocation仍为Envelope5，没有新图片历史落盘或自动恢复路径。

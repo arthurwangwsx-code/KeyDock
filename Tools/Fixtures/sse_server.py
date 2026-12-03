@@ -2,6 +2,8 @@
 """仅供合成集成测试的 loopback SSE 服务；stdout 只输出动态端口。"""
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import base64
+import hashlib
 from datetime import datetime
 import socket
 import threading
@@ -108,8 +110,10 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         try:
+            path = urlsplit(self.path).path
             length = int(self.headers.get("Content-Length", "0"))
-            if length < 0 or length > 2_097_152:
+            limit = 8_388_608 if path in ("/image-chat", "/image-responses") else 2_097_152
+            if length < 0 or length > limit:
                 self.send_json(413, {"error": MARKER})
                 return
             self.connection.settimeout(5)
@@ -121,9 +125,10 @@ class Handler(BaseHTTPRequestHandler):
                 self.server.increment("context_body_requests")
             if self.headers.get("Authorization"):
                 self.server.increment("authorization_seen")
-            path = urlsplit(self.path).path
             if path == "/stream":
                 self.stream()
+            elif path in ("/image-chat", "/image-responses"):
+                self.image_input(json.loads(body), responses=path == "/image-responses")
             elif path == "/native-ui":
                 request = json.loads(body)
                 if request.get("tools"):
@@ -313,6 +318,37 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(event(value))
             self.wfile.flush()
             count -= size
+
+    def image_input(self, request, responses):
+        # 只接收测试生成的图片，不保存正文、原图、路径或Base64。
+        messages = request.get("input" if responses else "messages", [])
+        user = [m for m in messages if m.get("role") == "user"]
+        if len(user) != 1 or len(user[0].get("content", [])) != 2:
+            raise ValueError("synthetic image input shape")
+        text, image = user[0]["content"]
+        if text.get("type") != ("input_text" if responses else "text") or image.get("type") != ("input_image" if responses else "image_url"):
+            raise ValueError("synthetic image part shape")
+        uri = image.get("image_url") if responses else image.get("image_url", {}).get("url")
+        prefix, encoded = uri.split(",", 1)
+        if prefix not in ("data:image/png;base64", "data:image/jpeg;base64"):
+            raise ValueError("synthetic image MIME")
+        raw = base64.b64decode(encoded, validate=True)
+        if not raw or len(raw) > 4_194_304 or request.get("store") is not False:
+            raise ValueError("synthetic image budget")
+        result = json.dumps({"mime": prefix[5:-7], "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}, sort_keys=True)
+        if not responses:
+            self.complete_text(result, "synthetic-image-chat")
+            return
+        self.start_sse()
+        item = {"type": "message", "id": "msg_image", "role": "assistant", "status": "completed", "phase": "final_answer",
+                "content": [{"type": "output_text", "text": result, "annotations": []}]}
+        values = [("response.created", {"response": {"id": "resp_image"}}),
+                  ("response.output_item.added", {"output_index": 0, "item": item}),
+                  ("response.output_item.done", {"output_index": 0, "item": item}),
+                  ("response.completed", {"response": {"id": "resp_image", "status": "completed", "output": [item]}})]
+        for sequence, (kind, fields) in enumerate(values):
+            self.wfile.write(event(dict(fields, type=kind, sequence_number=sequence)))
+        self.wfile.flush()
 
     def complete_text(self, text, response_id, input_tokens=12, output_tokens=5):
         self.start_sse()

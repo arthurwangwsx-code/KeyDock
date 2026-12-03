@@ -164,6 +164,7 @@ actor ResponsesAIConversation: AIConversation {
             switch input {
             case .initial(let value):
                 guard request == nil, !value.messages.isEmpty, value.messages.count <= 128 else { throw AIProviderError.invalidRequest }
+                try AIImageInputPolicy.validate(value, configuration: configuration)
                 history = try value.messages.map { message in
                     guard ["system", "developer", "user"].contains(message.role), message.toolCalls == nil, message.toolCallID == nil,
                           message.content.utf8.count <= 1_048_576 else { throw AIProviderError.invalidRequest }
@@ -203,8 +204,20 @@ actor ResponsesAIConversation: AIConversation {
                 "description": .string($0.description), "parameters": .object($0.parameters), "strict": .bool(false)]) }),
             "tool_choice": .string(request.tools.isEmpty ? "none" : "auto"), "parallel_tool_calls": .bool(false)]
         if let effort = configuration.reasoningEffort { body["reasoning"] = .object(["effort": .string(effort)]) }
-        let bytes = try JSONEncoder().encode(body)
-        guard bytes.count <= 2_097_152 else { throw AIProviderError.outputLimit }
+        let textBytes = try JSONEncoder().encode(body)
+        guard textBytes.count <= AIImageInputPolicy.maximumTextWireBytes else { throw AIProviderError.outputLimit }
+        let bytes: Data
+        if let attachment = request.image {
+            // history始终只计量文字／工具／opaque；图片仅在当前wire临时投影。
+            var input = history, message = input[attachment.messageIndex].objectValue!
+            var parts = message["content"]!.arrayValue!
+            parts.append(AIImageInputPolicy.imagePart(attachment.image, protocol: .responses))
+            message["content"] = .array(parts); input[attachment.messageIndex] = .object(message)
+            body["input"] = .array(input)
+            let encoder = JSONEncoder(); encoder.outputFormatting = [.withoutEscapingSlashes]
+            bytes = try encoder.encode(body)
+            guard bytes.count <= textBytes.count + AIImageInputPolicy.maximumEncodedImageBytes + 256 else { throw AIProviderError.outputLimit }
+        } else { bytes = textBytes }
         var wire = URLRequest(url: configuration.endpoint, timeoutInterval: configuration.timeout)
         wire.httpMethod = "POST"; wire.httpBody = bytes
         wire.setValue("application/json", forHTTPHeaderField: "Content-Type"); wire.setValue("text/event-stream", forHTTPHeaderField: "Accept")

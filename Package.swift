@@ -34,7 +34,7 @@ let package = Package(
         .executableTarget(name: "KeyDockMCPInteropProbe", dependencies: ["MCPAdapters", "AICore"], path: "Tools/KeyDockMCPInteropProbe"),
         .target(name: "AgentCore", dependencies: ["AICore", "ExecutionCore"], path: "Packages/AgentCore/Sources/AgentCore"),
         .systemLibrary(name: "CSQLite", path: "Packages/CSQLite"),
-        .target(name: "MacAdapters", dependencies: ["CommandCore", "ExecutionCore", "CSQLite"], path: "Packages/MacAdapters/Sources/MacAdapters"),
+        .target(name: "MacAdapters", dependencies: ["CommandCore", "ExecutionCore", "AICore", "CSQLite"], path: "Packages/MacAdapters/Sources/MacAdapters"),
         .target(name: "KeyDockUI", path: "Packages/KeyDockUI/Sources/KeyDockUI"),
         .target(name: "WorkbenchFeature", dependencies: ["CommandCore", "ExecutionCore", "AICore", "AgentCore", "AutomationCore", "MCPAdapters", "MacAdapters", "KeyDockUI"], path: "Packages/WorkbenchFeature/Sources/WorkbenchFeature", resources: [.process("Resources")]),
         .testTarget(name: "CommandCoreTests", dependencies: ["CommandCore"], path: "Packages/CommandCore/Tests/CommandCoreTests"),

@@ -185,6 +185,7 @@ public struct ChatCompletionsProvider: AIProvider {
     public func makeURLRequest(_ request: AIRequest) throws -> URLRequest {
         try configuration.validate()
         try AIModelCatalog.validate(configuration, requiresTools: !request.tools.isEmpty)
+        try AIImageInputPolicy.validate(request, configuration: configuration)
         let budget = request.maxTokens ?? configuration.maxOutputTokens
         guard configuration.requestProtocol == .chatCompletions,
               !request.messages.isEmpty, request.messages.count <= 128,
@@ -226,8 +227,20 @@ public struct ChatCompletionsProvider: AIProvider {
             })
             body["tool_choice"] = .string("auto")
         }
-        let encoded = try JSONEncoder().encode(body)
-        guard encoded.count <= 2_097_152 else { throw AIProviderError.invalidRequest }
+        let textEncoded = try JSONEncoder().encode(body)
+        guard textEncoded.count <= AIImageInputPolicy.maximumTextWireBytes else { throw AIProviderError.invalidRequest }
+        let encoded: Data
+        if let attachment = request.image {
+            var message = messages[attachment.messageIndex].objectValue!
+            message["content"] = .array([
+                .object(["type": .string("text"), "text": .string(request.messages[attachment.messageIndex].content)]),
+                AIImageInputPolicy.imagePart(attachment.image, protocol: .chatCompletions)
+            ])
+            messages[attachment.messageIndex] = .object(message); body["messages"] = .array(messages)
+            let encoder = JSONEncoder(); encoder.outputFormatting = [.withoutEscapingSlashes]
+            encoded = try encoder.encode(body)
+            guard encoded.count <= textEncoded.count + AIImageInputPolicy.maximumEncodedImageBytes + 256 else { throw AIProviderError.invalidRequest }
+        } else { encoded = textEncoded }
         var wire = URLRequest(url: configuration.endpoint, timeoutInterval: configuration.timeout)
         wire.httpMethod = "POST"
         wire.setValue("application/json", forHTTPHeaderField: "Content-Type")

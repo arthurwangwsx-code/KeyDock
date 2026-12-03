@@ -4,7 +4,8 @@
 
 | 文档 | 用途 |
 |---|---|
-| [AI原图输入方案](technical/ai-original-image-input.md) | 尚未实现；明确选择、模型能力、独立图片预算及不落盘合同 |
+| [AI原图输入方案](technical/ai-original-image-input.md) | 临时值／安全读取／双协议基础已实现，App入口与恢复保护待接 |
+| [AI图片基础层复查](implementation/ai-image-foundation-2026-12-03.md) | PNG完整性故障修补、142项定向与真实loopback；完整能力仍PARTIAL |
 | [工作流步骤实现复查](implementation/workflow-durable-steps-2026-12-03.md) | 合成真实命令、持久屏障／故障、只读恢复及保留的发行失败 |
 | [工作流步骤持久化](technical/workflow-durable-steps.md) | 步骤派发／终态的持久屏障、准确child身份、Envelope5及只读恢复 |
 | [Agent费用配置与持久化](implementation/agent-cost-host-2026-12-03.md) | 运行前冻结、schema5／Envelope4、双run／审批／恢复及费用清除的合成证据 |

@@ -39,13 +39,13 @@ struct FileSearchRootIdentity: Sendable, Equatable {
 }
 enum FileSearchPOSIX {
     struct RootFailure: Error { let status: FileSearchScopeStatus }
-    static func prepare(_ original: URL) throws -> (FileSearchRootIdentity, Int32) {
+    static func prepare(_ original: URL, excludesPackages: Bool = true) throws -> (FileSearchRootIdentity, Int32) {
         let requested = original.standardizedFileURL
         var value = stat()
         guard Darwin.lstat(requested.path, &value) == 0 else { throw RootFailure(status: .unavailable) }
         if isSymbolicLink(value) { throw RootFailure(status: .symbolicLinkExcluded) }
         guard isDirectory(value) else { throw RootFailure(status: .notDirectory) }
-        if package(requested) { throw RootFailure(status: .packageExcluded) }
+        if excludesPackages, package(requested) { throw RootFailure(status: .packageExcluded) }
         let canonical = try canonicalURL(requested)
         let fd: Int32
         do { fd = try openDirectoryPath(canonical.path) }
