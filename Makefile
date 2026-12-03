@@ -27,6 +27,9 @@ mcp-interop:
 	python3 scripts/keydock.py mcp-interop --environment "$(MCP_ENVIRONMENT)" --run-name "$(MCP_RUN)" --scenario "$(or $(MCP_SCENARIO),time)"
 package:
 	python3 scripts/keydock.py package
+recover-creator:
+	python3 scripts/recover_dmg_creator.py
+.PHONY: recover-creator
 release:
 	python3 scripts/keydock.py release
 publish:

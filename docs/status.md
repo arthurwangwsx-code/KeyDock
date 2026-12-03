@@ -1,5 +1,7 @@
 # 当前状态总账
 
+2026-12-04公开交付：alpha.33／build33已公开，准确源ef95892，本机1195 Swift／210 Python／1110 key及系统OCR、同源Core／Docs／性能CI、App与DMG公证／装订／Gatekeeper、四资产公开回下载、独立本地与GitHub发行审计均通过。已知系统卷清理仍记pending；生成器元数据恢复保留原App完整摘要及所有失败。正式App本轮尚未替换，最后实读28，完整产品仍PARTIAL。[发行证据](implementation/alpha33-release-2026-12-04.md)。
+
 2026-12-04发行恢复：alpha.32准确源e56871b已通过本机1195 Swift／197 Python／1110 key、系统OCR与同源CI，App／DMG公证Accepted，但CoreDeviceService拒绝普通卸载使上传前停止。现修复发行验证与清理分离，17项定向通过；完整脚本和真实包复验仍被共享资源门禁拒绝，原预算不变。新开发版本alpha.33，旧冻结候选保持原来源，安装仍严格停止；尚不宣称公开发行或完整产品验收。[准确记录](implementation/dmg-cleanup-recovery-2026-12-04.md)。
 
 2026-12-03发布优先：用户要求先发布可安装版本到GitHub，准备alpha.32预发行说明并保留完整产品未验边界。418e937独立Review原12GiB真实优化构建／签名通过，实际30处线程均1；原生查询／合并／复制入口及权限拒绝后的A/B/C零粘贴已观察。会话随后以targetIdentityChanged:applicationUnavailable失效，固定OSLog与正常收口保留，未放宽身份规则；真实插入仍待权限与有效新会话。[准确记录](implementation/desktop-review-current-2026-12-03.md)。

@@ -1,9 +1,10 @@
 # KeyDock 文档总览
 
-更新时间为 2026-12-03。[七类产品能力](product/capability-goals.md)是共同建设基线；[剪贴板尺寸复查](implementation/clipboard-layout-2026-12-03.md)记录最新原生切片。当前公开版本为已公证的 alpha.30（30），正式本机安装仍为 alpha.28（28），本轮安装被系统正常卸载拒绝。此前版本的真实模型、视觉和设备验收保留各自边界。[alpha.30 交付证据](implementation/alpha30-release-2026-11-27.md)、[alpha.29 一键发行](implementation/alpha29-release-2026-11-27.md)及[自动清理与重启](implementation/retention-shutdown-2026-11-26.md)分别保留历史事实。
+更新时间为2026-12-04。[七类产品能力](product/capability-goals.md)是共同建设基线；当前公开版本为已签名公证的[alpha.33（33）](implementation/alpha33-release-2026-12-04.md)，四资产回下载与独立审计通过。正式本机安装最后实读仍为alpha.28（28），本轮尚未替换；系统待清理卷与产品／设备验收边界独立保留。此前[alpha.30](implementation/alpha30-release-2026-11-27.md)、[alpha.29](implementation/alpha29-release-2026-11-27.md)及[自动清理与重启](implementation/retention-shutdown-2026-11-26.md)保留各自历史事实。
 
 | 文档 | 用途 |
 |---|---|
+| [alpha.33公开交付](implementation/alpha33-release-2026-12-04.md) | 准确源、本机／同源CI、公证、四资产／独立审计与仍未安装边界 |
 | [发行镜像恢复记录](implementation/dmg-cleanup-recovery-2026-12-04.md) | alpha.32已公证但正常卸载拒绝；新策略17项定向与真实／完整验证边界 |
 | [发行验证与待清理合同](technical/dmg-verification-cleanup.md) | 准确SHA、只读自有卷、逐次核验和独立pending状态；安装保持严格 |
 | [独立桌面验收最新复查](implementation/desktop-review-current-2026-12-03.md) | 418e937实际有界签名配对、权限拒绝三窗零粘贴与会话失效诊断；完整操作仍待验 |
