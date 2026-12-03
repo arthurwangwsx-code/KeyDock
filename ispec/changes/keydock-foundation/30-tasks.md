@@ -432,6 +432,6 @@
 
 图片源cab6080的完整本机1195项Swift执行／190 Python／1108 key、生产OCR双轮和同源CI已通过。优化Preview实际完成，但原生控制器在启动第一轮附近被正常取消：发现Xcode WMO使用`-num-threads 10`，与外层2个CPU额度不符。未观察图片原生UI；不能把构建完成或控制器启动当作原生验收。
 
-- [ ] 54.1 统一入口申报CPU／内存及checkout写锁；Xcode保留-O／WMO但关闭任务内部并行codegen，SwiftPM Release显式单线程。
+- [ ] 54.1 统一入口申报CPU／内存及checkout写锁；App、独立Desktop Review及两个CLI探针均经Xcode保留-O／WMO、关闭内部并行codegen；不以会被后端追加覆盖的SwiftPM传参代替实际预算。
 - [ ] 54.2 对真实构建计划／日志检查有效线程值，违规计划零编译／零签名；补回归并保留原错误及取消记录。
 - [ ] 54.3 在原8GiB预算内真实复查优化构建的线程值，再继续图片中英原生、关闭与冷启动恢复；正式发行另验。

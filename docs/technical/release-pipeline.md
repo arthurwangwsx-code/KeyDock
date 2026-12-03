@@ -1,8 +1,10 @@
 # 构建、调试、安装与发行流水线
 
-2026-12-03并发增量：cab6080的优化Preview日志显示，只有xcodebuild jobs2仍会生成WMO的num-threads10。非轻量统一入口现在申报写锁、2CPU／4GiB内存，原存储预算不变；Xcode使用`SWIFT_USE_PARALLEL_WHOLE_MODULE_OPTIMIZATION=NO`保留-O／WMO而关闭内部并行codegen，SwiftPM Release采样显式单线程。先检查dry-run计划，再检查实际编译日志；按每条命令的最后一个线程参数核对，违规计划不得进入编译或签名。
+实际CI修补：59e2399的性能CI47101461361失败，原工件15715649470显示Swift Build后端把显式num-threads1后追加为3，日志围栏正确拒绝，未获得性能结果。性能探针改为本项目两个独立Xcode tool scheme，与App复用相同的受控构建设置及固定Release DerivedData；不切换到已弃用的SwiftPM native后端，不降低-O／WMO或50ms预算。两个scheme只构建对应CLI源，探针路径与实际产品一致；真实有界构建和新CI继续验证。
 
-设置依据为本机Xcode27.2随附Swift.xcspec的parallel-WMO开关；线程模式参见Swift官方[Driver说明](https://github.com/swiftlang/swift/blob/main/docs/Driver.md)及[编译性能说明](https://github.com/swiftlang/swift/blob/main/docs/CompilerPerformance.md)。193项Python／文档／本地化检查已通过，原8GiB预算内的实际有界构建仍待验，不能仅据传参认定已生效。此增量不放宽签名、公证、同源、存储或安装保护。
+2026-12-03并发增量：cab6080的优化Preview日志显示，只有xcodebuild jobs2仍会生成WMO的num-threads10。非轻量统一入口现在申报写锁、2CPU／4GiB内存，原存储预算不变；App、独立Desktop Review及性能探针均使用Xcode的`SWIFT_USE_PARALLEL_WHOLE_MODULE_OPTIMIZATION=NO`保留-O／WMO而关闭内部并行codegen。共用`scripts/compiler_budget.py`先检查dry-run计划，再检查实际编译日志；按每条命令的最后一个线程参数核对。违规计划不编译helper／App、不替换Review配对，也不进入签名；实际日志违规则停止后续打包／签名。
+
+设置依据为本机Xcode27.2随附Swift.xcspec的parallel-WMO开关；线程模式参见Swift官方[Driver说明](https://github.com/swiftlang/swift/blob/main/docs/Driver.md)及[编译性能说明](https://github.com/swiftlang/swift/blob/main/docs/CompilerPerformance.md)。最新196项Python／文档／本地化检查已通过，原8GiB预算内的实际有界构建仍待验，不能仅据传参认定已生效。此增量不放宽签名、公证、同源、存储或安装保护。
 
 2026-11-23。统一入口为 `python3 scripts/keydock.py`，Makefile提供短命令；Python3.9+标准库、Xcode27.2、XcodeGen、Git与GitHub CLI即可运行。版本／build、架构、bundleID、签名team与目标仓库由 [release/config.json](../../release/config.json)管理。
 

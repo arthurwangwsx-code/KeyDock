@@ -18,6 +18,21 @@ from keydock_common import CONFIG, PipelineError, atomic_json, sha256, signature
 
 
 class ReleasePipelineTests(unittest.TestCase):
+    def test_performance_probes_use_bounded_xcode_plan_and_the_matching_product(self):
+        for mode, product in [("query", "KeyDockDiagnostics"), ("probe-check", "KeyDockProcessProbe")]:
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary); log = root / "plan.log"
+                log.write_text("swiftc -O -whole-module-optimization -c synthetic.swift\n")
+                calls = []
+                def stage(name, command, **kwargs): calls.append((name, command)); return log
+                with patch.object(keydock, "BUILD", root), patch.object(keydock, "stage", side_effect=stage), patch.object(keydock, "require_build_space"), patch.object(keydock, "run", return_value="Xcode " + CONFIG["xcodeVersion"] + "\nBuild version synthetic\n"):
+                    keydock.performance(mode)
+                plan, build, probe = dict(calls)["performance-plan-" + mode], dict(calls)["performance-build-" + mode], dict(calls)["performance-" + mode]
+                self.assertEqual(build[build.index("-scheme") + 1], product + "Runner")
+                self.assertIn("SWIFT_USE_PARALLEL_WHOLE_MODULE_OPTIMIZATION=NO", build)
+                self.assertEqual(plan, build + ["-dry-run"])
+                self.assertEqual(probe[probe.index("--probe") + 1], root / "release/DerivedData/Build/Products/Release" / product)
+
     def test_codegen_log_rejects_unbounded_or_malformed_thread_counts(self):
         with tempfile.TemporaryDirectory() as temporary:
             path = Path(temporary) / "compiler.log"

@@ -20,6 +20,27 @@ packages:
   KeyDockModules:
     path: .
 targets:
+  KeyDockDiagnosticsRunner:
+    type: tool
+    platform: macOS
+    sources: [Tools/KeyDockDiagnostics]
+    dependencies:
+      - package: KeyDockModules
+        product: CommandCore
+    settings:
+      base:
+        PRODUCT_NAME: KeyDockDiagnostics
+    scheme:
+      testTargets: []
+  KeyDockProcessProbeRunner:
+    type: tool
+    platform: macOS
+    sources: [Tools/KeyDockProcessProbe]
+    settings:
+      base:
+        PRODUCT_NAME: KeyDockProcessProbe
+    scheme:
+      testTargets: []
   KeyDock:
     type: application
     platform: macOS

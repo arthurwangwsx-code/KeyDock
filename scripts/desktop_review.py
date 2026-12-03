@@ -14,6 +14,7 @@ import uuid
 import release_delivery as delivery
 
 from keydock_common import ROOT, CONFIG, PipelineError, atomic_json, run, sha256, source_identity, tree_digest, validate_version
+from compiler_budget import require_single_thread_codegen
 
 REVIEW_ID = "com.arthurwangwsx.KeyDock.desktopreview"
 FIXTURE_ID = REVIEW_ID + ".fixture"
@@ -160,6 +161,10 @@ def build_pair(stage):
         # 独立helper只查询Review身份，绝不操作生产／Preview。
         cache = ROOT / "build/pipeline/desktop-review/DerivedData"
         real_ancestors(PAIR); real_ancestors(HELPER.parent); real_ancestors(cache)
+        stage("review-xcodegen", ["xcodegen", "generate", "--spec", ROOT / "project.yml"])
+        build_command = ["xcrun", "xcodebuild", "-project", ROOT / "KeyDock.xcodeproj", "-scheme", "KeyDock", "-configuration", "ReleaseDesktopReview", "-jobs", "2", "-derivedDataPath", cache, "CODE_SIGNING_ALLOWED=NO", "ARCHS=arm64", "ONLY_ACTIVE_ARCH=YES", "SWIFT_USE_PARALLEL_WHOLE_MODULE_OPTIMIZATION=NO", "MARKETING_VERSION=" + validate_version(CONFIG["version"]), "CURRENT_PROJECT_VERSION=" + CONFIG["buildNumber"], "build"]
+        # 先检查计划，违规时不编译helper、不替换配对App，也不进入签名。
+        require_single_thread_codegen(stage("review-build-plan", build_command + ["-dry-run"]))
         HELPER.parent.mkdir(parents=True, exist_ok=True)
         candidate_helper = HELPER.parent / (".KeyDockReviewLifecycle-" + str(uuid.uuid4()))
         stage("review-lifecycle", ["xcrun", "swiftc", "-parse-as-library", "-swift-version", "6", "-warnings-as-errors", "-target", "arm64-apple-macos14.0", ROOT / "Tools/KeyDockReviewLifecycle/main.swift", "-o", candidate_helper])
@@ -169,9 +174,8 @@ def build_pair(stage):
         if HELPER.is_symlink(): raise PipelineError("Review helper must not be a symlink")
         archive_pair(stage)
         os.replace(candidate_helper, HELPER)
-        stage("review-xcodegen", ["xcodegen", "generate", "--spec", ROOT / "project.yml"])
         real_ancestors(cache)
-        stage("review-build", ["xcrun", "xcodebuild", "-project", ROOT / "KeyDock.xcodeproj", "-scheme", "KeyDock", "-configuration", "ReleaseDesktopReview", "-jobs", "2", "-derivedDataPath", cache, "CODE_SIGNING_ALLOWED=NO", "ARCHS=arm64", "ONLY_ACTIVE_ARCH=YES", "MARKETING_VERSION=" + validate_version(CONFIG["version"]), "CURRENT_PROJECT_VERSION=" + CONFIG["buildNumber"], "build"])
+        require_single_thread_codegen(stage("review-build", build_command))
         if PAIR.exists():
             real_ancestors(PAIR)
             if PAIR.is_symlink(): raise PipelineError("Refusing a symlink review output")

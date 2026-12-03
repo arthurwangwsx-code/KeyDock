@@ -22,6 +22,7 @@ import uuid
 import zipfile
 
 from keydock_common import CONFIG, ROOT, PipelineError, atomic_json, inspect_app, run, sha256, source_identity, validate_version, current_data_compatibility, app_data_compatibility
+from compiler_budget import require_single_thread_codegen
 import release_quality as quality
 import release_delivery as delivery
 
@@ -154,18 +155,6 @@ def require_swift_tests(log):
     counts = re.findall(r"Test run with (\d+) tests?\b[^\n]*\bpassed\b", Path(log).read_text(errors="replace"))
     if not counts or sum(map(int, counts)) == 0:
         raise PipelineError("Swift test stage ran no cases; check its selector and log: " + str(log))
-
-
-def require_single_thread_codegen(log):
-    """调度器限制并行任务；WMO不能在每个任务内再次占满整机。"""
-    path = Path(log)
-    if path.stat().st_size > 64 * 1_048_576:
-        raise PipelineError("Compiler concurrency log exceeds its inspection limit")
-    for line in path.read_text(errors="replace").splitlines():
-        values = re.findall(r"(?<!\S)-num-threads(?:=|\s+)(\S+)", line)
-        # Swift driver采用最后一个值；SwiftPM可能先发默认整机值、再发显式覆盖。
-        if values and values[-1].strip("\"'") != "1":
-            raise PipelineError("Swift code generation exceeds the single-thread budget; build was not accepted")
 
 
 def require_app_icon(app, info):
@@ -785,9 +774,16 @@ def performance(mode, app=None, pid=None, duration=1800, interval=5, condition="
     if not xcode.startswith("Xcode " + CONFIG["xcodeVersion"] + "\n"):
         raise PipelineError("Select Xcode " + CONFIG["xcodeVersion"] + " before performance sampling")
     product = "KeyDockDiagnostics" if mode == "query" else "KeyDockProcessProbe"
-    require_single_thread_codegen(stage("performance-build-" + mode, ["xcrun", "swift", "build", "--jobs", "2", "--configuration", "release", "--verbose",
-        "-Xswiftc", "-num-threads", "-Xswiftc", "1", "--product", product]))
-    binary_directory = Path(run(["xcrun", "swift", "build", "--configuration", "release", "--show-bin-path"], capture=True).strip())
+    # SwiftPM的Swift Build后端会在-Xswiftc覆盖后追加整机线程数；不能只审查传入值。
+    # 与App使用同一受控Xcode后端及固定Release缓存，只构建相应工具scheme。
+    stage("xcodegen-performance-" + mode, ["xcodegen", "generate", "--spec", ROOT / "project.yml"])
+    derived = BUILD / "release/DerivedData"
+    build_command = ["xcrun", "xcodebuild", "-project", ROOT / "KeyDock.xcodeproj", "-scheme", product + "Runner",
+        "-configuration", "Release", "-jobs", "2", "-derivedDataPath", derived,
+        "CODE_SIGNING_ALLOWED=NO", "ARCHS=arm64", "ONLY_ACTIVE_ARCH=YES", "SWIFT_USE_PARALLEL_WHOLE_MODULE_OPTIMIZATION=NO", "build"]
+    require_single_thread_codegen(stage("performance-plan-" + mode, build_command + ["-dry-run"]))
+    require_single_thread_codegen(stage("performance-build-" + mode, build_command))
+    binary_directory = derived / "Build/Products/Release"
     command = [sys.executable, ROOT / "scripts/keydock_performance.py", "--mode", mode, "--probe", binary_directory / product,
                "--output", RUN_DIR / "performance"]
     if mode == "resident":

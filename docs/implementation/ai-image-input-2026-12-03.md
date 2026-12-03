@@ -1,5 +1,9 @@
 # AI原图草稿、发送与恢复接线
 
+构建入口复查补充：独立Desktop Review原先仍缺内部WMO开关，现与App及性能CLI共用`scripts/compiler_budget.py`。Review在编译helper前检查计划，实际编译后再次核对；错误计划保留旧helper及配对App，错误实际日志不进入配对替换或签名。测量`9f153d65-5da0-4ec1-8211-4473fec8dc49`通过196项Python、180文档／208场景／261任务及1108中英key，保留此前194项控制结果。共享租约`run-150940448521478ba056cf7166393274`正常结束；实际有界构建及同源CI继续验证。
+
+后续性能CI47101461361对59e2399失败：工件15715649470的job144236015871原始日志确认Swift Build后端把显式线程1后追加为3，故围栏正确停止，采样未开始。只读工件测量`7bfe1b8d-f324-4679-9408-c2a651ddad52`将证据保存在`.local/acceptance/2026-12-03/compiler-failure-fe6f8633-9920-4c23-a6cc-cf03685fe6f3`。当时排队中的新本机检查已取消，测量`290e516d-5e41-4c4c-b801-2ba37bc07991`为130，不计资格。性能探针现改为本工程受控Xcode tool目标，原预算与判定保持，实际验证继续。
+
 并发修补测量`90562520-a6f5-4bf5-b31e-859e38cdc592`通过193项Python、180文档／208场景／261任务及1108中英key。前一轮`152e17d3-0ec6-43c7-9b0f-d1ecac379f04`因测试mock只给Xcode名称、缺Build行而先触发现有版本门禁，修正夹具后复验；没有放宽生产版本检查。证据`.local/acceptance/2026-12-03/image-input-controls-7da8fd02-32bd-4c25-a7f2-347b27b7de74`。原8GiB预算内实际构建和图片原生仍待验，任务54继续。
 
 后续完整检查：干净源cab6080的测量`e1791097-ccc8-451e-922e-464d34022ad3`通过1195项Swift执行（清单1174项）、190 Python、1108 key及生产OCR双轮。证据`.local/pipeline/20261203T113722062108Z/qualification.json`。同源Core CI47097087572／Docs47097087461成功；job144220821405核对准确SHA及cloud-core／系统OCR NOT_QUALIFIED，artifact15714236611。此资格只归属cab6080。
