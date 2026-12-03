@@ -3,7 +3,7 @@
 ## 入口与事实来源
 - canonical checkout 为本仓库，代号 KeyDock；用户于2026-11-24授权参考AiBox拆解并继续实现全部后续功能（P0–P4）。按可运行增量交付，不能把局部编译/模拟验证表述为完整日用验收。
 - 开始前读本文件、docs/README.md、docs/status.md 和对应 iSpec change；执行 `git status --short`、`git branch --show-current`、`git worktree list`，核查 master 和未合并差异。
-- 日常开发使用从 master 创建的 feature/*、fix/*、chore/*、spike/* 或 integration/* 分支；新建必须使用 scripts/new-feature-branch.sh，已有分支需核对起点与未合并差异。测试和评审后只用受控 fast-forward 晋升 master。禁止覆盖用户 WIP、强推、自动删远端分支。
+- 用户于2026-12-03决定：master既是唯一长期基线，也是默认开发分支。主Agent默认直接在master串行修改、小步提交，完成相关检查和审查后再按已有授权推送；日常任务不自动创建feature/*、fix/*等分支。只有用户明确要求隔离时才从master通过scripts/new-feature-branch.sh创建临时分支，验证后受控fast-forward回master。旧分支保留并核查祖先关系；禁止覆盖用户WIP、强推或自动删除远端分支。本条替代此前本项目强制命名分支开发的要求。
 - 禁止 git worktree add、复制/克隆 checkout 绕过写入互斥，禁止 reset --hard、clean -fdx、stash 丢弃他人内容。
 - 主 Agent 独占代码写入、分支、提交、集成和设备操作。仅在用户明确要求或适用指令明确要求时委派，最多三位子 Agent，只做只读研究、评审或独立补丁建议，不修改共享 checkout。
 
@@ -31,7 +31,7 @@
 ## 工程流水线
 
 - 个人Mac遵循共享存储合同：日常目标至少300 GB（优先350 GB），硬底线120 GiB；检查`/Users/ai/project/_workspace/tools/build_storage.py status`的活跃预算与buildHeadroomGiB。构建／测试／导出／安装／证据整段通过其`run --source-root <canonical> --expected-gib N -- COMMAND ARG`，不以绝对编译器路径、伪预算或移除活跃租约绕过拒绝。
-- `scripts/keydock.py`在共享工具存在时自动包裹完整CLI流程，嵌套仍由共享工具核验和复用租约；通用原生命令在外层显式包裹。KeyDock当前为admission-only，不自动登记或扩大清理范围；固定SDK／配置缓存复用，保留最新两份完整原始发行及被引用失败证据，空间治理不作为产品验收。
+- `scripts/keydock.py`在共享工具存在时自动包裹完整CLI流程，嵌套仍由共享工具核验和复用租约；通用原生命令在外层显式包裹。KeyDock当前为admission-only，不自动登记或扩大清理范围；固定SDK／配置缓存复用，仅保留各平台最新完整可用发行／导出及必要当前缓存。历史可再生产物须由任务owner核查Git跟踪、来源、近期写入、打开文件和活跃任务后再精确清理；保护非可再生回退、签名、用户数据、最新／引用证据及活跃数据，不整目录清空混合build/.local/.artifacts。空间治理不作为产品验收。
 - 统一入口 `python3 scripts/keydock.py`／Makefile；版本、架构、bundleID、签名team与源仓库在 release/config.json。
 - `make debug` 构建并安装独立KeyDock Preview；其bundleID与数据／权限能力和正式应用分离。调试流程不读真实剪贴板／凭据。
 - `KEYDOCK_NOTARY_PROFILE=<已有profile> make release` 执行检查、干净提交的Release构建、Developer ID签名、App/DMG公证装订、Gatekeeper与摘要。凭据留在钥匙串，禁止导出私钥到工程或日志。

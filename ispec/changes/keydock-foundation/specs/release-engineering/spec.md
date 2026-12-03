@@ -1,5 +1,16 @@
 ## ADDED Requirements
 
+### Requirement: 默认master开发
+工程 SHALL 按2026-12-03用户决定，以master作为唯一长期基线与默认开发分支，使用单canonical checkout和单写入者；常规任务不自动新建分支。
+
+#### Scenario: 日常开发与检查
+- **WHEN** 主Agent在master进行日常实现、文档或相关验证
+- **THEN** 默认分支检查直接通过，不要求特殊allow参数；相关检查和审查后小步提交，保留WIP、历史、已批准远端及既有发布门禁
+
+#### Scenario: 明确要求临时隔离
+- **WHEN** 用户明确要求使用临时分支
+- **THEN** 只从干净master的精确HEAD创建，经验证后受控fast-forward回master；历史分支保留，不创建worktree、不复制checkout、不强推或自动删远端分支
+
 ### Requirement: 单一源码与工程流水线
 系统 SHALL 让本地与CI复用同一检查／构建入口，正式包绑定完整且干净的源commit、版本/build、架构与精确tag。
 

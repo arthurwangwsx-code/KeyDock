@@ -31,7 +31,7 @@
 
 ## Migration Plan
 
-从空 master 的 feature/product-foundation 建立文档与 change，经校验与只读评审后 fast-forward master。P0 新建 Swift 工程；每个可迁模块单独 change，保留来源 revision。数据库首次实现即版本化迁移，失败可保留旧文件与前一发布包；没有数据转换或源码删除在本轮发生。
+历史初始化从空master的feature/product-foundation建立文档与change，经校验与只读评审后fast-forward master。2026-12-03起按用户新决定，后续日常工作默认直接在master串行开发并小步提交，显式隔离请求才使用临时分支。P0新建Swift工程；每个可迁模块单独change，保留来源revision。数据库首次实现即版本化迁移；失败保护用户数据和必要回退，不以新分支规则扩大删除授权。
 
 ## Open Questions
 
@@ -39,7 +39,7 @@
 
 ## 2026-11-23 范围追加
 
-用户明确要求完整应用GitHub开源、本地Release上传及本地安装替换流水线。当前追加release-engineering合同与任务8.x，技术细节以docs/technical/release-pipeline.md为准。master在编译／测试／审查通过后受控fast-forward，alpha发行与完整P1日用资格分别记录；其余P2–P4产品能力继续后置。签名凭据由系统钥匙串引用，公开源码与发行物不含私钥、API配置或个人数据。
+用户当时明确要求完整应用GitHub开源、本地Release上传及本地安装替换流水线，追加release-engineering合同与任务8.x。当时采用验证后受控fast-forward到master；2026-12-03后日常开发以AGENTS.md的默认master规则为准，显式隔离时才保留fast-forward集成路径。alpha发行与完整P1日用资格分别记录，P2–P4范围由下节2026-11-24决定扩展。签名凭据由系统钥匙串引用，公开源码与发行物不含私钥、API配置或个人数据。
 
 ## 2026-11-24 全部后续能力追加
 

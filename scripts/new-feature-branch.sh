@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+# 仅在用户明确要求隔离开发时使用；日常任务直接在master工作。
 cd "$(git rev-parse --show-toplevel)"
 branch_name=${1:-}
 if [[ ! "$branch_name" =~ ^(feature|fix|chore|spike|integration)/[a-z0-9][a-z0-9._/-]*$ ]]; then

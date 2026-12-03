@@ -4,6 +4,7 @@
 
 | 文档 | 用途 |
 |---|---|
+| [最新规划对照与master规范](implementation/planning-progress-2026-12-03.md) | 2026-12-03实际分支／公开包／安装包核查、原P0–P4进度和后续验收目标 |
 | [alpha.30 交付证据](implementation/alpha30-release-2026-11-27.md) | 实际包图标、AI 快速配置、同源回归与公开发行 |
 | [AI 服务快速配置与应用图标](technical/ai-service-quick-setup.md) | 预设、模型目录与密钥隔离的交互合同 |
 | [alpha.29 一键发行证据](implementation/alpha29-release-2026-11-27.md) | 本机全量资格、同源CI、签名公证、四项公开资产及独立发行审计 |

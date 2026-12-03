@@ -130,7 +130,7 @@ def check(ci=False):
 
 def _check(ci, source, host):
     if not ci:
-        stage("branch", [ROOT / "scripts/check-branch-policy.sh", "--allow-master"])
+        stage("branch", [ROOT / "scripts/check-branch-policy.sh"])
     stage("documents", [sys.executable, ROOT / "scripts/validate-docs.py"])
     stage("localizations", [sys.executable, ROOT / "scripts/update-localizations.py", "--check"])
     stage("pipeline-tests", [sys.executable, "-m", "unittest", "discover", "-s", "scripts/tests", "-v"])

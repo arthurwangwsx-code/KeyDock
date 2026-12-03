@@ -6,11 +6,14 @@
 
 规划工具使用 Python 3 标准库、Git 和 iSpec 1.0.20（本次已验证）。当前编译验证工具链为 Xcode 27.2、Xcode Swift 6.4.2、XcodeGen 2.43.0；部署目标 macOS 14、当前实机 macOS 27.2/arm64。最低系统与 Intel 尚未验收。请使用 xcrun swift，PATH 的 Swift 6.3.3 与当前 SDK 不兼容。
 
+仅在工作区干净、已取得唯一写入权后切换到默认开发分支；已有WIP先协调和保留。
+
 ```sh
 git status --short
 git branch --show-current
 git worktree list
-./scripts/new-feature-branch.sh feature/launcher-foundation
+git switch master
+./scripts/check-branch-policy.sh
 python3 scripts/validate-docs.py
 ```
 
@@ -21,7 +24,7 @@ ispec init . --tools codex --language zh-CN --profile core --default-agent codex
 ispec status --stage artifacts --change keydock-foundation --json
 ```
 
-新建开发分支必须使用 new-feature-branch.sh，从干净 master 的精确 HEAD 创建；禁止从其他 feature 分支起步。check-branch-policy.sh 仅检查当前分支名、单 checkout 和包含 master，不能独立证明创建来源；既有分支需另查历史与未合并差异。
+2026-12-03起，默认直接在master开发，不因普通功能、修复或文档任务自动新建分支。仅用户明确要求隔离时使用new-feature-branch.sh，从干净master的精确HEAD创建临时分支；禁止从其他feature分支起步。check-branch-policy.sh默认接受master，保留--allow-master兼容旧调用；它检查分支名、单checkout及包含master，不能独立证明临时分支创建来源。历史分支只查祖先与差异，不自动删除。
 
 生成的 .codex/skills 属本机工具，不进入提交。iSpec 配置和 change 文档进入仓库；内部状态通过 CLI 管理。
 
@@ -30,7 +33,7 @@ ispec status --stage artifacts --change keydock-foundation --json
 1. 查当前需求/任务与 master 差异，保护 WIP，使用一个 checkout、一个写入者。
 2. 更新 iSpec 行为场景和技术方案；先写最小闭环，再扩功能。
 3. 模型、排序、执行策略用合成测试；OS 权限、快捷键、窗口、焦点和 Provider 联调用对应真机/真实 API 验收。
-4. 用 pathspec 只暂存自己的文件，提交到命名分支；评审通过后 `git merge --ff-only <branch>` 晋升 master。
+4. 默认在master用pathspec只暂存自己的文件；相关检查和审查通过后小步提交。显式隔离分支的例外才使用`git merge --ff-only <branch>`回到master；不重写历史或丢弃WIP。
 5. 发布另行处理。任何 push/publication 不因存在 remote 或 token 自动获得授权。
 
 不引入个人数据 fixture。崩溃报告、网络诊断和 Agent trace 在共享前脱敏。

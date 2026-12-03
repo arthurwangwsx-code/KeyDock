@@ -41,7 +41,7 @@ flowchart LR
 
 check与build要求工程所在卷至少2GiB可用空间，doctor的buildStorage返回实际值与准备状态。容量不足时在编译前失败，check仍记录失败attempt；不会自动删除缓存、修改源码或复用该次失败为发行资格。临时调试缓存只能在确认无本工程活动构建后按准确目录清理，保留发行资产、回退包和验证证据。
 
-2026-11-27：默认 `make ship-plan`、`KEYDOCK_NOTARY_PROFILE=<profile> make ship`。先在受控分支更新版本/build和说明、完成检查及评审后fast-forward master并推送；ship只接受干净且与远端master完全一致的源，校验origin读写目标，拒绝旧版tag复用。复用当前合格的本机检查、等待同源core CI（最多10分钟，失败不自动重跑）；如最新本机检查失败或资格过期，显式重新 `make check` 后再试。已有冻结候选/完整DIST直接恢复验证，不重复archive；无候选才新建本机Release包。包验证通过后才创建/推送精确tag，再上传draft并回下载；发布后复核本地与远端manifest一致。`ship --install` 显式在公开验证通过后安装；默认不替换用户App。每次ship在 `.local/pipeline/<run>/ship.json` 记录最后完成阶段。分步 `release`、`package`、`publish` 保留（publish不隐式创建tag）。已存在版本只复用相同源和摘要；签名时间戳使重复构建字节不同，不承诺逐位可复现。
+2026-11-27建立一键入口；2026-12-03按用户决定改为默认在master直接开发。默认运行 `make ship-plan`、`KEYDOCK_NOTARY_PROFILE=<profile> make ship`。在master更新版本/build和说明，完成相关检查及评审后小步提交并按已有授权推送；只有用户明确要求的隔离分支才先受控fast-forward回master。ship只接受干净且与远端master完全一致的源，校验origin读写目标，拒绝旧版tag复用。复用当前合格的本机检查、等待同源core CI（最多10分钟，失败不自动重跑）；如最新本机检查失败或资格过期，显式重新 `make check` 后再试。已有冻结候选/完整DIST直接恢复验证，不重复archive；无候选才新建本机Release包。包验证通过后才创建/推送精确tag，再上传draft并回下载；发布后复核本地与远端manifest一致。`ship --install` 显式在公开验证通过后安装；默认不替换用户App。每次ship在 `.local/pipeline/<run>/ship.json` 记录最后完成阶段。分步 `release`、`package`、`publish` 保留（publish不隐式创建tag）。已存在版本只复用相同源和摘要；签名时间戳使重复构建字节不同，不承诺逐位可复现。
 
 公证／打包中断按[冻结候选与公证恢复](release-candidate-recovery.md)处理。`.local/release-delivery`和被引用candidate是协议状态，不能当可重建缓存清理；package默认继续原候选，unknown无ID不自动重投。已Accept的输入不修改，装订在独立副本进行。
 

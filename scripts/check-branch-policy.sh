@@ -2,12 +2,17 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 branch=$(git branch --show-current)
-if [[ "$branch" == master && "${1:-}" == --allow-master ]]; then
-  printf '%s\n' 'PASS: master (read-only validation/integration)'
+if [[ $# -gt 1 || ( $# -eq 1 && "$1" != --allow-master ) ]]; then
+  printf '%s\n' 'Usage: scripts/check-branch-policy.sh [--allow-master]' >&2
+  exit 1
+fi
+# --allow-master仅兼容旧调用；master现在默认允许日常开发。
+if [[ "$branch" == master ]]; then
+  printf '%s\n' 'PASS: master (default development branch)'
 elif [[ "$branch" =~ ^(feature|fix|chore|spike|integration)/[a-z0-9][a-z0-9._/-]*$ ]]; then
   printf 'PASS: %s\n' "$branch"
 else
-  printf 'FAIL: use a named development branch from master; current=%s\n' "${branch:-detached}" >&2
+  printf 'FAIL: use master by default, or an explicitly requested named branch from master; current=%s\n' "${branch:-detached}" >&2
   exit 1
 fi
 count=$(git worktree list --porcelain | awk '/^worktree / {n++} END {print n+0}')
