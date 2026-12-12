@@ -1,9 +1,12 @@
 # KeyDock 文档总览
 
-更新时间为2026-12-04。[七类产品能力](product/capability-goals.md)是共同建设基线；当前公开版本为已签名公证的[alpha.33（33）](implementation/alpha33-release-2026-12-04.md)，四资产回下载与独立审计通过。正式本机安装最后实读仍为alpha.28（28），本轮尚未替换；系统待清理卷与产品／设备验收边界独立保留。此前[alpha.30](implementation/alpha30-release-2026-11-27.md)、[alpha.29](implementation/alpha29-release-2026-11-27.md)及[自动清理与重启](implementation/retention-shutdown-2026-11-26.md)保留各自历史事实。
+文档增量更新至2026-12-13，任务授权后已通过[实际完整检查](implementation/authorized-validation-2026-12-13.md)；App构建／原生截图继续独立验收。以下发行和安装为历史记录，本轮未重验。[七类产品能力](product/capability-goals.md)是共同建设基线；历史记录中的公开版本为已签名公证的[alpha.33（33）](implementation/alpha33-release-2026-12-04.md)，四资产回下载与独立审计通过。正式本机安装最后实读仍为alpha.28（28），本轮尚未替换；系统待清理卷与产品／设备验收边界独立保留。此前[alpha.30](implementation/alpha30-release-2026-11-27.md)、[alpha.29](implementation/alpha29-release-2026-11-27.md)及[自动清理与重启](implementation/retention-shutdown-2026-11-26.md)保留各自历史事实。
 
 | 文档 | 用途 |
 |---|---|
+| [任务授权恢复与实际完整检查](implementation/authorized-validation-2026-12-13.md) | 216 Python／1298 Swift、生产OCR、编译及文件搜索修复、纯代码收口与原生边界 |
+| [参数命令历史新尝试候选](implementation/parameter-attempt-2026-12-13.md) | 共享字段与准确argv、封闭提交、恢复谱系、双owner预算及未编译／未截图边界 |
+| [Commands定义编辑器候选](implementation/command-editor-2026-12-13.md) | 结构化字段／绑定、独立模式稿、来源CAS、隐藏保稿、准确ticket与预算及未编译边界 |
 | [CLI共享参数准备页候选](implementation/command-preparation-2026-12-12.md) | 四入口／精确审阅／队列与intent、关闭重入、双owner预算、Terminal同意及未验边界 |
 | [CLI参数格式与执行对象候选](implementation/command-parameter-format-2026-12-12.md) | 定义唯一模式、DTO runner、旧入口拒绝、schema7／Envelope7／导出4及完整UI待办 |
 | [Agent配置来源与事务候选](implementation/agent-profile-origin-2026-12-12.md) | 旧草稿／删除重建围栏、显式恢复、版本溢出、同步重入与未编译边界 |

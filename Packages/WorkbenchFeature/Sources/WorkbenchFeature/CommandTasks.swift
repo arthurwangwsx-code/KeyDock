@@ -54,7 +54,7 @@ extension WorkbenchModel {
         }
     }
     @discardableResult func runReviewedCommand(_ invocation: PreparedCommandInvocation, request: CommandPreparationRequest, allowsTerminalScript: Bool,
-        admissionCheck: @escaping @MainActor @Sendable () -> Bool) -> UUID? {
+        attempt: AttemptExecutionContext? = nil, admissionCheck: @escaping @MainActor @Sendable () -> Bool) -> UUID? {
         guard commandPreparationIsCurrent(request), invocation.form != nil,
               commandDefinitionRevisions.origin(for: invocation.definition) == request.origin else { return nil }
         let check: @MainActor @Sendable () -> Bool = { [weak self] in
@@ -63,7 +63,7 @@ extension WorkbenchModel {
         }
         do {
             return try contributions.invoke(request.contribution, payload: PreparedSavedCommand(command: request.command, showWorkspace: false,
-                invocation: invocation, allowsTerminalScript: allowsTerminalScript, admissionCheck: check, preparationID: request.id), store: self, caller: request.caller).taskID
+                attempt: attempt, invocation: invocation, allowsTerminalScript: allowsTerminalScript, admissionCheck: check, preparationID: request.id), store: self, caller: request.caller).taskID
         } catch { return nil }
     }
     @discardableResult func runPreparedCommand(_ invocation: PreparedCommandInvocation, resolved: ResolvedContributionAction,
@@ -107,11 +107,15 @@ extension WorkbenchModel {
                 owner = try await beginOwnedReceipt(store: invocationStore, id: id, name: command.name, authorization: authorization,
                     configurationFingerprint: configFingerprint, initialMessage: command.interactive ? "terminal.handoffIntent" : "",
                     runDefinition: runDefinition, attempt: attempt, materialCapture: materialCapture, inputShape: shape)
-                if invocation.form != nil { recordPreparedCommandSelection(command.id) }
                 try Task.checkCancellation()
                 guard !isShuttingDown else { throw CancellationError() }
                 if cancelledTaskIDs.contains(id) { throw CancellationError() }
                 try attempt?.willDispatch(in: self)
+                // recent会发布配置代次；先跨过本次冻结派发围栏，再复查写入回调中的取消／退出。
+                if invocation.form != nil { recordPreparedCommandSelection(command.id) }
+                try Task.checkCancellation()
+                guard !isShuttingDown, !cancelledTaskIDs.contains(id) else { throw CancellationError() }
+                try attempt?.validate(in: self)
                 if command.interactive {
                     let outcome = try await openInTerminal(invocation, id: id)
                     await completeTerminalHandoff(id, outcome: outcome, owner: owner)

@@ -29,6 +29,7 @@ struct FileSearchPanel: View {
             }
         }.onAppear { store.reconcileFileSearch(search) }
             .onChange(of:store.contributionEpoch) { _,_ in store.reconcileFileSearch(search) }
+            .onChange(of:store.configuration.searchFolders) { _,_ in store.reconcileFileSearch(search) }
     }
     private func run() { store.searchFiles(search) }
 }

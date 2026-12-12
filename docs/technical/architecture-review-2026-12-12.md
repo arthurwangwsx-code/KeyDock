@@ -6,9 +6,13 @@
 
 ## 结论
 
+[历史参数新尝试候选](../implementation/parameter-attempt-2026-12-13.md)沿原AttemptExecutionContext／InvocationStore恢复谱系与runner复用共享参数模型，通过封闭进程内审阅票据串联父呈现、精确DTO、双owner预算和durable intent；没有新增持久答案或另一套任务宿主。仍未编译／原生验收，不能关闭TaskRuntime与全局配置／内容生命周期缺口。
+
+2026-12-13[Commands定义编辑候选](../implementation/command-editor-2026-12-13.md)进一步把原始编辑状态迁到SettingsSession-owned模型，逐命令代次复用准备索引；显示ticket／AI claim／隐藏与取消分离，分配行前预留全局预算。保存只消费单一草稿并复用原配置事务，未新增执行宿主。回归和原生未运行，不能据源码关闭生命周期或扩展性风险。
+
 后续[CLI准备页候选](../implementation/command-preparation-2026-12-12.md)增加逐命令来源、单一呈现owner、pending关闭与sheet／worker双owner文本预留，执行仍复用原Task与InvocationStore。源码审查不证明实际预算／取消／窗口行为，TaskRuntime与更广泛的配置／内容生命周期演进仍开放。
 
-CLI参数由[格式与DTO候选](../implementation/command-parameter-format-2026-12-12.md)继续接入SavedCommand、ProcessRunner与reader；未准备表单不会进入旧固定执行路径。尚无App准备页、Workflow／Agent预绑定及新运行资格，不据此关闭统一任务或全入口扩展义务。
+CLI参数由[格式与DTO候选](../implementation/command-parameter-format-2026-12-12.md)继续接入SavedCommand、ProcessRunner与reader；未准备表单不会进入旧固定执行路径。App准备页随后已接候选，但Workflow／Agent预绑定及新运行资格仍缺，不据此关闭统一任务或全入口扩展义务。
 
 配置事务新增[Agent编辑来源候选](../implementation/agent-profile-origin-2026-12-12.md)：逐ID generation／规范摘要、严格新建／编辑／删除、共享提交重入占位与writer后发布代次检查已写。公开setter与失效关闭直接写入仍未全面收敛；测试受空间门禁阻挡，不能将此切片当作全局事务或运行时验收完成。
 

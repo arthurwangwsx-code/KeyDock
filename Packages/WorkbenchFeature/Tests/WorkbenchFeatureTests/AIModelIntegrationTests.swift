@@ -155,7 +155,7 @@ import AutomationCore
             #expect(session.editedCommandSourceRunID == second && session.editedCommand?.name == "Synthetic second")
             #expect(f.store.pendingCommandReviews.map(\.id) == [first])
             #expect(!session.beginCommandReview(first, in: f.store))
-            session.editedCommand = nil; session.editedCommandSourceRunID = nil
+            session.invalidateCommandEditor()
             #expect(!session.beginCommandReview(second, in: f.store))
             #expect(session.beginCommandReview(first, in: f.store) && session.editedCommand?.name == "Synthetic first")
             await f.cleanup()

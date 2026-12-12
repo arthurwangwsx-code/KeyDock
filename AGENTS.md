@@ -3,7 +3,7 @@
 ## 入口与事实来源
 - canonical checkout 为本仓库，代号 KeyDock；用户于2026-11-24授权参考AiBox拆解并继续实现全部后续功能（P0–P4）。按可运行增量交付，不能把局部编译/模拟验证表述为完整日用验收。
 - 开始前读本文件、docs/README.md、docs/status.md 和对应 iSpec change；执行 `git status --short`、`git branch --show-current`、`git worktree list`，核查 master 和未合并差异。
-- 用户于2026-12-03决定：master既是唯一长期基线，也是默认开发分支。主Agent默认直接在master串行修改、小步提交，完成相关检查和审查后再按已有授权推送；日常任务不自动创建feature/*、fix/*等分支。只有用户明确要求隔离时才从master通过scripts/new-feature-branch.sh创建临时分支，验证后受控fast-forward回master。旧分支保留并核查祖先关系；禁止覆盖用户WIP、强推或自动删除远端分支。本条替代此前本项目强制命名分支开发的要求。
+- 以本轮用户提供的全局Git规范为准：master为唯一长期稳定基线，在从master建立的feature/*、fix/*、chore/*、spike/*或integration/*分支串行提交；经相关检查和审查后受控fast-forward到master。此规范替代此前默认直接master开发的项目约定。旧分支与历史保留，不强推、不自动删除远端；本地提交不自动授权push或公开发布。
 - 禁止 git worktree add、复制/克隆 checkout 绕过写入互斥，禁止 reset --hard、clean -fdx、stash 丢弃他人内容。
 - 主 Agent 独占代码写入、分支、提交、集成和设备操作。仅在用户明确要求或适用指令明确要求时委派，最多三位子 Agent，只做只读研究、评审或独立补丁建议，不修改共享 checkout。
 
@@ -29,6 +29,8 @@
 - 本仓库原创代码与文档采用 MIT；引用资料、第三方及未来迁移代码仍遵循各自许可证。
 
 ## 工程流水线
+
+- 2026-12-13当前KeyDock完整建设任务的明确用户授权：“本次任务推进不做存储的限制，你继续来推进吧。”本任务使用共享run的`--user-authorized-space-policy-override`记录该授权，使静态空间阈值／配额为建议项；实际物理容量、其它任务预留、checkout／设备资源锁与CPU／内存准入继续核验，原4GiB检查／8GiB Preview／2GiB证据预算保留。仅适用于本次KeyDock任务，不改全局存储配置。
 
 - 个人Mac遵循共享存储合同：按2026-12-08用户决定，日常目标为内部盘实测500 GB空闲，替代旧300／350 GB目标；硬底线120 GiB与实际准入／任务预留分别计算。检查`/Users/ai/project/_workspace/tools/build_storage.py status`的实际GB／GiB、活跃预算与buildHeadroomGiB，不以候选目录大小或headroom冒充实测目标。构建／测试／导出／安装／证据整段通过其`run --source-root <canonical> --expected-gib N -- COMMAND ARG`，不以绝对编译器路径、伪预算或移除活跃租约绕过拒绝。
 - `scripts/keydock.py`在共享工具存在时自动包裹完整CLI流程，嵌套仍由共享工具核验和复用租约；通用原生命令在外层显式包裹。KeyDock当前为admission-only，不自动登记或扩大清理范围；固定SDK／配置缓存复用，仅保留各平台最新完整可用发行／导出及必要当前缓存。历史可再生产物须由任务owner核查Git跟踪、来源、近期写入、打开文件和活跃任务后再精确清理；保护非可再生回退、签名、用户数据、最新／引用证据及活跃数据，不整目录清空混合build/.local/.artifacts。空间治理不作为产品验收。

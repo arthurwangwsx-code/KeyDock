@@ -194,7 +194,7 @@ struct SettingsSummaryProjectionTests {
         try await withFixture { fixture in
             let target = try fixture.add(.snippet), store = fixture.store, session = SettingsSession(store: fixture.store)
             session.beginNewCommand(); session.prepareSettingsSummary(in: store); #expect(session.settingsSummaryExport == nil)
-            session.editedCommand = nil; session.prepareSettingsSummary(in: store)
+            session.invalidateCommandEditor(); session.prepareSettingsSummary(in: store)
             let presentation = try #require(session.settingsSummaryExport)
             session.settingsSummaryDidAppear(presentation.id)
             let command = SavedCommand(name: "Synthetic pending", executable: "/usr/bin/printf"), runID = UUID()
@@ -208,7 +208,7 @@ struct SettingsSummaryProjectionTests {
             #expect(!session.beginNextCommandReview(in: store))
             session.settingsSummaryDidDismiss(presentation.id); #expect(session.beginNextCommandReview(in: store))
             #expect(store.pendingCommandReviews.isEmpty && store.activeCommandReviews[runID] != nil)
-            session.editedCommandSourceRunID = nil; session.editedCommand = nil
+            session.invalidateCommandEditor()
         }
     }
     @Test func closingBeforeTheSheetAppearsDoesNotWaitForAnImpossibleDismissCallback() async throws {

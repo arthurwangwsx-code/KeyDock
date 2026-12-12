@@ -181,8 +181,10 @@ import Combine
         store.onOpenSettings = { [weak self] in self?.openSettings($0) }
         store.onRequestCommandReview = { [weak self] id in
             guard let self else { return false }
+            guard !self.launcherSession.ownsDraftCloseReview else { _ = self.focusBlockingReview(); return false }
             self.openSettings(.commands)
-            return self.settingsSession.beginCommandReview(id, in: self.store)
+            guard self.settings?.isVisible == true else { return false }
+            return self.settingsSession.beginCommandReview(id, in: self.store) && self.settingsSession.ownsCommandReview(id)
         }
         store.onOpenShortcutSettings = { [weak self] item in
             self?.settingsSession.focusShortcut(item); self?.openSettings(.shortcuts)
@@ -987,12 +989,13 @@ import Combine
         guard let raw = sender.representedObject as? String, let topic = AppInformationTopic(rawValue: raw) else { return }
         openInformation(topic)
     }
-    func beginShutdown() { workspaceSession.invalidateCommandPreparation(); informationWindows.beginShutdown(); workspaceSession.scheduleEditorBeginShutdown(); settingsSession.invalidateSettingsSummaryExport(); settingsSession.invalidateConfigurationExport(); settingsSession.invalidateSourceRemoval(); workspaceSession.invalidateSourceRemoval(); workspaceSession.invalidateAttemptPreparation(); dismissClipboard(restore: false); hotkeys.suspend(); store.shutdown() }
+    func beginShutdown() { settingsSession.invalidateCommandEditor(); workspaceSession.invalidateCommandPreparation(); informationWindows.beginShutdown(); workspaceSession.scheduleEditorBeginShutdown(); settingsSession.invalidateSettingsSummaryExport(); settingsSession.invalidateConfigurationExport(); settingsSession.invalidateSourceRemoval(); workspaceSession.invalidateSourceRemoval(); workspaceSession.invalidateAttemptPreparation(); dismissClipboard(restore: false); hotkeys.suspend(); store.shutdown() }
     func prepareForQuit() async { await informationWindows.shutdownAndWait(); await workspaceSession.waitForScheduleEditorShutdown(); await store.shutdownAndWait() }
     func shutdown() {
         informationWindows.beginShutdown()
         workspaceSession.scheduleEditorBeginShutdown()
         if let observer = clipboardActivationObserver { NSWorkspace.shared.notificationCenter.removeObserver(observer) }; clipboardActivationObserver = nil
+        settingsSession.invalidateCommandEditor()
         hotkeys.shutdown(); store.shutdown(); settingsSession.apiKey = ""; settingsSession.invalidateSettingsSummaryExport(); settingsSession.invalidateConfigurationExport(); settingsSession.invalidateSourceRemoval(); workspaceSession.invalidateSourceRemoval(); workspaceSession.invalidateCommandPreparation()
     }
 }

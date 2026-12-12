@@ -1,5 +1,15 @@
 # 当前状态总账
 
+2026-12-13授权后实际完整检查PASS：[恢复与真实验证记录](implementation/authorized-validation-2026-12-13.md)。任务专属空间策略例外已生效，实际执行216项Python、1298项Swift（含独立终端生命周期及系统OCR），inventory／helper完成。修正MainActor标识、测试编译兼容与文件搜索目录变更失效；59.4、61.1、63.1代码范围收口，原生22页、App构建／安装及其余完整目标仍开放。当前准备提交集成候选并构建准确来源Preview，未晋升master。
+
+2026-12-13用户明确授权本次KeyDock任务推进不做存储限制并继续工作。已恢复当前完整目标的执行，后续检查／Preview／证据通过共享run记录任务专属空间策略例外，实际容量、其它预留与资源锁仍核验；原预算保留。此前门禁阻塞记录为历史事实，当前先实际编译并执行现有候选的完整检查，未将未验代码晋升master。
+
+2026-12-13运行验证阻塞复查：同一正常空间门禁连续三轮拒绝，最新4GiB完整检查`run-12c4d205168c41acaeec93434e8d490f`为WAIT_TIMEOUT／75，测试与编译均未启动。当前9个候选提交与37项未提交WIP保留，master仍c5f46d1、暂存区为空。只读依赖审计确认61.4及63.2–63.4须先验证现有foundation，不能靠继续叠未编译代码补齐真实验收；恢复顺序见[阻塞记录与入口](implementation/parameter-attempt-2026-12-13.md#运行验证阻塞复查与恢复)。八项目标、96项待办、22页截图、主线集成和发布验收全部保留，不视为完成。
+
+2026-12-13 [参数命令历史新尝试候选](implementation/parameter-attempt-2026-12-13.md)已接原恢复modal／共享参数草稿／封闭精确审阅票据，保留logicalRunID／recoveryOf与双owner预算，修正recent自身配置写入误伤和大form scope；新增合成argv／故障／取消／不落盘回归。最终4GiB完整检查与8GiB Preview均正常门禁75，测试／Xcode／安装／启动未发生。实测285.34GB、其他活跃预留44GiB；未使用空间例外。新代码未编译／原生验收，61.3、61.4及完整目标仍开放；编辑器与本次改动均为集成分支未提交WIP，master仍c5f46d1。
+
+2026-12-13 [Commands定义编辑候选](implementation/command-editor-2026-12-13.md)已接入会话草稿、六类字段／四类绑定、独立模式稿、高级JSON和只读定义预览；修正来源ABA、隐藏／取消、准确ticket、AI领取与全局预算。新增回归及三Agent只读审查已写；4GiB完整检查和8GiB Preview均正常门禁退出75，Python／Swift／Xcode／安装／启动／截图均NOT_RUN。61.2和全部原生／发行缺口继续开放，master仍c5f46d1，未使用空间例外。
+
 2026-12-12 CLI共享参数准备候选：[四入口／完整审阅／宿主与收口](implementation/command-preparation-2026-12-12.md)已写，包含参数快捷键无选区捕获、准确UUID、pending关闭、全局文本双owner预算、Terminal本次同意和参数输出不自动保留。4GiB测试与8GiB Preview均正常门禁75，未编译／安装／截图；定义编辑、自动化绑定与新attempt仍开放，不晋升master。
 
 2026-12-12持续建设候选：Tools职责拆分、Agent／Workflow工作区、离线帮助、Agent编辑来源、typed trim及[CLI参数格式／执行对象](implementation/command-parameter-format-2026-12-12.md)已在integration/keydock-product-readiness串行提交／接线；CLI候选分配配置7／参数Envelope7。新代码测试均受共享存储准入阻挡，未编译、无新22页截图，master仍为c5f46d1；历史发行资格不扩展到这些候选。完整目标和唯一任务账本仍为keydock-foundation，全部原生／发行缺口保留。

@@ -33,6 +33,7 @@ enum WorkbenchLifecycleError: Error { case shuttingDown }
     var commandDefinitionRevisions = CommandDefinitionRevisions()
     var commandPreparationRequestInProgress = false
     var commandPreparationBudgets: [UUID: CommandPreparationBudget] = [:]
+    var commandEditorBudgets: [UUID: Int] = [:]
     // 必须早于writer和Published通知占位，MainActor本身不能拒绝同步回调重入。
     var configurationMutationInProgress = false
     @Published public private(set) var contributionEpoch = UUID()
@@ -680,6 +681,7 @@ enum WorkbenchLifecycleError: Error { case shuttingDown }
     public func credentialExists() -> Bool { guard allowContextCapture else { return false }; return (try? credentialReader(configuration.endpoint)) != nil }
     public func removeCredential() { guard allowContextCapture else { return }; invalidateModelInventories(); do { try credentialWriter("", configuration.endpoint) } catch { settingsNoticeMessage = noticeKey("Keychain operation failed") } }
     @discardableResult public func saveCommand(_ command: SavedCommand) -> Bool {
+        guard !configurationMutationInProgress else { return false }
         do { try command.validate() }
         catch { settingsNoticeMessage = noticeKey("Check name, absolute paths, arguments, environment and timeout"); return false }
         var next = configuration

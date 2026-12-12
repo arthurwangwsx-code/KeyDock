@@ -20,6 +20,9 @@ import Testing
             session.setVisible(false, in: store); session.setVisible(true, in: store)
             #expect(session.files === search && search.query == "synthetic-navigation")
             #expect(search.report?.results.first?.id == result.id)
+            store.configuration.language = store.configuration.language == "en" ? "zh-Hans" : "en"
+            store.reconcileFileSearch(search)
+            #expect(search.report?.results.first?.id == result.id && search.selectionPlan != nil)
             store.revealFileResult(result, in: search)
             try await fixture.eventually { store.contributionActionTasks.isEmpty }
             #expect(reveals == 1)

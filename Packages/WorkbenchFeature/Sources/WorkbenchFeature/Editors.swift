@@ -6,49 +6,6 @@ import ExecutionCore
 import MacAdapters
 import AICore
 
-struct CommandEditor: View {
-    @Environment(\.dismiss) private var dismiss
-    @State var command: SavedCommand
-    @State private var arguments = "[]"
-    @State private var environment = "{}"
-    @State private var errorMessage: LocalizedNotice = .none
-    var failureMessage: () -> LocalizedNotice = { .none }
-    let onSave: (SavedCommand) -> Bool
-    var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text(L("Review command")).font(.title2.bold())
-            Form {
-                TextField(L("Name"), text: $command.name)
-                TextField(L("Executable (absolute path)"), text: $command.executable)
-                TextField(L("Working directory"), text: $command.workingDirectory)
-                TextField(L("Arguments (JSON array)"), text: $arguments)
-                TextField(L("Environment (JSON object)"), text: $environment)
-                TextField(L("Timeout in seconds"), value: $command.timeout, format: .number)
-                Toggle(L("Interactive: open in Terminal"), isOn: $command.interactive)
-                Toggle(L("Explicit shell mode"), isOn: $command.shellMode)
-            }
-            Text(L("Arguments are passed individually. For shell pipelines, explicitly choose an interpreter and its arguments. Environment values are saved locally; avoid putting secrets here.")).font(.caption).foregroundStyle(.secondary)
-            if !errorMessage.rendered().isEmpty { Text(errorMessage.rendered()).foregroundStyle(.red) }
-            HStack { Button(L("Cancel")) { dismiss() }.keyboardShortcut(.cancelAction); Spacer(); Button(L("Save command")) { save() }.keyboardShortcut(.defaultAction).buttonStyle(.borderedProminent) }
-        }.padding(24).frame(width: 600)
-        .onAppear {
-            let encoder = JSONEncoder(); encoder.outputFormatting = [.sortedKeys]
-            arguments = (try? String(data: encoder.encode(command.arguments), encoding: .utf8)) ?? "[]"
-            environment = (try? String(data: encoder.encode(command.environment), encoding: .utf8)) ?? "{}"
-        }
-    }
-    private func save() {
-        guard KDTextInputState.permitsCurrentAction else { return }
-        do {
-            command.arguments = try JSONDecoder().decode([String].self, from: Data(arguments.utf8))
-            command.environment = try JSONDecoder().decode([String: String].self, from: Data(environment.utf8))
-            try command.validate()
-            if onSave(command) { dismiss() } else { errorMessage = failureMessage() }
-        } catch is SavedCommandValidationError { errorMessage = noticeKey("Check name, absolute paths, arguments, environment and timeout") }
-        catch { errorMessage = noticeKey("Arguments and environment must be valid JSON") }
-    }
-}
-
 struct AIActionEditor: View {
     @Environment(\.dismiss) private var dismiss
     @ObservedObject var store: WorkbenchModel

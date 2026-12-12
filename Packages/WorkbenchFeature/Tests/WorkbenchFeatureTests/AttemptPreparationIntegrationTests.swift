@@ -1,4 +1,5 @@
 import Foundation
+import Combine
 import Darwin
 import Testing
 import ExecutionCore
@@ -41,13 +42,13 @@ private final class AttemptTestIO: @unchecked Sendable {
 }
 
 @MainActor private func seedAttempt(_ f: WorkflowIntegrationFixture, definition: SavedRunDefinition,
-                                   state: ExecutionState = .succeeded, message: String = "synthetic.priorResult") async throws -> AttemptOrigin {
+                                   state: ExecutionState = .succeeded, message: String = "synthetic.priorResult", inputShape: InvocationInputShape? = nil) async throws -> AttemptOrigin {
     let reference = try definition.reference
     let kind: AttemptReceiptStore = reference.kind == .savedCommand ? .cli : .ai
     let store = f.store.receiptStore(kind), id = UUID()
     let name: String
     switch reference.kind { case .savedCommand: name = "Synthetic prior CLI"; case .aiAction: name = "AI action"; case .agent: name = "Agent run"; case .workflow: name = "Workflow run" }
-    let begun = try await store.begin(id: id, name: name, runDefinition: reference)
+    let begun = try await store.begin(id: id, name: name, runDefinition: reference, inputShape: inputShape)
     try await store.finish(id: id, result: .init(state: state, exitCode: state == .succeeded ? 0 : nil, message: message), expectedRunStamp: begun.runStamp)
     await store.releaseProtection(for: id, expectedRunStamp: begun.runStamp)
     let row = try #require(await store.list().first { $0.id == id })
@@ -417,6 +418,200 @@ private final class AttemptTestIO: @unchecked Sendable {
             let workflowOrigin = try await seedAttempt(f, definition: .workflow(workflow)), scope = try await f.store.reviewAttempt(workflowOrigin)
             #expect(scope.scopePreview.contains("1. " + command.name) && scope.scopePreview.contains("2. ") && scope.scopePreview.contains("/usr/bin/printf"))
             #expect(f.store.executionReservations.isEmpty)
+        }
+    }
+}
+
+@MainActor @Suite(.serialized) struct ParameterAttemptIntegrationTests {
+    private func command(_ f: WorkflowIntegrationFixture, marker: Bool = false, interactive: Bool = false) -> SavedCommand {
+        .init(name: "Synthetic parameter attempt", executable: marker ? "/usr/bin/touch" : "/usr/bin/printf",
+            workingDirectory: f.directory.path, interactive: interactive,
+            parameterForm: .init(fields: [.init(id: "value", label: "Synthetic value", kind: marker ? .filePath : .text)],
+                arguments: marker ? [.value(field: "value")] : [.literal("%s"), .value(field: "value")]))
+    }
+    private func prepare(_ origin: AttemptOrigin, _ f: WorkflowIntegrationFixture, _ session: WorkspaceSession) async throws -> AttemptPreparationPresentation {
+        session.prepareAttempt(origin, in: f.store)
+        let presentation = try #require(session.attemptPreparation)
+        await presentation.refresh(in: f.store)?.value
+        #expect(presentation.phase == .ready)
+        return presentation
+    }
+    @Test func newAnswersKeepRecoveryLineageAndDoNotPersistOrSelfInvalidateOnRecent() async throws {
+        try await withAttemptFixture { f, _ in
+            let value = command(f), store = f.store, session = WorkspaceSession()
+            #expect(store.saveCommand(value)); #expect(store.setTaskMaterialRetention(true))
+            let origin = try await seedAttempt(f, definition: .command(value), inputShape: .unretainedCommandParameters)
+            if let index = store.tasks.firstIndex(where: { $0.id == origin.invocationID }) { store.tasks[index].output = "OLD_RUNTIME_ANSWER" }
+            let old = try #require(await store.invocationStore.list().first { $0.id == origin.invocationID })
+            let parent = try await prepare(origin, f, session), draft = try #require(parent.commandParameters)
+            let review = try #require(parent.review)
+            #expect(review.commandParameters?.id == draft.id && !review.allowsInput && parent.input.isEmpty)
+            #expect(draft.inputs["value"]?.text.isEmpty == true && !parent.canSubmit(in: store))
+            #expect(parent.confirm(review.id, in: store) == nil)
+            let text = "NEW_RUNTIME_ANSWER_e\u{301}"
+            draft.edit("value", mode: .custom, text: text); draft.makeReview(in: store)
+            #expect(parent.canSubmit(in: store))
+            let operation = try #require(parent.confirm(review.id, in: store))
+            #expect(parent.confirm(review.id, in: store) == nil)
+            await operation.value
+            let id = try #require(parent.admittedTaskID)
+            session.attemptPreparationDidDismiss(parent.id)
+            try await f.drain(id)
+            let task = try f.task(id)
+            #expect(task.status == .completed && task.output.utf8.elementsEqual(text.utf8))
+            #expect(try f.task(origin.invocationID).output == "OLD_RUNTIME_ANSWER")
+            let rows = await store.invocationStore.list(), child = try #require(rows.first { $0.id == id }), source = try #require(rows.first { $0.id == old.id })
+            #expect(id != old.id && child.runAttempt?.recoveryOf == old.id && child.runAttempt?.logicalRunID == old.id)
+            #expect(source.runAttempt?.revision == 2 && source.state == old.state && source.finishedAt == old.finishedAt && source.message == old.message)
+            let reference = try RunDefinitionFingerprint.reference(value)
+            #expect(child.inputShape == .unretainedCommandParameters && child.runAttempt?.definition == reference)
+            #expect(store.configuration.preferences.recent["command." + value.id.uuidString] != nil)
+            #expect(store.commandPreparationBudgets.isEmpty && store.taskMaterialCaptures[id] == nil)
+            for url in try f.ownedRegularFileURLs() {
+                #expect(try Data(contentsOf: url).range(of: Data("NEW_RUNTIME_ANSWER".utf8)) == nil)
+            }
+            let next = try await prepare(.init(store: .cli, invocationID: id), f, session)
+            #expect(next.commandParameters?.inputs["value"]?.text.isEmpty == true)
+            session.invalidateAttemptPreparation(); #expect(store.commandPreparationBudgets.isEmpty)
+        }
+    }
+    @Test func refreshingSameDefinitionKeepsOnlyThisDraftAndRevokesItsReview() async throws {
+        try await withAttemptFixture { f, _ in
+            let value = command(f), session = WorkspaceSession(); #expect(f.store.saveCommand(value))
+            let origin = try await seedAttempt(f, definition: .command(value)), parent = try await prepare(origin, f, session)
+            let draft = try #require(parent.commandParameters), oldReview = try #require(parent.review)
+            draft.edit("value", mode: .custom, text: "KEEP_THIS_DRAFT"); draft.makeReview(in: f.store)
+            f.store.configuration.language = f.store.configuration.language == "en" ? "zh-Hans" : "en"
+            await parent.refresh(in: f.store)?.value
+            #expect(parent.phase == .ready && parent.commandParameters === draft && draft.inputs["value"]?.text == "KEEP_THIS_DRAFT")
+            #expect(draft.review == nil && !draft.allowsTerminalScript && parent.review?.id != oldReview.id)
+            #expect(parent.confirm(oldReview.id, in: f.store) == nil && f.store.tasks.count == 1)
+            session.invalidateAttemptPreparation(); #expect(f.store.commandPreparationBudgets.isEmpty)
+        }
+    }
+    @Test(arguments: [false, true]) func definitionOrContributionABAKeepsValuesButCannotRun(contribution: Bool) async throws {
+        try await withAttemptFixture { f, _ in
+            let value = command(f), session = WorkspaceSession(); #expect(f.store.saveCommand(value))
+            let origin = try await seedAttempt(f, definition: .command(value)), parent = try await prepare(origin, f, session)
+            let draft = try #require(parent.commandParameters), review = try #require(parent.review)
+            draft.edit("value", mode: .custom, text: "KEPT_VALUE"); draft.makeReview(in: f.store)
+            if contribution {
+                f.store.onShortcutConfigurationChanged = { _ in }
+                #expect(f.store.setContributionEnabled(false, id: BuiltinContributionID.commands))
+                #expect(f.store.setContributionEnabled(true, id: BuiltinContributionID.commands))
+            } else {
+                var changed = value; changed.name += " B"
+                #expect(f.store.saveCommand(changed)); #expect(f.store.saveCommand(value))
+            }
+            #expect(!parent.canSubmit(in: f.store) && parent.confirm(review.id, in: f.store) == nil)
+            await parent.refresh(in: f.store)?.value
+            #expect(parent.phase == .needsReview && parent.commandParameters === draft && draft.inputs["value"]?.text == "KEPT_VALUE")
+            #expect(!parent.canSubmit(in: f.store) && f.store.executionReservations.isEmpty && f.store.tasks.count == 1)
+            session.invalidateAttemptPreparation(); #expect(f.store.commandPreparationBudgets.isEmpty)
+        }
+    }
+    @Test(arguments: [InvocationPersistencePoint.beforeWrite, .beforeRename, .afterRename])
+    func failedRecoveryIntentHasNoEffectAndKeepsAnswers(_ point: InvocationPersistencePoint) async throws {
+        try await withAttemptFixture { f, io in
+            let value = command(f, marker: true), session = WorkspaceSession(), marker = f.directory.appendingPathComponent("Synthetic-must-not-exist")
+            #expect(f.store.saveCommand(value))
+            let origin = try await seedAttempt(f, definition: .command(value)), parent = try await prepare(origin, f, session)
+            let draft = try #require(parent.commandParameters), review = try #require(parent.review)
+            draft.edit("value", mode: .custom, text: marker.path); draft.makeReview(in: f.store)
+            let oldBytes = try Data(contentsOf: f.directory.appendingPathComponent("invocations/invocations.json"))
+            io.fail(point); await parent.confirm(review.id, in: f.store)?.value
+            try await f.eventually { f.store.taskHandles.isEmpty && f.store.executionReservations.isEmpty }
+            #expect(parent.admittedTaskID == nil && parent.phase == .needsReview && draft.inputs["value"]?.text == marker.path)
+            #expect(!FileManager.default.fileExists(atPath: marker.path) && f.store.configuration.preferences.recent["command." + value.id.uuidString] == nil)
+            if point != .afterRename { #expect(try Data(contentsOf: f.directory.appendingPathComponent("invocations/invocations.json")) == oldBytes) }
+            #expect(f.store.commandPreparationBudgets[draft.id]?.executionID == nil)
+            io.fail(nil); session.invalidateAttemptPreparation(); #expect(f.store.commandPreparationBudgets.isEmpty)
+        }
+    }
+    @Test(arguments: [false, true]) func changedAnswersOrForcedCloseWhileIntentWritesCannotDispatch(close: Bool) async throws {
+        try await withAttemptFixture { f, io in
+            let value = command(f, marker: true), session = WorkspaceSession(), marker = f.directory.appendingPathComponent("Synthetic-never-touched")
+            #expect(f.store.saveCommand(value))
+            let origin = try await seedAttempt(f, definition: .command(value)), parent = try await prepare(origin, f, session)
+            let draft = try #require(parent.commandParameters), review = try #require(parent.review)
+            draft.edit("value", mode: .custom, text: marker.path); draft.makeReview(in: f.store)
+            io.hold(); let operation = try #require(parent.confirm(review.id, in: f.store))
+            try await f.eventually { io.entered }
+            if close { session.invalidateAttemptPreparation() }
+            else { draft.edit("value", mode: .custom, text: f.directory.appendingPathComponent("Synthetic-changed").path) }
+            io.release(); await operation.value
+            try await f.eventually { f.store.taskHandles.isEmpty && f.store.executionReservations.isEmpty }
+            #expect(parent.admittedTaskID == nil && !FileManager.default.fileExists(atPath: marker.path))
+            #expect(f.store.configuration.preferences.recent["command." + value.id.uuidString] == nil)
+            if !close { session.invalidateAttemptPreparation() }
+            #expect(f.store.commandPreparationBudgets.isEmpty)
+        }
+    }
+    @Test func unknownEffectsAndTerminalConsentRequireTheActualParentReview() async throws {
+        try await withAttemptFixture { f, _ in
+            let value = command(f, interactive: true), session = WorkspaceSession(); #expect(f.store.saveCommand(value))
+            let origin = try await seedAttempt(f, definition: .command(value), state: .interrupted, message: "terminal.handoffUnknown", inputShape: .unretainedCommandParameters)
+            let parent = try await prepare(origin, f, session), draft = try #require(parent.commandParameters), review = try #require(parent.review)
+            draft.edit("value", mode: .custom, text: "SYNTHETIC"); draft.makeReview(in: f.store)
+            #expect(!parent.canSubmit(in: f.store))
+            parent.effectsChecked = true; #expect(!parent.canSubmit(in: f.store))
+            draft.setTerminalConsent(true); #expect(parent.canSubmit(in: f.store))
+            // host不能凭另一份DTO／Bool和isCurrent=true绕过未确认或替换当前参数审阅。
+            do { _ = try await f.store.admitAttempt(review, input: "", isCurrent: { true }); Issue.record("Missing sealed command review was accepted") } catch {}
+            parent.effectsChecked = false
+            #expect(parent.confirm(review.id, in: f.store) == nil && f.store.tasks.count == 1 && f.store.executionReservations.isEmpty)
+            session.invalidateAttemptPreparation(); #expect(f.store.commandPreparationBudgets.isEmpty)
+        }
+    }
+    @Test func legalLargeFormUsesBoundedScopeAndFullExactArgumentReview() async throws {
+        try await withAttemptFixture { f, _ in
+            let value = SavedCommand(name: "Synthetic large form", executable: "/usr/bin/printf", workingDirectory: f.directory.path,
+                parameterForm: .init(fields: [], arguments: [.literal(String(repeating: "\u{1}", count: CommandParameterForm.maximumArgumentBytes))]))
+            #expect(f.store.saveCommand(value))
+            let origin = try await seedAttempt(f, definition: .command(value), inputShape: .unretainedCommandParameters), session = WorkspaceSession()
+            let parent = try await prepare(origin, f, session), draft = try #require(parent.commandParameters)
+            #expect(try #require(parent.review).scopePreview.utf8.count < 4_096)
+            draft.makeReview(in: f.store)
+            #expect(try #require(draft.review).invocation.execution.arguments[0].utf8.count == CommandParameterForm.maximumArgumentBytes)
+            #expect(try #require(draft.review).preview.utf8.count > 1_048_576 && parent.canSubmit(in: f.store))
+            #expect(f.store.tasks.count == 1 && f.store.executionReservations.isEmpty)
+            session.invalidateAttemptPreparation(); #expect(f.store.commandPreparationBudgets.isEmpty)
+        }
+    }
+    @Test func visibleParentHoldsBudgetUntilExactDismissAndLateCallbackCannotClearNext() async throws {
+        try await withAttemptFixture { f, _ in
+            let value = command(f), session = WorkspaceSession(); #expect(f.store.saveCommand(value))
+            let origin = try await seedAttempt(f, definition: .command(value)), parent = try await prepare(origin, f, session)
+            let draft = try #require(parent.commandParameters)
+            session.attemptPreparationDidAppear(parent.id)
+            draft.edit("value", mode: .custom, text: "KEPT_UNTIL_CLOSE")
+            session.invalidateAttemptPreparation()
+            #expect(parent.phase == .closed && draft.inputs.isEmpty && session.attemptPreparationDismissing)
+            #expect(f.store.commandPreparationBudgets[draft.id]?.presentationOwned == true)
+            session.attemptPreparationDidDismiss(UUID())
+            #expect(session.attemptPreparation === parent)
+            session.attemptPreparationDidDismiss(parent.id)
+            #expect(f.store.commandPreparationBudgets.isEmpty && session.attemptPreparation == nil)
+            let next = try await prepare(origin, f, session)
+            session.attemptPreparationDidDismiss(parent.id)
+            #expect(session.attemptPreparation === next && next.commandParameters?.inputs["value"]?.text.isEmpty == true)
+            session.invalidateAttemptPreparation(); #expect(f.store.commandPreparationBudgets.isEmpty)
+        }
+    }
+    @Test func publicationCancellationAndPhaseReentryLeaveNoOrphanOrIntent() async throws {
+        try await withAttemptFixture { f, _ in
+            let value = command(f), session = WorkspaceSession(); #expect(f.store.saveCommand(value))
+            let origin = try await seedAttempt(f, definition: .command(value))
+            let incoming = session.$attemptPreparation.dropFirst().sink { item in if item != nil { session.invalidateAttemptPreparation() } }
+            session.prepareAttempt(origin, in: f.store); incoming.cancel()
+            #expect(session.attemptPreparation == nil && f.store.commandPreparationBudgets.isEmpty)
+            let parent = try await prepare(origin, f, session), draft = try #require(parent.commandParameters), review = try #require(parent.review)
+            draft.edit("value", mode: .custom, text: "NEVER_RUN"); draft.makeReview(in: f.store)
+            let phase = parent.$phase.dropFirst().sink { next in if case .submitting = next { session.invalidateAttemptPreparation() } }
+            #expect(parent.confirm(review.id, in: f.store) == nil)
+            phase.cancel()
+            #expect(parent.phase == .closed && session.attemptPreparation == nil && f.store.commandPreparationBudgets.isEmpty)
+            #expect(f.store.tasks.count == 1 && f.store.executionReservations.isEmpty)
         }
     }
 }

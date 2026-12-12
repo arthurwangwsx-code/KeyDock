@@ -198,7 +198,7 @@ import MacAdapters
             #expect(session.beginNextCommandReview(in: store))
             #expect(store.pendingCommandReviews.isEmpty && store.activeCommandReviews[runID] != nil)
             #expect(session.editedCommand?.id == command.id && session.editedCommandSourceRunID == runID)
-            session.editedCommand = nil; session.editedCommandSourceRunID = nil
+            session.invalidateCommandEditor()
             #expect(store.activeCommandReviews.isEmpty)
         }
     }

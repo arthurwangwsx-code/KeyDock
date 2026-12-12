@@ -107,7 +107,8 @@ extension WorkbenchModel {
     }
     func reconcileFileSearch(_ session: FileSearchSession) {
         guard let plan = session.selectionPlan else { return }
-        guard plan.epoch != contributionEpoch || !isContributionEnabled(BuiltinContributionID.files) else { return }
+        let folders = (plan.sources[BuiltinContributionID.files]?.provider as? FileSearchCommandProvider)?.folders
+        guard plan.epoch != contributionEpoch || !isContributionEnabled(BuiltinContributionID.files) || folders != configuration.searchFolders else { return }
         session.cancel()
         session.notice = L("Search settings changed. Search again to refresh results.")
     }

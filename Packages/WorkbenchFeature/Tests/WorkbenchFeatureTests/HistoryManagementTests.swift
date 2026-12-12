@@ -18,7 +18,8 @@ import ExecutionCore
         let launcher = LauncherSession(store: store), workspace = WorkspaceSession(), settings = SettingsSession(store: store)
         launcher.draft = idle; launcher.setVisible(true)
         workspace.draft = idle; workspace.selectedTaskID = finished; workspace.setVisible(true, in: store)
-        settings.editedCommandSourceRunID = finished; settings.editedCommand = .init(name: "Synthetic review", executable: "/usr/bin/printf"); settings.setVisible(true)
+        try store.enqueueCommandReview(.init(name: "Synthetic review", executable: "/usr/bin/printf"), runID: finished)
+        #expect(settings.beginCommandReview(finished, in: store)); settings.setVisible(true)
         store.onHistoryRemoved = { taskIDs, draftIDs in
             launcher.removeHistory(draftIDs: draftIDs); workspace.removeHistory(taskIDs: taskIDs, draftIDs: draftIDs, in: store); settings.removeHistory(taskIDs: taskIDs)
         }

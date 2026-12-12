@@ -112,6 +112,7 @@ extension WorkbenchModel {
         bytes += aiConversationReservations.count * 8_388_608
         bytes += modelInventoryWorkingBytes
         bytes += commandPreparationBudgets.values.reduce(0) { $0 + $1.bytes }
+        bytes += commandEditorBudgets.values.reduce(0, +)
         bytes += taskMaterialBuffers.values.reduce(0) { $0 + $1.budgetedBytes }
         bytes += taskMaterialWriteReservations.values.reduce(0, +)
         // 库存最多200条，每个标题最多1024字节；固定预留，异步header发布不挤穿总文本预算。

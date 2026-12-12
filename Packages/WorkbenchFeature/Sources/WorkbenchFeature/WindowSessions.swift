@@ -118,15 +118,22 @@ private struct LauncherCatalogProvider: CommandProviding {
     @Published public var pane: SettingsPane = .general { didSet { if pane != .aiService { invalidateModelInventory(clear: false) }; UserDefaults.standard.set(pane.rawValue, forKey: panePreferenceKey); onPaneChanged?() } }
     private var panePreferenceKey = "KeyDock.SettingsPane"
     public var onPaneChanged: (() -> Void)?
-    @Published public var editedCommandSourceRunID: UUID? {
-        didSet { if let oldValue, oldValue != editedCommandSourceRunID { store?.finishCommandReview(oldValue) }; updateVisibleReferences() }
-    }
+    public var editedCommandSourceRunID: UUID? { commandEditor?.sourceRunID }
     private weak var store: WorkbenchModel?
     private let visibilityOwner = UUID()
     private var visible = false
-    @Published public var editedCommand: SavedCommand?
+    public var editedCommand: SavedCommand? { commandEditor?.closed == false ? commandEditor?.initialDefinition : nil }
+    @Published var commandEditor: CommandEditorDraft?
+    @Published var commandEditorPresentation: CommandEditorPresentation?
+    var commandEditorStaging: CommandEditorDraft?
+    var commandEditorTransition = false
+    var commandEditorCancelTransition = false
+    var commandEditorVisibilityDirty = false
+    var commandEditorPendingDismiss: UUID?
+    var commandEditingStore: WorkbenchModel? { store }
+    var commandEditorVisible: Bool { visible }
+    func commandEditorReferencesChanged() { updateVisibleReferences() }
     @Published public var editedAction: AIActionPreset?
-    var editedCommandExistingID: UUID?
     var editedActionExistingID: UUID?
     @Published var savedItemRemoval: SavedItemRemovalPresentation?
     @Published var deletedToolPreferencesReview: DeletedToolPreferencePresentation?
@@ -140,7 +147,7 @@ private struct LauncherCatalogProvider: CommandProviding {
     @Published var applicationActionEditor: ApplicationActionEditorDraft?
     @Published var applicationActionEditorDismissing = false
     var canBeginSavedItemEditor: Bool {
-        store?.isShuttingDown == false && editedCommand == nil && editedAction == nil && aiRateDraft == nil && !aiRateDismissing && savedItemRemoval == nil && deletedToolPreferencesReview == nil && desktopWorkspaceEditor == nil && applicationActionEditor == nil && !applicationActionEditorDismissing && settingsSummaryExport == nil && !settingsSummaryDismissing && configurationExport == nil && !configurationExportDismissing && sourceRemoval == nil && !sourceRemovalDismissing
+        store?.isShuttingDown == false && !commandEditorTransition && commandEditor == nil && commandEditorPresentation == nil && editedAction == nil && aiRateDraft == nil && !aiRateDismissing && savedItemRemoval == nil && deletedToolPreferencesReview == nil && desktopWorkspaceEditor == nil && applicationActionEditor == nil && !applicationActionEditorDismissing && settingsSummaryExport == nil && !settingsSummaryDismissing && configurationExport == nil && !configurationExportDismissing && sourceRemoval == nil && !sourceRemovalDismissing
     }
     @Published var apiSaveNotice: LocalizedNotice = .none
     @Published public var apiKey = "" { didSet { apiSaveNotice = .none; invalidateModelInventory() } }
@@ -194,9 +201,8 @@ private struct LauncherCatalogProvider: CommandProviding {
         modelInventorySubscription = store.$modelInventoryEpoch.dropFirst().sink { [weak self] _ in self?.invalidateModelInventory() }
     }
     public func beginNewCommand() {
-        guard canBeginSavedItemEditor else { return }
-        editedCommandSourceRunID = nil; editedCommandExistingID = nil
-        editedCommand = SavedCommand(name: "", executable: "/usr/bin/printf")
+        let command = SavedCommand(name: "", executable: "/usr/bin/printf")
+        _ = beginCommandEditor(command, source: .new(command.id))
     }
     public func beginNewAction() {
         guard canBeginSavedItemEditor else { return }
@@ -207,19 +213,17 @@ private struct LauncherCatalogProvider: CommandProviding {
         return beginCommandReview(id, in: store)
     }
     @discardableResult public func beginCommandReview(_ id: UUID, in store: WorkbenchModel) -> Bool {
-        // 先确认呈现所有权，再消费待审队列；已有sheet时迟到按钮不得产生无人持有的active审阅。
-        guard canBeginSavedItemEditor, let review = store.takeCommandReview(id) else { return false }
-        editedCommandExistingID = nil; editedCommandSourceRunID = review.id; editedCommand = review.command
-        return true
+        guard commandEditingStore === store, let review = store.pendingCommandReviews.first(where: { $0.id == id }) else { return false }
+        return beginCommandEditor(review.command, source: .new(review.command.id), reviewID: id)
     }
-    public func setVisible(_ value: Bool) { visible = value; if !value { invalidateModelInventory(clear: false); invalidateSettingsSummaryExport(); invalidateConfigurationExport(); invalidateSourceRemoval(); if let draft = aiRateDraft { cancelAIRate(draft.id) }; mcpDraftEpoch = UUID(); mcpDraft.apiKey = "" }; updateVisibleReferences() }
+    public func setVisible(_ value: Bool) { visible = value; commandEditorVisibilityChanged(); if !value { invalidateModelInventory(clear: false); invalidateSettingsSummaryExport(); invalidateConfigurationExport(); invalidateSourceRemoval(); if let draft = aiRateDraft { cancelAIRate(draft.id) }; mcpDraftEpoch = UUID(); mcpDraft.apiKey = "" }; updateVisibleReferences() }
     private func updateVisibleReferences() {
         guard let store else { return }
         if visible { store.setVisibleReferences(owner: visibilityOwner, draftID: nil, taskID: editedCommandSourceRunID) }
         else { store.releaseVisibleReferences(owner: visibilityOwner) }
     }
     public func removeHistory(taskIDs: Set<UUID>) {
-        if editedCommandSourceRunID.map(taskIDs.contains) == true { editedCommand = nil; editedCommandSourceRunID = nil }
+        if editedCommandSourceRunID.map(taskIDs.contains) == true { invalidateCommandEditor() }
     }
 }
 
@@ -293,6 +297,10 @@ private struct LauncherCatalogProvider: CommandProviding {
     @Published var workflowLaunch: WorkflowLaunchDraft?
     @Published var attemptPreparation: AttemptPreparationPresentation?
     @Published var attemptPreparationDismissing = false
+    var attemptPreparationTransition = false
+    var attemptPreparationStaging: AttemptPreparationPresentation?
+    var attemptPreparationCancelTransition = false
+    var attemptPreparationPendingDismiss: UUID?
     @Published var commandPreparation: CommandPreparationDraft?
     var commandPreparationTransitionInProgress = false
     var commandPreparationPendingDismiss: UUID?

@@ -9,13 +9,13 @@ struct AttemptPreparationSheetHost: View {
     @State private var isPresented = false
     var body: some View {
         Color.clear.frame(width: 0, height: 0).accessibilityHidden(true)
-            .sheet(isPresented: Binding(get: { isPresented && !presentation.shouldDismiss }, set: { value in
+            .sheet(isPresented: Binding(get: { isPresented && session.attemptPreparation?.id == presentation.id && !presentation.shouldDismiss }, set: { value in
                 if !value { session.cancelAttemptPreparation(presentation.id) }; isPresented = value
             }), onDismiss: { session.attemptPreparationDidDismiss(presentation.id) }) {
                 AttemptPreparationView(store: store, session: session, presentation: presentation)
                     .onAppear { session.attemptPreparationDidAppear(presentation.id) }
             }
-            .onAppear { if !presentation.shouldDismiss { isPresented = true } else { session.attemptPreparationDidDismiss(presentation.id) } }
+            .onAppear { if session.attemptPreparation?.id == presentation.id && !presentation.shouldDismiss { isPresented = true } else { session.attemptPreparationDidDismiss(presentation.id) } }
             .onChange(of: presentation.shouldDismiss) { _, value in if value { isPresented = false } }
     }
 }
@@ -78,6 +78,24 @@ private struct AttemptPreparationView: View {
                         Text(L("Only this new input is used. Results are shown without automatic copying or replacement."))
                             .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     }
+                }
+                if let parameters = presentation.commandParameters {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text(L("New command parameters")).font(.headline)
+                        Text(L("Fill this attempt's parameters again. Previous values and output are never loaded into this form.")).font(.caption).foregroundStyle(.secondary)
+                        Text(L("Saved defaults come from the current command definition.")).font(.caption).foregroundStyle(.secondary)
+                        CommandParameterContentView(store: store, draft: parameters, scrollFields: false, reviewHeight: 260)
+                        if !parameters.notice.rendered().isEmpty { KDInlineNotice(parameters.notice.rendered()) }
+                        HStack {
+                            if parameters.review != nil {
+                                Button(L("Edit parameters")) { store.performUserInputAction { parameters.discardReview() } }
+                            } else {
+                                Button(L("Review arguments")) { store.performUserInputAction { parameters.makeReview(in: store) } }
+                                    .disabled(parameters.choosingPath || !store.commandPreparationIsCurrent(parameters.request))
+                            }
+                        }
+                        CommandParameterRetentionNotice(interactive: parameters.request.command.interactive)
+                    }.disabled(presentation.isReading || presentation.isSubmitting || presentation.shouldDismiss || parameters.closed)
                 }
                 Text(L("A new attempt may repeat completed work. Unknown effects cannot be undone or assumed safe to repeat."))
                     .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)

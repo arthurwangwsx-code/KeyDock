@@ -61,13 +61,18 @@ enum RunDefinitionFingerprint {
         let id: UUID, name: String, version: Int, steps: [Step]
     }
     static func reference(_ value: SavedCommand) throws -> RunDefinitionReference {
-        guard value.timeout.isFinite, value.timeout > 0, value.timeout <= 86_400 else { throw SavedCommandValidationError.invalidTimeout }
+        try commandReference(value, validate: true)
+    }
+    /// 定义编辑要能修复可加载但运行无效的旧值；不放宽运行引用或改变合法指纹。
+    static func commandEditFingerprint(_ value: SavedCommand) -> String? { try? commandReference(value, validate: false).fingerprint }
+    private static func commandReference(_ value: SavedCommand, validate: Bool) throws -> RunDefinitionReference {
+        if validate { guard value.timeout.isFinite, value.timeout > 0, value.timeout <= 86_400 else { throw SavedCommandValidationError.invalidTimeout } }
         let projected = Command(id: value.id, name: value.name, executable: value.executable,
             arguments: value.arguments, workingDirectory: value.workingDirectory,
             environment: value.environment.map { .init(key: $0.key, value: $0.value) }.sorted { utf8Less($0.key, $1.key) },
             timeoutBits: String(value.timeout.bitPattern, radix: 16), interactive: value.interactive, shellMode: value.shellMode)
         if let form = value.parameterForm {
-            try value.validate()
+            if validate { try value.validate() }
             return try reference(kind: .savedCommand, id: value.id, definition: CommandV2(legacy: projected, parameterForm: form), projectionVersion: 2)
         }
         return try reference(kind: .savedCommand, id: value.id, definition: projected)

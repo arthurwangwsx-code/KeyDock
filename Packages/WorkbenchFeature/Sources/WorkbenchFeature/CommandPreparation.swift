@@ -15,14 +15,14 @@ struct CommandDefinitionRevisions {
     mutating func reconcile(_ commands: [SavedCommand]) {
         var next: [UUID: CommandPreparationOrigin] = [:]
         for (id, values) in Dictionary(grouping: commands, by: \.id) {
-            guard values.count == 1, let digest = try? RunDefinitionFingerprint.reference(values[0]).fingerprint else { continue }
+            guard values.count == 1, let digest = RunDefinitionFingerprint.commandEditFingerprint(values[0]) else { continue }
             if let old = entries[id], old.fingerprint == digest { next[id] = old }
             else { next[id] = .init(id: id, generation: UUID(), fingerprint: digest) }
         }
         entries = next
     }
     func origin(for command: SavedCommand) -> CommandPreparationOrigin? {
-        guard let origin = entries[command.id], let digest = try? RunDefinitionFingerprint.reference(command).fingerprint,
+        guard let origin = entries[command.id], let digest = RunDefinitionFingerprint.commandEditFingerprint(command),
               origin.fingerprint == digest else { return nil }
         return origin
     }
@@ -56,7 +56,7 @@ struct CommandInvocationReview {
 
 /// 字段原文、审阅与提交共享一个非Published占位；通知重入不能消费半更新的预览。
 @MainActor final class CommandPreparationDraft: ObservableObject, Identifiable {
-    var id: UUID { request.id }
+    let id: UUID
     let request: CommandPreparationRequest
     @Published private(set) var inputs: [String: CommandParameterInput]
     @Published private(set) var review: CommandInvocationReview?
@@ -76,6 +76,7 @@ struct CommandInvocationReview {
     private var pathChoice: (id: UUID, field: String, revision: UUID)?
     var fields: [CommandParameterDefinition] { request.command.parameterForm?.fields ?? [] }
     init(_ request: CommandPreparationRequest) {
+        id = request.id
         self.request = request
         inputs = Dictionary(uniqueKeysWithValues: (request.command.parameterForm?.fields ?? []).map { field in
             let text: String

@@ -72,6 +72,16 @@ enum WorkflowIntegrationFixtureError: Error { case timedOut, unexpectedCapabilit
         return snapshot.logicalRuns.first(where: { $0.id == metadata.logicalRunID })?.hasLiveAttempts != true
     }
     func task(_ id: UUID) throws -> RunningTaskItem { try #require(store.tasks.first { $0.id == id }) }
+    /// Foundation枚举器在同步区完整消费，异步测试只迭代本夹具的URL值快照。
+    func ownedRegularFileURLs() throws -> [URL] {
+        let enumerator = try #require(FileManager.default.enumerator(at: directory, includingPropertiesForKeys: [.isRegularFileKey, .isSymbolicLinkKey]))
+        var result: [URL] = []
+        for case let url as URL in enumerator {
+            let values = try url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
+            if values.isRegularFile == true, values.isSymbolicLink != true { result.append(url) }
+        }
+        return result
+    }
     func childReceipts(_ runID: UUID) async -> [InvocationReceipt] {
         await store.agentToolStore.list().filter { $0.commandID == "keydock.workflow-run." + runID.uuidString }
     }

@@ -43,7 +43,8 @@ import MacAdapters
             #expect(editor.agentProfileSaveState(in: store) == .sourceChanged)
             #expect(!editor.saveAgentProfile(in: store))
             #expect(editor.agentProfile == draft && editor.agentInput == "Synthetic kept task")
-            #expect(writer.writes == writes && (try Data(contentsOf: file)) == bytes)
+            #expect(writer.writes == writes)
+            #expect(try Data(contentsOf: file) == bytes)
             if !deleted {
                 editor.editAgentProfile(try #require(store.configuration.agents.first), in: store)
                 #expect(editor.agentProfileSaveState(in: store) == .saved(2))
@@ -68,7 +69,8 @@ import MacAdapters
             #expect(store.agentProfileOrigin(for: original) != origin)
             let writes = writer.writes, bytes = try Data(contentsOf: file)
             #expect(!editor.saveAgentProfile(in: store) && !store.removeAgentProfile(review))
-            #expect(writer.writes == writes && (try Data(contentsOf: file)) == bytes)
+            #expect(writer.writes == writes)
+            #expect(try Data(contentsOf: file) == bytes)
             // 给旧快照套当前来源也必须核对其准确内容。
             var stale = original; stale.instructions += "Synthetic stale"
             let other = WorkspaceSession(); other.editAgentProfile(stale, in: store)
@@ -110,7 +112,8 @@ import MacAdapters
             editor.agentProfile.instructions = "Synthetic pending edit"; writer.relay.failure = failure
             #expect(!editor.saveAgentProfile(in: store))
             #expect(store.agentProfileOrigin(for: original) == origin)
-            #expect(editor.agentProfileSaveState(in: store) == .modified && (try Data(contentsOf: file)) == bytes)
+            #expect(editor.agentProfileSaveState(in: store) == .modified)
+            #expect(try Data(contentsOf: file) == bytes)
             #expect(editor.saveAgentProfile(in: store))
             #expect(editor.agentProfile.version == 2)
         }

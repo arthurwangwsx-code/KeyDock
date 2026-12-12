@@ -40,6 +40,7 @@ extension WorkbenchModel {
               !executionReservations.contains(review.origin.invocationID), taskHandles[review.origin.invocationID] == nil,
               let current = SavedRunDefinition.resolve(review.definition, in: configuration),
               (try? current.reference) == review.definition else { return false }
+        if let request = review.commandParameters, !commandPreparationIsCurrent(request) { return false }
         for scope in review.mcpScopes {
             let sources = configuration.mcpServers.filter { $0.id == scope.serverID }
             guard sources.count == 1, sources[0].enabled, sources[0].revision == scope.configurationRevision,
@@ -70,12 +71,19 @@ extension WorkbenchModel {
         var dependencies = AttemptDependencies(), lines: [AttemptScopeLine] = []
         var requiresInput = false, allowsInput = true, previews: [String] = []
         var agentRunContractFingerprint: String?
+        var commandParameters: CommandPreparationRequest?
         let previewEncoder = JSONEncoder(); previewEncoder.outputFormatting = [.withoutEscapingSlashes]
-        func command(_ value: SavedCommand) throws {
-            guard value.parameterForm == nil else { throw SavedCommandValidationError.parametersRequired }
+        func command(_ value: SavedCommand, allowsParameters: Bool = false) throws {
+            guard value.parameterForm == nil || allowsParameters else { throw SavedCommandValidationError.parametersRequired }
             try value.validate(); dependencies.commands.append(try RunDefinitionFingerprint.reference(value))
             lines.append(.init(kind: .command, value: value.name))
-            let args = String(decoding: try previewEncoder.encode([value.executable] + value.arguments), as: UTF8.self)
+            let args: String
+            if let form = value.parameterForm {
+                args = String(decoding: try previewEncoder.encode([value.executable]), as: UTF8.self)
+                    + "\n" + L("Parameter fields") + ": " + String(form.fields.count)
+                    + "\n" + L("Argument bindings") + ": " + String(form.arguments.count)
+            }
+            else { args = String(decoding: try previewEncoder.encode([value.executable] + value.arguments), as: UTF8.self) }
             let keys = value.environment.keys.sorted { $0.utf8.lexicographicallyPrecedes($1.utf8) }.joined(separator: ", ")
             previews.append(value.name + "\n" + args + "\n" + L("Working directory") + ": " + value.workingDirectory + "\n" + L("Environment overrides") + ": " + keys)
         }
@@ -97,7 +105,13 @@ extension WorkbenchModel {
         }
         switch definition {
         case .command(let value):
-            try command(value); dependencies.contribution = try FrozenCommandContribution(prepareCommandContribution(value))
+            try command(value, allowsParameters: true)
+            let contribution = try prepareCommandContribution(value)
+            dependencies.contribution = try FrozenCommandContribution(contribution)
+            if value.parameterForm != nil {
+                guard let origin = commandDefinitionRevisions.origin(for: value) else { throw AttemptPreparationError.changed }
+                commandParameters = .init(command: value, origin: origin, contribution: contribution, caller: .user)
+            }
             allowsInput = false
             lines.append(.init(kind: .directory, value: value.workingDirectory))
             lines.append(.init(kind: .environment, value: String(value.environment.count)))
@@ -182,7 +196,7 @@ extension WorkbenchModel {
         return .init(origin: origin, recovery: checked, definition: current, stamp: stamp,
             dependencyFingerprint: fingerprint, mcpScopes: dependencies.mcp, title: definition.name, lines: lines,
             scopePreview: preview, allowsInput: allowsInput, requiresInput: requiresInput,
-            agentRunContractFingerprint: agentRunContractFingerprint)
+            agentRunContractFingerprint: agentRunContractFingerprint, commandParameters: commandParameters)
     }
 
     func publishAttempt(_ begun: InvocationBeginReceipt, context: AttemptExecutionContext?) {
@@ -241,19 +255,26 @@ extension WorkbenchModel {
             return presentation.phase == .ready && presentation.review?.id == review.id && self.isCurrentAttemptReview(review)
         }))
     }
-    func admitAttempt(_ review: AttemptPreparationReview, input: String, image: AISelectedImage? = nil, imageOmissionAcknowledged: Bool = false, isCurrent: @escaping @MainActor () -> Bool,
+    func admitAttempt(_ review: AttemptPreparationReview, input: String, image: AISelectedImage? = nil, imageOmissionAcknowledged: Bool = false,
+                      commandSubmission: CommandAttemptSubmission? = nil, isCurrent: @escaping @MainActor @Sendable () -> Bool,
                       didAdmit: @escaping @MainActor (UUID) -> Void = { _ in }) async throws -> InvocationWorkerOwnership {
         guard isCurrent(), isCurrentAttemptReview(review), input.utf8.count <= TaskTextLimits.inputBytes,
               !review.requiresInput || !input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || image != nil,
               !review.requiresImageDecision || image != nil || imageOmissionAcknowledged,
               let definition = SavedRunDefinition.resolve(review.definition, in: configuration) else { throw AttemptPreparationError.changed }
+        if let request = review.commandParameters {
+            guard let commandSubmission, commandSubmission.isCurrent(review: review, in: self), commandSubmission.request.id == request.id,
+                  commandSubmission.invocation.form != nil, (try? RunDefinitionFingerprint.reference(commandSubmission.invocation.definition)) == review.definition,
+                  !request.command.interactive || commandSubmission.allowsTerminalScript else { throw AttemptPreparationError.invalidInput }
+        } else if commandSubmission != nil { throw AttemptPreparationError.invalidInput }
         if image != nil {
             guard let settings = imageSettingsForAttempt(review), AIImageInputPolicy.evidence(for: settings.configuration) != .unknown else { throw AIImageInputError.unsupportedModel }
         }
         let waiter = AttemptAdmissionWaiter()
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
-                let ticket = AttemptExecutionContext(review: review, input: input, image: image, imageOmissionAcknowledged: imageOmissionAcknowledged, isCurrent: isCurrent, completion: {
+                let ticket = AttemptExecutionContext(review: review, input: input, image: image, imageOmissionAcknowledged: imageOmissionAcknowledged,
+                    commandSubmission: commandSubmission, isCurrent: isCurrent, completion: {
                     if case .success(let owner) = $0 { didAdmit(owner.id) }
                     continuation.resume(with: $0)
                 })
@@ -261,7 +282,11 @@ extension WorkbenchModel {
                 guard !waiter.cancelled, !Task.isCancelled else { ticket.fail(CancellationError()); return }
                 let launched: UUID?
                 switch definition {
-                case .command(let value): launched = runCommand(value, caller: .user, showWorkspace: false, attempt: ticket)
+                case .command(let value):
+                    if let request = review.commandParameters, let commandSubmission {
+                        launched = runReviewedCommand(commandSubmission.invocation, request: request, allowsTerminalScript: commandSubmission.allowsTerminalScript,
+                            attempt: ticket, admissionCheck: isCurrent)
+                    } else { launched = runCommand(value, caller: .user, showWorkspace: false, attempt: ticket) }
                 case .action(let value):
                     let draft = createDraft(actionID: value.id, input: input, source: .manual)
                     if let image { draft.imageInput.adopt(image) }

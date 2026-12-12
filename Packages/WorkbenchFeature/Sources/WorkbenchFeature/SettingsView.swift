@@ -36,12 +36,14 @@ public struct SettingsRootView: View {
                 content
             }.formStyle(.grouped)
         }.frame(minWidth: 740, minHeight: 530).environment(\.locale, KDLocalizer.locale)
-            .sheet(item: $session.editedCommand, onDismiss: { session.editedCommandSourceRunID = nil; session.editedCommandExistingID = nil }) { command in CommandEditor(command: command, failureMessage: { store.settingsNoticeMessage }) { session.saveEditedCommand($0, in: store) } }
             .sheet(item: $session.editedAction, onDismiss: { session.editedActionExistingID = nil }) { action in AIActionEditor(store: store, action: action, onRecording: { store.onShortcutRecordingChanged?($0) }, failureMessage: { store.settingsNoticeMessage }) { session.saveEditedAction($0, in: store) } }
             .sheet(item: $session.savedItemRemoval) { presentation in SavedItemRemovalView(store: store, session: session, presentation: presentation) }
             .sheet(item: $session.deletedToolPreferencesReview) { presentation in DeletedToolPreferencesView(store: store, session: session, presentation: presentation) }
             .sheet(item: $session.desktopWorkspaceEditor) { draft in DesktopWorkspaceEditorView(store: store, session: session, draft: draft) }
             .background {
+                if let draft = session.commandEditor, let presentation = session.commandEditorPresentation {
+                    CommandEditorSheetHost(store: store, session: session, draft: draft, presentation: presentation).id(presentation.id)
+                }
                 if let draft = session.applicationActionEditor { ApplicationActionSheetHost(store: store, session: session, draft: draft).id(draft.id) }
                 if let draft = session.aiRateDraft { AIRateSheetHost(store: store, session: session, draft: draft).id(draft.id) }
                 if let presentation = session.sourceRemoval {

@@ -58,6 +58,25 @@ Launcher、快捷键、Settings和Collection的用户命令入口 SHALL 共用�
 - **WHEN** 用户导出定义或安装／回退到不同reader
 - **THEN** definitions4显式导出form／默认值并在整体预算内容纳JSON展开，绝不加入运行答案；配置7／Envelope7的reader检查在退出和交换前拒绝旧reader并保留App、备份与数据
 
+### Requirement: 参数命令的历史新尝试
+直接CLI参数命令的新尝试 SHALL 在原恢复审阅呈现中重新填写，复用共享参数草稿、准确argv审阅、原恢复票据和任务宿主；不得从旧答案或输出回填，不得降级为普通无谱系运行。
+
+#### Scenario: 新答案与准确恢复谱系
+- **WHEN** 用户为历史参数命令明确准备新尝试
+- **THEN** 新稿只读取当前保存默认值，原结果保持只读；完整审阅本次argv／环境后才能提交，durable begin成功才标记admitted，新ID保留原logicalRunID／recoveryOf及source revision合同，参数形态仍为Envelope7且答案不落盘
+
+#### Scenario: 封闭参数提交与未知效果
+- **WHEN** 提交入口缺少当前父呈现铸造的准确审阅票据，或参数revision、父review、未知效果确认、Terminal同意已变化
+- **THEN** host与intent屏障拒绝派发；任意另一份Prepared或独立Bool不能替换已审阅答案；重复点击、发布通知取消及迟到回调不接纳第二次任务
+
+#### Scenario: 同源刷新与双owner收口
+- **WHEN** 用户刷新审阅，或在intent写入期间改答案／强制关闭／清除来源
+- **THEN** 同源刷新保留本次填写但撤销argv审阅和Terminal同意，定义／贡献代次变化不按位置迁移答案并明确要求重开；关闭只释放presentation owner，执行副本保留到真实worker drain；自身recent写入不使已接纳attempt失效，写后仍复查取消／退出
+
+#### Scenario: 合法大定义与共享字段可达性
+- **WHEN** 当前表单合法但完整JSON大于旧scope摘要限制，或选项为空、整数有边界、命令交给Terminal
+- **THEN** 旧scope只显示有界摘要，完整准确argv由共享审阅显示而不裁剪；空选项有可读名称且保留UTF8身份，整数边界可见，Terminal输出去向明确；字段与父页使用同一滚动归属，真实焦点／IME／VoiceOver仍须逐页验收
+
 ### Requirement: 精确版本文本能力合同
 系统 SHALL 为编译期受信的text到text能力复用现有命令reference／action合同，按完整ID及版本解析并冻结实际handler；注册目录本身不授予执行范围、预算或结果写入权限。
 

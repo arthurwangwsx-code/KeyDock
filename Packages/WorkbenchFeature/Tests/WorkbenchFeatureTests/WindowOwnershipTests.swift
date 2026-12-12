@@ -86,12 +86,12 @@ private let legacyCases = [
         let fixture = try StoreFixture(); defer { fixture.cleanup() }
         let session = SettingsSession(store: fixture.store)
         session.beginNewCommand()
-        session.editedCommand?.name = "Synthetic unsaved command"
-        let id = session.editedCommand?.id
+        session.commandEditor?.edit { $0.name = "Synthetic unsaved command" }
+        let id = session.commandEditor?.id
         session.beginNewCommand(); session.beginNewAction()
-        #expect(session.editedCommand?.id == id && session.editedCommand?.name == "Synthetic unsaved command")
+        #expect(session.commandEditor?.id == id && session.commandEditor?.value.name == "Synthetic unsaved command")
         #expect(session.editedAction == nil)
-        session.editedCommand = nil; session.beginNewAction()
+        session.invalidateCommandEditor(); session.beginNewAction()
         #expect(session.editedAction != nil && session.editedCommand == nil)
         fixture.store.shutdown(); session.editedAction = nil; session.beginNewCommand()
         #expect(session.editedCommand == nil)

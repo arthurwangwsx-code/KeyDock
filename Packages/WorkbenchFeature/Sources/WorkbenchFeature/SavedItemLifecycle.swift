@@ -174,23 +174,13 @@ extension WorkspaceSession {
 
 extension SettingsSession {
     func editCommand(_ value: SavedCommand) {
-        guard canBeginSavedItemEditor else { return }
-        editedCommandExistingID = value.id; editedCommandSourceRunID = nil; editedCommand = value
+        guard let store = commandEditingStore else { return }
+        let source = store.commandEditorOrigin(for: value).map(CommandEditorSource.saved) ?? .unavailable
+        _ = beginCommandEditor(value, source: source)
     }
     func editAction(_ value: AIActionPreset) {
         guard canBeginSavedItemEditor else { return }
         editedActionExistingID = value.id; editedAction = value
-    }
-    func reviewCommand(_ value: SavedCommand, sourceRunID: UUID) {
-        guard canBeginSavedItemEditor else { return }
-        editedCommandExistingID = nil; editedCommandSourceRunID = sourceRunID; editedCommand = value
-    }
-    @discardableResult func saveEditedCommand(_ value: SavedCommand, in store: WorkbenchModel) -> Bool {
-        let exists = store.configuration.savedCommands.contains { $0.id == value.id }
-        guard editedCommand?.id == value.id, editedCommandExistingID.map({ $0 == value.id && exists }) ?? !exists else {
-            store.settingsNoticeMessage = noticeKey("This command was removed or changed. Keep this draft and create a new command to save it."); return false
-        }
-        return store.saveCommand(value)
     }
     @discardableResult func saveEditedAction(_ value: AIActionPreset, in store: WorkbenchModel) -> Bool {
         let exists = store.configuration.aiActions.contains { $0.id == value.id }

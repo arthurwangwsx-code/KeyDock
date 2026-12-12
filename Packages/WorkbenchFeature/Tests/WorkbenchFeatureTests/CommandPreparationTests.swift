@@ -94,11 +94,8 @@ private final class CommandPreparationFault: @unchecked Sendable {
             var exported = f.store.configuration; exported.agents = []
             let export = try ConfigurationExportProjection.make(source: ConfigurationExportFixture.source(exported), sections: [.definitions, .shortcuts])
             #expect(!export.preview.contains("RUNTIME_ANSWER_SENTINEL"))
-            let enumerator = try #require(FileManager.default.enumerator(at: f.directory, includingPropertiesForKeys: [.isRegularFileKey]))
-            for case let url as URL in enumerator {
-                if try url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true {
-                    #expect(try Data(contentsOf: url).range(of: Data("RUNTIME_ANSWER_SENTINEL".utf8)) == nil)
-                }
+            for url in try f.ownedRegularFileURLs() {
+                #expect(try Data(contentsOf: url).range(of: Data("RUNTIME_ANSWER_SENTINEL".utf8)) == nil)
             }
             let reopened = try InvocationStore(directory: f.directory.appendingPathComponent("invocations"))
             #expect(await reopened.list().first { $0.id == id }?.inputShape == .unretainedCommandParameters)

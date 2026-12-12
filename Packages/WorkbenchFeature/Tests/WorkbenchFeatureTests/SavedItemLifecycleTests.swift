@@ -188,17 +188,17 @@ import MacAdapters
             }
             #expect(store.removeSavedItem(try #require(store.reviewSavedItemRemoval(target))))
             let bytes = try Data(contentsOf: fixture.file)
-            if let draft = session.editedCommand { #expect(!session.saveEditedCommand(draft, in: store)); #expect(session.editedCommand == draft) }
+            if let draft = session.editedCommand { #expect(session.commandEditor?.save(in: store) == false); #expect(session.editedCommand == draft) }
             if let draft = session.editedAction { #expect(!session.saveEditedAction(draft, in: store)); #expect(session.editedAction?.id == draft.id) }
             #expect(!store.settingsNotice.isEmpty)
             #expect(try Data(contentsOf: fixture.file) == bytes)
-            session.editedCommand = nil; session.editedAction = nil
+            session.invalidateCommandEditor(); session.editedAction = nil
             if ai {
                 session.beginNewAction(); var draft = try #require(session.editedAction); draft.name = "Synthetic new"; draft.prompt = "Synthetic new prompt"
                 #expect(session.saveEditedAction(draft, in: store)); #expect("ai." + draft.id.uuidString != target.commandID)
             } else {
                 session.beginNewCommand(); var draft = try #require(session.editedCommand); draft.name = "Synthetic new"
-                #expect(session.saveEditedCommand(draft, in: store)); #expect("command." + draft.id.uuidString != target.commandID)
+                session.commandEditor?.edit { $0.name = draft.name }; #expect(session.commandEditor?.save(in: store) == true); #expect("command." + draft.id.uuidString != target.commandID)
             }
         }
     }

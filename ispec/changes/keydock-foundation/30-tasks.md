@@ -481,7 +481,7 @@
 - [x] 59.1 绑定持续目标与现有change，补Tools目录／详情、深链、单一正文槽和取消合同；记录原74项待办与资源门禁，不将本轮切片改称整体完成。
 - [ ] 59.2 实现八工具可搜索目录和独立详情，保留会话内输入／编辑稿／来源，正确处理URL／集合深链与文件搜索离开取消。候选代码已落，含跨页面／隐藏保留已完成结果与回页scope失效清理；未编译／原生验证，暂不关闭。
 - [ ] 59.3 拆分URL与集合展示、复用Text/OCR与MCP输入预览，使当前工作区的MCP参数错误可见，保持原来源／预算／迟到围栏。候选已接线，并拒绝取消／旧generation／旧输入迟到错误；新增合成回归仍NOT_RUN。
-- [ ] 59.4 补有意义的导航／深链／状态保留／来源与取消回归及中英String Catalog；完成只读评审、实际定向测试和完整检查，失败／门禁分别记录。新增回归及两位评审修正已落；1131双语key、192文档／301任务和strict规格静态通过。Swift定向仍门禁75，原4GiB不降；完整／原生资格未获得。
+- [x] 59.4 补有意义的导航／深链／状态保留／来源与取消回归及中英String Catalog；完成只读评审、实际定向测试和完整检查，失败／门禁分别记录。2026-12-13在明确任务空间例外下完整检查PASS，修复真实目录变更失效问题并保留无关设置不丢结果正向断言；216 Python／1298 Swift及双语检查通过，见[实际验证](../../../docs/implementation/authorized-validation-2026-12-13.md)。原生完整矩阵由59.5独立保留。
 - [ ] 59.5 构建准确源优化Preview，完成目录／八详情／空态／错误／长内容／最小尺寸／双语明暗与键盘实际截图；与57完整22页覆盖串联，不以源码或mock关闭原生义务。
 - [x] 59.6 补齐CLI参数表单、帮助与法律入口、统一能力和任务宿主的可执行方案，明确入口／版本／冻结／取消／回执／测试合同及迁移协调；见[后续纵切](../../../docs/technical/next-capability-slices.md)。实现由60–63及原有任务逐项推进，方案不替代完整目标验收，不降低首发范围／最低系统。
 
@@ -497,9 +497,9 @@
 
 ## 61. CLI运行时参数完整闭环（承接3.2与完整目标1）
 
-- [ ] 61.1 ExecutionCore定义有界typed字段／值／argv片段、确定性解析与PreparedCommandInvocation；区分旧固定模式，runner拒绝未解析表单。2026-12-12候选已接SavedCommand唯一模式、无ID执行DTO／ProcessRunner和Terminal纯文字重载；旧入口拒绝form，默认／omit／空／false、精确UTF8、双预算与无I/O路径保留。新实际argv等回归未运行，正常4GiB门禁75，未编译；不能关闭。
-- [ ] 61.2 Commands编辑器支持表单定义／绑定／预览和失败保留；独立准备页统一Launcher／shortcut／Settings／Collection四入口，presented不造假任务。2026-12-12准备页／两阶段精确预览／四入口候选已接，参数快捷键跳过选区捕获；定义编辑器仍未完成。测试与8GiB Preview正常门禁均75、未编译／截图，见[共享准备候选](../../../docs/implementation/command-preparation-2026-12-12.md)。
-- [ ] 61.3 准备身份／定义revision／贡献epoch／双击围栏与准确资源审批，intent失败零派发；历史形态与新attempt重新填写、不保存运行答案。候选含ABA、staging／pending关闭、同步最终准入、原intent链路、双owner文本预算、worker drain、形态回填、Terminal本次明确同意及参数输出不自动保留；回归已写未跑。新attempt仍在旧review前拒绝form，完整重新填写未接，不能关闭。
+- [x] 61.1 ExecutionCore定义有界typed字段／值／argv片段、确定性解析与PreparedCommandInvocation；区分旧固定模式，runner拒绝未解析表单。2026-12-13完整检查实际PASS：默认／omit／空／false、精确UTF8、双预算、无I/O解析、无ID且不可Codable的执行DTO和真实Process argv均有执行证据；UI／恢复／自动化全链路仍由61.2–61.5承担。见[实际验证](../../../docs/implementation/authorized-validation-2026-12-13.md)。
+- [ ] 61.2 Commands编辑器支持表单定义／绑定／预览和失败保留；独立准备页统一Launcher／shortcut／Settings／Collection四入口，presented不造假任务。2026-12-12准备页／两阶段精确预览／四入口候选已接，参数快捷键跳过选区捕获；定义编辑器随后于2026-12-13接入会话草稿／结构化字段与绑定／独立模式／来源与准确ticket／预算，见[定义编辑候选](../../../docs/implementation/command-editor-2026-12-13.md)，仍未编译／交互验收。完整检查4GiB和Preview8GiB正常门禁均75，原生截图未运行，见[共享准备候选](../../../docs/implementation/command-preparation-2026-12-12.md)。
+- [ ] 61.3 准备身份／定义revision／贡献epoch／双击围栏与准确资源审批，intent失败零派发；历史形态与新attempt重新填写、不保存运行答案。候选含ABA、staging／pending关闭、同步最终准入、原intent链路、双owner文本预算、worker drain、形态回填、Terminal本次明确同意及参数输出不自动保留；回归已写未跑。2026-12-13直接CLI fresh attempt已接共享参数稿／封闭精确审阅票据／原恢复谱系与双owner预算，修正recent自失效、大form摘要及发布重入，见[历史参数新尝试候选](../../../docs/implementation/parameter-attempt-2026-12-13.md)。回归已写，正常空间门禁仍拒绝，未编译／原生验收，不能关闭。
 - [ ] 61.4 Workflow逐step typed绑定与人工输入、静态计划预检及Agent用户预绑定工具参数；模型不能自行改变argv，审批等于真实执行。
 - [ ] 61.5 同步配置／fingerprint／Envelope／导出及安装reader版本，保持旧固定命令语义；真实argv探针与所有失败／取消／恢复／答案不落盘回归，原生全部入口验证。2026-12-12候选已分配配置7／form指纹2／参数形态Envelope7／definitions4，Python probe与签名reader资格脚本同步；未编译或执行测试，见[格式接线与完整待办](../../../docs/implementation/command-parameter-format-2026-12-12.md)，后续新格式不得另行复用7。
 
@@ -511,7 +511,7 @@
 
 ## 63. 精确版本统一能力与窄TaskRuntime（完整目标7）
 
-- [ ] 63.1 建立typed text→text registry及trim v1冻结handler，错版／重复拒绝；保持旧Workflow trim字节／fingerprint／child回执和原预算。2026-12-12候选已写typed Input／Result、精确reference／冻结注册及旧Workflow编译／本地transform接线；新增版本／替换／Unicode／1MiB／持久屏障／child／材料／取消回归。正常4GiB测试门禁75、未编译；历史v1 golden及全部行为未实跑，不关闭。
+- [x] 63.1 建立typed text→text registry及trim v1冻结handler，错版／重复拒绝；保持旧Workflow trim字节／fingerprint／child回执和原预算。2026-12-13完整检查实际PASS，包含精确版本／替换／Unicode／1MiB／持久屏障／child／材料／取消及RunDefinitionFingerprintTests的v1 golden；Tools／Launcher／Agent投影与TaskRuntime仍由63.2–63.5承担。见[实际验证](../../../docs/implementation/authorized-validation-2026-12-13.md)。
 - [ ] 63.2 由同一合同投影Tools／Launcher／shortcut／Workflow；导航不隐式取上下文或执行，停用与在途冻结按既有caller分别校验。
 - [ ] 63.3 Agent增加默认空、精确版本的独立内置allowlist及Broker投影；配置／导出／reader和fingerprint明确迁移，不自动扩大固定只读Agent。
 - [ ] 63.4 先提取worker Ticket／取消策略／drain；同步迁移所有taskHandles写入与保护读取，保留UI唯一任务集合与现有InvocationStore真值。
