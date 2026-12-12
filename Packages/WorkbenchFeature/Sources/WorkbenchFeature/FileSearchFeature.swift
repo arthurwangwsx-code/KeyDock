@@ -75,6 +75,8 @@ struct FileSearchCommandProvider: CommandProviding {
             } catch { if !Task.isCancelled, generation == token { notice = L("Search scope is unavailable or changed. Choose the folder again.") } }
         }
     }
+    /// 离开页面只取消仍在运行的查询；已完成结果仍由原范围和epoch在使用时复核。
+    func cancelPendingSearch() { if busy { cancel() } }
     func cancel() { generation = UUID(); operation?.cancel(); operation = nil; report = nil; selectionPlan = nil; resultItems = [:]; busy = false }
     deinit { operation?.cancel() }
 }
@@ -102,6 +104,12 @@ extension WorkbenchModel {
             let plan = try contributions.queryPlan(configuration:configuration,snapshot:snapshot,files:session.service,options:.init(resultLimit:50,minimumQueryCharacters:1))
             session.search(plan:plan,stillEnabled:{ [weak self] in self?.contributionEpoch == snapshot.epoch && self?.configuration.searchFolders == folders })
         } catch { session.cancel(); contributionUnavailable() }
+    }
+    func reconcileFileSearch(_ session: FileSearchSession) {
+        guard let plan = session.selectionPlan else { return }
+        guard plan.epoch != contributionEpoch || !isContributionEnabled(BuiltinContributionID.files) else { return }
+        session.cancel()
+        session.notice = L("Search settings changed. Search again to refresh results.")
     }
     func revealFileResult(_ result:FileSearchResult,in session:FileSearchSession) {
         guard let report = session.report, report.results.contains(result), let plan = session.selectionPlan,

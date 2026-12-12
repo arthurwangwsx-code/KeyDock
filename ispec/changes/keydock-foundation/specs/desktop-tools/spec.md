@@ -1,5 +1,25 @@
 ## ADDED Requirements
 
+### Requirement: 可发现的工具目录与有状态详情
+
+Tools SHALL 提供八类工具的可搜索目录与单项详情，导航状态属于各WorkspaceSession；切换、返回目录或过滤 MUST 保留已有输入、编辑稿、来源和未显式清除的结果，不创建第二份业务状态或自动执行能力。
+
+#### Scenario: Launcher深链命中工具详情
+- **WHEN** 用户从Launcher或集合入口打开指定URL动作／命令集合
+- **THEN** 工作区显示对应子工具与准确对象，不把新建稿变成编辑稿，也不因目录过滤隐藏目标
+
+#### Scenario: MCP内容可见且只有一个输入槽
+- **WHEN** 用户明确预览MCP资源或提示词，结果在当前来源与context generation仍有效时接纳
+- **THEN** MCP详情与Text/OCR详情呈现同一份正文和来源；清除／修改继续拒绝迟到内容，任何AI发送仍须用户明确选择动作
+
+#### Scenario: 离开文件搜索详情
+- **WHEN** 正在搜索文件时离开该工具或工作区
+- **THEN** 原FileSearchSession的worker按既有取消围栏收口，不新建session，不清除其他工具草稿，也不取消无关Agent或MCP任务
+
+#### Scenario: 无匹配与停用工具
+- **WHEN** 用户过滤目录没有结果，或内置能力被停用
+- **THEN** 页面显示明确无匹配／停用原因及恢复入口；搜索只改变目录投影，停用仍遵循原能力合同，不能靠导航绕过
+
 ### Requirement: 有界剪贴板面板
 独立剪贴板面板 SHALL 使用当前屏幕可用区域并保留安全边距，窄宽时调整历史栏与底栏，完整预览及合并控制可滚动到达；普通应用与DesktopReview共用几何。仅调整几何 MUST NOT 重新捕获原目标、改变查询／选择或提交身份、产生复制／插入。
 

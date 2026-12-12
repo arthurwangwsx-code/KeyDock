@@ -242,7 +242,8 @@ extension WorkbenchModel {
         guard let catalog = mcpResources[id], let selection = try? catalog.select(uri:uri), let selectedName = catalog.resources.first(where:{$0.uri == uri})?.name else { return }
         var context: UUID?
         let token = mcpGeneration, sourceName = (configuration.mcpServers.first(where:{$0.id == id})?.name ?? L("MCP resource")) + " · " + selectedName
-        performMCPContext(id,prepare:{ context = self.beginTextContextImport(session); return context != nil }) { client,_ in
+        performMCPContext(id,prepare:{ context = self.beginTextContextImport(session); return context != nil },
+                          isCurrent: { context.map { session.contextGeneration == $0 } ?? false }) { client,_ in
             guard let context else { return }
             let result = try await client.readResource(selection:selection)
             guard !Task.isCancelled,!self.isShuttingDown,self.mcpGeneration == token,session.contextGeneration == context else { return }
@@ -256,25 +257,37 @@ extension WorkbenchModel {
             guard arguments.utf8.count <= 65_536 else { throw MCPClientError.limitExceeded }
             values = try JSONDecoder().decode([String:String].self,from:Data(arguments.utf8))
             try prompt.validateArguments(values)
-        } catch { settingsNoticeMessage = noticeKey("MCP content could not be loaded. Refresh the source and try again."); return }
+        } catch { reportMCPContentFailure(); return }
         var context: UUID?
         let token = mcpGeneration, sourceName = (configuration.mcpServers.first(where:{$0.id == id})?.name ?? L("MCP prompt")) + " · " + name
-        performMCPContext(id,prepare:{ context = self.beginTextContextImport(session); return context != nil }) { client,_ in
+        performMCPContext(id,prepare:{ context = self.beginTextContextImport(session); return context != nil },
+                          isCurrent: { context.map { session.contextGeneration == $0 } ?? false }) { client,_ in
             guard let context else { return }
             let result = try await client.getPrompt(selection:selection,arguments:values)
             guard !Task.isCancelled,!self.isShuttingDown,self.mcpGeneration == token,session.contextGeneration == context else { return }
             if self.commitTextContext(result.messages.map{"["+$0.role.rawValue+"]\n"+$0.text}.joined(separator:"\n\n"),kind:.mcpPrompt,name:sourceName,session:session,token:context,mcpSourceID:id) { self.onOpenWorkspace?(.tools) }
         }
     }
-    private func performMCPContext(_ id: UUID, prepare:@MainActor ()->Bool = { true }, operation:@escaping @MainActor (MCPHTTPClient,MCPExplicitSourceSelection) async throws->Void) {
+    private func performMCPContext(_ id: UUID, prepare:@MainActor ()->Bool = { true },
+                                   isCurrent: @escaping @MainActor ()->Bool = { true },
+                                   operation:@escaping @MainActor (MCPHTTPClient,MCPExplicitSourceSelection) async throws->Void) {
         guard !isDesktopReview else { desktopReviewUnavailable(); return }
         guard !isShuttingDown,!mcpBusy,!mcpSessionDisabled.contains(id),let client = mcpClients[id],let source = configuration.mcpServers.first(where:{$0.id == id && $0.enabled}),source == client.configuration else { return }
         mcpBusy = true
         guard prepare() else { mcpBusy = false; return }
+        let generation = mcpGeneration
         mcpConnectionTask = Task { [weak self] in
             guard let self else { return }; defer { mcpBusy = false; mcpConnectionTask = nil }
             do { try await operation(client,.init(serverID:id,configurationRevision:source.revision)); try Task.checkCancellation() }
-            catch { if !isShuttingDown { settingsNoticeMessage = noticeKey("MCP content could not be loaded. Refresh the source and try again.") } }
+            catch {
+                if !isShuttingDown, !Task.isCancelled, !(error is CancellationError), mcpGeneration == generation, isCurrent() {
+                    reportMCPContentFailure()
+                }
+            }
         }
+    }
+    private func reportMCPContentFailure() {
+        let notice = noticeKey("MCP content could not be loaded. Refresh the source and try again.")
+        settingsNoticeMessage = notice; workspaceNoticeMessage = notice
     }
 }

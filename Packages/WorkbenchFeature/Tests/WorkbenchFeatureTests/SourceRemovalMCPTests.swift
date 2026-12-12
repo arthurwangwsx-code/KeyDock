@@ -6,6 +6,42 @@ import MCPAdapters
 @testable import WorkbenchFeature
 
 @MainActor @Suite(.serialized) struct SourceRemovalMCPTests {
+    enum ReadFailureMoment: CaseIterable, Equatable, Sendable { case cancelled, replacedGeneration, editedInput, currentFailure }
+    @Test(arguments: ReadFailureMoment.allCases)
+    func contentFailureOnlyReportsForTheCurrentUncancelledRequest(_ moment: ReadFailureMoment) async throws {
+        try await withSourceRemovalFixture { f, _ in
+            let source = try makeRemovalMCP(in: f), gate = SourceRemovalGate(), session = WorkspaceSession()
+            defer { Task { await gate.release() } }
+            let client = try MCPHTTPClient(configuration: source, transport: SourceRemovalTransport(readGate: gate, failRead: true))
+            _ = try await client.discover()
+            let catalog = try await client.listResources(selection: .init(serverID: source.id, configurationRevision: source.revision))
+            f.store.mcpClients[source.id] = client; f.store.mcpResources[source.id] = catalog
+            let token = try #require(f.store.beginTextContextImport(session))
+            #expect(f.store.commitTextContext("Keep synthetic input", kind: .textFile, name: "Prior.txt", session: session, token: token))
+            var input = session.toolsInput
+            let notice = LocalizedNotice.verbatim("Keep current synthetic notice")
+            f.store.workspaceNoticeMessage = notice; f.store.settingsNoticeMessage = notice
+            f.store.readMCPResource(source.id, uri: "synthetic://owned/text", session: session)
+            let worker = try #require(f.store.mcpConnectionTask)
+            try await f.eventually { await gate.entered }
+            switch moment {
+            case .cancelled: worker.cancel()
+            case .replacedGeneration: f.store.mcpGeneration = UUID()
+            case .editedInput: f.store.editToolsInput("New synthetic input", session: session); input = session.toolsInput
+            case .currentFailure: break
+            }
+            await gate.release(); await worker.value
+            #expect(!f.store.mcpBusy && f.store.mcpConnectionTask == nil)
+            #expect(session.toolsInput.revision == input.revision && session.toolsText == input.text)
+            if moment == .currentFailure {
+                #expect(!f.store.workspaceNotice.isEmpty && f.store.workspaceNoticeMessage != notice)
+                #expect(f.store.workspaceNoticeMessage == f.store.settingsNoticeMessage)
+            } else {
+                #expect(f.store.workspaceNoticeMessage == notice && f.store.settingsNoticeMessage == notice)
+            }
+        }
+    }
+
     @Test(arguments: [false, true])
     func storedSourceOrOnlyNamespaceToolReferencesBlockWithoutRevocation(_ toolOnly: Bool) async throws {
         try await withSourceRemovalFixture { f, relay in
