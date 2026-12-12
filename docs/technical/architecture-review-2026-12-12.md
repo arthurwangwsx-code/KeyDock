@@ -2,6 +2,8 @@
 
 日期：2026-12-12。源码基线 `d116f51`。只读审查模块与真实调用链；未用新构建或测试结果证明运行时性能。产品与页面规划见[整体规划](../product/release-plan-2026-12-12.md)。
 
+后续候选增量：[CLI参数Core](../implementation/command-parameter-core-2026-12-12.md)与[精确版本文本能力／Workflow trim](../implementation/typed-text-capability-2026-12-12.md)已写，均未编译。后者增加AutomationCore→CommandCore单向依赖；原Contribution目录三类、全局Store及跨入口合同仍未全面统一，下文基线发现不因此整体关闭。
+
 ## 结论
 
 原生模块化单体足以继续交付和维护近期的 macOS 快捷操作产品，不需要重写。搜索 Provider、AI Provider／Transport、执行策略、任务回执、窗口会话及共享原生 UI 都有可复用边界。

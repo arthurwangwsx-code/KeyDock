@@ -66,7 +66,7 @@ public enum WorkflowRunner {
             case .transform(let transform):
                 let transformed: String
                 switch transform {
-                case .trim: transformed = stepInput.trimmingCharacters(in: .whitespacesAndNewlines)
+                case .trim: transformed = plan.trim(stepInput)
                 case .uppercase: transformed = stepInput.uppercased()
                 case .lowercase: transformed = stepInput.lowercased()
                 }

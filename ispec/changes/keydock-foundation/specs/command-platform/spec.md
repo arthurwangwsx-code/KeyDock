@@ -1,5 +1,24 @@
 ## ADDED Requirements
 
+### Requirement: 精确版本文本能力合同
+系统 SHALL 为编译期受信的text到text能力复用现有命令reference／action合同，按完整ID及版本解析并冻结实际handler；注册目录本身不授予执行范围、预算或结果写入权限。
+
+#### Scenario: 重复或缺少精确版本
+- **WHEN** 注册同一ID／版本两次，或调用方需要v1而目录只有v2
+- **THEN** 明确拒绝，不静默去重或回退最新版；不同版本可以同时注册，目录最多128项且显示顺序确定
+
+#### Scenario: 冻结后替换目录
+- **WHEN** 新目录发布同一reference的另一个注册实现
+- **THEN** 已编译计划继续持有原函数和注册身份，不能在执行时重新查目录；运行期注册身份不写入持久定义或当作授权
+
+#### Scenario: typed纯文本与调用方预算
+- **WHEN** 宿主执行已冻结文本能力
+- **THEN** 仅通过TextCapabilityInput／Result传递文字，空结果合法，Unicode字节不被类型相等折叠；调用方继续拥有输入／累计输出／时间／取消／权限与去向合同，不承诺任意同步handler可强制抢占
+
+#### Scenario: 旧Workflow trim接入
+- **WHEN** 编译和执行含trim的旧Workflow
+- **THEN** 仅在编译时冻结trim v1，运行仍为本地transform；保持定义编码、步骤ID、无外部child、checkpoint／材料顺序及原最高1MiB输入预算，输出仍由Runner累计裁断；无trim流程不要求该版本
+
 ### Requirement: 已保存动作的完整移除
 系统 SHALL 提供保存命令与AI动作的独立移除审阅，检查类型化引用并在同一可补偿事务中清理定义、准确命令ID的快捷键、收藏、别名和最近项；在途快照及历史保留。
 

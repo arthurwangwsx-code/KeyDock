@@ -34,6 +34,8 @@ Workflow按step保存typed literal／stepInput／promptAtRun绑定，同一命�
 
 ## B. 统一能力纵切：trim v1
 
+后续增量：已有[typed文本能力与Workflow候选](../implementation/typed-text-capability-2026-12-12.md)，以原有reference／action合同冻结trim v1；原Workflow路径已写接线但未编译／运行。Tools、Launcher／shortcut、Agent默认空allowlist与TaskRuntime义务仍在63.2–63.5。
+
 选已有Workflow文本trim为首样例，纯text→text、不读取剪贴板／选区／文件或执行Process。CommandCore提供精确版本注册及类型化`TextCapabilityInput/Result`和冻结handler；重复、缺失或错版拒绝，不回退最新版。
 
 同一handler投影到Tools、Launcher／shortcut、Workflow与Agent。导航入口默认只打开工具输入，不隐式捕获或执行。旧`.transform(.trim)`继续映射trim v1，保留定义字节、fingerprint、步骤ID和本地变换无child回执规则；不改成external step，不降低原Workflow输入预算。

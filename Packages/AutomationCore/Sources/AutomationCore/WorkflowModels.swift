@@ -1,4 +1,5 @@
 import Foundation
+import CommandCore
 
 public enum WorkflowTextTransform: String, Codable, Sendable, CaseIterable { case trim, uppercase, lowercase }
 public enum WorkflowInputBinding: Codable, Sendable, Equatable {
@@ -48,8 +49,19 @@ public struct WorkflowPlan: Sendable, Equatable {
     public let definition: WorkflowDefinition
     public let limits: WorkflowLimits
     public let allowsInteraction: Bool
-    init(definition: WorkflowDefinition, limits: WorkflowLimits, allowsInteraction: Bool) {
+    private let trimCapability: FrozenTextCapability?
+    fileprivate init(definition: WorkflowDefinition, limits: WorkflowLimits, allowsInteraction: Bool, trimCapability: FrozenTextCapability?) {
+        precondition(trimCapability != nil || !definition.steps.contains { if case .transform(.trim) = $0.operation { true } else { false } })
         self.definition = definition; self.limits = limits; self.allowsInteraction = allowsInteraction
+        self.trimCapability = trimCapability
+    }
+    func trim(_ text: String) -> String {
+        guard let trimCapability else { preconditionFailure("Workflow trim was not compiled") }
+        return trimCapability.perform(.init(text: text)).text
+    }
+    public var textCapabilityReferences: [CommandExecutionReference] { trimCapability.map { [$0.descriptor.reference] } ?? [] }
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.definition == rhs.definition && lhs.limits == rhs.limits && lhs.allowsInteraction == rhs.allowsInteraction && lhs.trimCapability == rhs.trimCapability
     }
 
     /// 追踪初始输入是否会被宿主消费或成为最终输出；固定命令和人工输入形成数据屏障。
@@ -84,7 +96,8 @@ public enum WorkflowCompileError: Error, Sendable, Equatable {
 public enum WorkflowCompiler {
     public static func compile(_ definition: WorkflowDefinition,
                                availableCommandIDs: Set<UUID>, availableAIActionIDs: Set<UUID>,
-                               limits: WorkflowLimits = .init(), allowsInteraction: Bool = true) throws -> WorkflowPlan {
+                               limits: WorkflowLimits = .init(), allowsInteraction: Bool = true,
+                               textCapabilities: TextCapabilityRegistry? = nil) throws -> WorkflowPlan {
         guard !definition.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               definition.name.utf8.count <= 200 else { throw WorkflowCompileError.invalidName }
         guard definition.version > 0 else { throw WorkflowCompileError.invalidVersion }
@@ -108,7 +121,11 @@ public enum WorkflowCompiler {
             default: break
             }
         }
-        return WorkflowPlan(definition: definition, limits: limits, allowsInteraction: allowsInteraction)
+        let needsTrim = definition.steps.contains { if case .transform(.trim) = $0.operation { true } else { false } }
+        let trim: FrozenTextCapability?
+        if needsTrim { trim = try (textCapabilities ?? BuiltinTextCapabilities.registry).freeze(BuiltinTextCapabilities.trimV1) }
+        else { trim = nil }
+        return WorkflowPlan(definition: definition, limits: limits, allowsInteraction: allowsInteraction, trimCapability: trim)
     }
 }
 

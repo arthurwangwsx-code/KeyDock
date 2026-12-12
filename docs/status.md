@@ -1,5 +1,7 @@
 # 当前状态总账
 
+2026-12-12持续目标第五切片：从`da8a5a9`串行新增typed文本registry与trim v1，Workflow编译冻结实际函数，执行保留本地transform／checkpoint／child／材料及原预算路径；Package单向依赖、Unicode／版本／冻结／1MiB／故障回归已写。新4GiB定向仍正常门禁75，未编译；历史golden、完整回归、全部跨入口与原生资格继续开放。见[typed能力候选](implementation/typed-text-capability-2026-12-12.md)。没有批准空间例外或晋升master。
+
 2026-12-12持续目标第四切片：准确干净`b007ac6`及新增CLI参数Core均按原4GiB预算复查正常门禁，分别退出75、未编译。独立ExecutionCore候选已具typed字段、默认／omit、精确Unicode、输入／展开预算及Prepared执行DTO，十项行为测试已写；现有配置／runner尚未接入。只读盘点项目生成目录约4.5GB不足恢复准入，未清理；本轮4／8／2GiB任务例外请求尚未答复，未使用。见[参数Core合同与证据](implementation/command-parameter-core-2026-12-12.md)。原22页截图、主机／模型／安装资格与61完整链路仍开放。
 
 2026-12-12持续目标第三切片：集成分支从`6833471`串行推进Agent Run／Configure与Workflow Run／Edit／Schedules，固定运行栏，复用原草稿、模型解析、冻结运行和返回UUID。计划稿迁会话，审批常驻根，修正保存失败清编辑身份及计划模型预览；退出收口和有界长文候选已接线。原4GiB定向测试仍正常门禁75、未编译；静态与原生资格分别记录，master仍`c5f46d1`。见[候选实施记录](implementation/automation-workspaces-2026-12-12.md)，60与原八项完整目标保持开放。
