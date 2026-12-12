@@ -493,7 +493,7 @@
 
 ## 61. CLI运行时参数完整闭环（承接3.2与完整目标1）
 
-- [ ] 61.1 ExecutionCore定义有界typed字段／值／argv片段、确定性解析与PreparedCommandInvocation；区分旧固定模式，runner拒绝未解析表单。
+- [ ] 61.1 ExecutionCore定义有界typed字段／值／argv片段、确定性解析与PreparedCommandInvocation；区分旧固定模式，runner拒绝未解析表单。2026-12-12纯Core候选已写，含默认／omit／空／false、精确UTF8、双预算、无I/O路径及独立无保存ID执行DTO；新固定／表单解析测试正常门禁75、未编译。尚未接现有SavedCommand／runner／格式，不能关闭完整61.1。
 - [ ] 61.2 Commands编辑器支持表单定义／绑定／预览和失败保留；独立准备页统一Launcher／shortcut／Settings／Collection四入口，presented不造假任务。
 - [ ] 61.3 准备身份／定义revision／贡献epoch／双击围栏与准确资源审批，intent失败零派发；历史形态与新attempt重新填写、不保存运行答案。
 - [ ] 61.4 Workflow逐step typed绑定与人工输入、静态计划预检及Agent用户预绑定工具参数；模型不能自行改变argv，审批等于真实执行。

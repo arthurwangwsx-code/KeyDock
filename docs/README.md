@@ -4,6 +4,7 @@
 
 | 文档 | 用途 |
 |---|---|
+| [CLI参数纯Core候选](implementation/command-parameter-core-2026-12-12.md) | typed字段／答案／argv预算与Prepared所有权、旧固定兼容及未接线／未编译边界 |
 | [Agent与Workflow工作区模式候选](implementation/automation-workspaces-2026-12-12.md) | 运行／配置／计划职责、真实模型预览、计划稿与审批收口及未编译／未截图边界 |
 | [离线帮助、隐私与许可证候选](implementation/offline-information-2026-12-12.md) | About／Help原生阅读窗口、真实打包资源与版本、取消收口及未编译／未截图边界 |
 | [Tools目录与有状态详情实施](implementation/tools-directory-2026-12-12.md) | 持续目标首切片的真实代码、会话／深链／取消修正与未编译／未截图边界 |
