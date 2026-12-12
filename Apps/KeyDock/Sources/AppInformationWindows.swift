@@ -34,6 +34,8 @@ import WorkbenchFeature
             let hosting = NSHostingController(rootView: AppInformationView(session: session) { [weak window] in window?.performClose(nil) })
             hosting.sizingOptions = []; hosting.sceneBridgingOptions = []
             window.contentViewController = hosting; window.contentMinSize = NSSize(width: 480, height: 360)
+            // 安装controller会按其当前view尺寸重设窗口；AppKit在安装完成后恢复阅读尺寸。
+            window.setContentSize(NSSize(width: 680, height: 600))
             if let frame = anchor?.visibleFrame { window.setFrameOrigin(NSPoint(x: frame.midX - window.frame.width / 2, y: frame.midY - window.frame.height / 2)) }
             else { window.center() }
             entry = Entry(window: window, session: session); entries[topic] = entry
@@ -74,7 +76,10 @@ import WorkbenchFeature
         guard let screen else { return }
         let visible = screen.visibleFrame
         var frame = window.frame
-        frame.size.width = min(frame.width, visible.width); frame.size.height = min(frame.height, visible.height)
+        let minimum = window.frameRect(forContentRect: NSRect(origin: .zero, size: window.contentMinSize)).size
+        // 保留用户尺寸，同时修复过小的复用窗口；屏幕较小时仍以实际可见范围为上限。
+        frame.size.width = min(max(frame.width, minimum.width), visible.width)
+        frame.size.height = min(max(frame.height, minimum.height), visible.height)
         frame.origin.x = max(visible.minX, min(frame.minX, visible.maxX - frame.width))
         frame.origin.y = max(visible.minY, min(frame.minY, visible.maxY - frame.height))
         if frame != window.frame { window.setFrame(frame, display: false) }

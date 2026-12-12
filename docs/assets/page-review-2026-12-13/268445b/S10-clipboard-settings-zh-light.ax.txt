@@ -1,0 +1,57 @@
+Window: "剪贴板 — KeyDock", App: KeyDock Preview.
+0 标准窗口 剪贴板 — KeyDock, Secondary Actions: Raise
+	1 分离组
+		2 滚动区
+			3 列表 边栏
+				4 row (selectable) 通用
+				5 row (selectable) 快捷键
+				6 row (selectable) 内置工具
+				7 row (selectable) 应用动作
+				8 row (selectable) 桌面工作区
+				9 row (selectable) AI服务
+				10 row (selectable) AI动作
+				11 row (selectable) 命令
+				12 row (selectable) MCP 服务器
+				13 row (selected) 剪贴板
+				14 row (selectable) 隐私与权限
+				15 row (selectable) 关于
+		16 分离器 (disabled, settable, float) 219
+		17 滚动区 Secondary Actions: Scroll Up, Scroll Down
+			18 标题 历史面板操作
+			19 container
+				20 弹出式按钮 Return键动作, Value: 插入
+				21 弹出式按钮 合并分隔符, Value: 换行
+				22 文本 Command-Return执行另一项动作。Shift-Return将当前条目加入或移出有序合并清单。此设置不会开启剪贴板记录。
+			23 标题 剪贴板历史
+			24 container
+				25 转换 (disabled) 记录剪贴板, Value: off
+				26 文本 仅记录文本 · 保留 24 小时 · 最多 500 条 · 单条 1 MiB · 文本总量 32 MiB。固定条目计入容量并保留至手动删除；剩余空间不足时不接纳新条目，也不删除原有历史。跳过带隐藏或临时标记的内容；部分应用不会标记敏感信息。
+			27 标题 排除的应用
+			28 container
+				29 滚动区 Secondary Actions: Scroll Up, Scroll Down
+					30 文本输入区 (settable) Description: 排除的应用, Value: com.1password.1password
+com.agilebits.onepassword7
+com.bitwarden.desktop
+com.apple.keychainaccess
+					31 滚动条 (disabled, settable, float) 0
+				32 按钮 保存排除列表
+			33 滚动条 (settable, float) 0
+				34 值指示器 (settable, float) 0
+				35 增箭头按钮
+				36 减箭头按钮
+				37 增页面按钮
+				38 减页面按钮
+	39 关闭按钮
+	40 文本 剪贴板 — KeyDock
+41 menu bar
+	42 KeyDockPreview
+	43 文件
+	44 编辑
+	45 显示
+	46 预览
+	47 帮助
+
+Selected:
+	13 row (selected)
+
+Note: Pay special attention to the content selected by the user. If the user asks a question or refers to the content they are looking at on-screen, they might be referring to the selected content (but they might be referring to something else that's visible, too).

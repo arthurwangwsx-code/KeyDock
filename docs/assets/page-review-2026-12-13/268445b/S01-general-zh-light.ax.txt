@@ -1,0 +1,48 @@
+Window: "通用 — KeyDock", App: KeyDock Preview.
+0 标准窗口 通用 — KeyDock, Secondary Actions: Raise
+	1 分离组
+		2 滚动区
+			3 列表 边栏
+				4 row (selected) 通用
+				5 row (selectable) 快捷键
+				6 row (selectable) 内置工具
+				7 row (selectable) 应用动作
+				8 row (selectable) 桌面工作区
+				9 row (selectable) AI服务
+				10 row (selectable) AI动作
+				11 row (selectable) 命令
+				12 row (selectable) MCP 服务器
+				13 row (selectable) 剪贴板
+				14 row (selectable) 隐私与权限
+				15 row (selectable) 关于
+		16 分离器 (disabled, settable, float) 219
+		17 滚动区
+			18 文本 隔离预览：已停用剪贴板与选区采集、权限请求和凭据存储。
+			19 标题 外观与语言
+			20 container
+				21 弹出式按钮 语言, Value: 跟随系统
+				22 弹出式按钮 外观, Value: 跟随系统
+			23 标题 启动台
+			24 container
+				25 文本 全局快捷键
+				26 按钮 ⌥Space, Description: 录制快捷键
+				27 文本 已向 macOS 注册
+			28 标题 应用列表
+			29 container
+				30 文本 本机应用列表会自动更新。若找不到刚安装的应用，请尝试手动刷新。
+				31 按钮 刷新应用列表
+			32 文本 搜索和快捷操作位于启动台；在此管理设置，长任务在工作区继续运行。
+	33 关闭按钮
+	34 文本 通用 — KeyDock
+35 menu bar
+	36 KeyDockPreview
+	37 文件
+	38 编辑
+	39 显示
+	40 预览
+	41 帮助
+
+Selected:
+	4 row (selected)
+
+Note: Pay special attention to the content selected by the user. If the user asks a question or refers to the content they are looking at on-screen, they might be referring to the selected content (but they might be referring to something else that's visible, too).

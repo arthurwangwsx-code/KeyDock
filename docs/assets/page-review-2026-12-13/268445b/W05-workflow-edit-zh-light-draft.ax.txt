@@ -1,0 +1,55 @@
+Window: "工作区 — KeyDock", App: KeyDock Preview.
+0 标准窗口 工作区 — KeyDock, Secondary Actions: Raise
+	1 分离组
+		2 滚动区
+			3 列表 边栏
+				4 row (selectable) 任务
+				5 row (selectable) 已保存内容
+				6 row (selectable) AI 工作台
+				7 row (selectable) Agent 工作台
+				8 row (selected) 工作流
+				9 row (selectable) 使用分析
+				10 row (selectable) 工具
+				11 row (selectable) 剪贴板历史
+		12 分离器 (disabled, settable, float) 189
+		13 container
+			14 标题 工作流
+			15 文本 尚未保存
+			16 弹出式按钮 工作流, Value: 未保存的工作流
+			17 工作流工作区模式
+				18 单选按钮 Description: 运行, Value: 0
+				19 单选按钮 Description: 编辑, Value: 1
+				20 单选按钮 Description: 计划任务, Value: 0
+			21 滚动区
+				22 标题 工作流
+				23 container
+					24 文本栏 (settable) 名称
+					25 按钮 新建工作流
+					26 按钮 保存工作流
+					27 文本 步骤使用已保存命令和 AI 动作的固定快照。开始前请检查命令。只有将整个参数写为 {{input}}，才会传入本步骤的输入；Shell 模式命令不能使用此占位符。
+				28 container
+					29 标题 步骤 1
+					30 按钮 (disabled) Description: 上移步骤 · 步骤 1, ID: arrow.up
+					31 按钮 (disabled) Description: 下移步骤 · 步骤 1, ID: arrow.down
+					32 按钮 移除 · 步骤 1
+					33 弹出式按钮 动作, Description: 动作 · 步骤 1, Value: 去除首尾空白
+					34 弹出式按钮 输入来源, Description: 输入来源 · 步骤 1, Value: 工作流输入
+				35 按钮 添加步骤
+	36 工具栏
+		37 按钮 设置
+	38 关闭按钮
+	39 缩放按钮
+	40 最小化按钮
+	41 文本 工作区 — KeyDock
+42 menu bar
+	43 KeyDockPreview
+	44 文件
+	45 编辑
+	46 显示
+	47 预览
+	48 帮助
+
+Selected:
+	8 row (selected)
+
+Note: Pay special attention to the content selected by the user. If the user asks a question or refers to the content they are looking at on-screen, they might be referring to the selected content (but they might be referring to something else that's visible, too).

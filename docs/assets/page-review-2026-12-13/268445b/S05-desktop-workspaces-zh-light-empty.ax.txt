@@ -1,0 +1,37 @@
+Window: "桌面工作区 — KeyDock", App: KeyDock Preview.
+0 标准窗口 桌面工作区 — KeyDock, Secondary Actions: Raise
+	1 分离组
+		2 滚动区
+			3 列表 边栏
+				4 row (selectable) 通用
+				5 row (selectable) 快捷键
+				6 row (selectable) 内置工具
+				7 row (selectable) 应用动作
+				8 row (selected) 桌面工作区
+				9 row (selectable) AI服务
+				10 row (selectable) AI动作
+				11 row (selectable) 命令
+				12 row (selectable) MCP 服务器
+				13 row (selectable) 剪贴板
+				14 row (selectable) 隐私与权限
+				15 row (selectable) 关于
+		16 分离器 (disabled, settable, float) 219
+		17 滚动区
+			18 标题 桌面工作区
+			19 container
+				20 text 按顺序应用一组应用与窗口布局，也可为其设置独立快捷键。保存定义不会启动应用或移动窗口。 尚无桌面工作区
+				21 按钮 添加桌面工作区
+	22 关闭按钮
+	23 文本 桌面工作区 — KeyDock
+24 menu bar
+	25 KeyDockPreview
+	26 文件
+	27 编辑
+	28 显示
+	29 预览
+	30 帮助
+
+Selected:
+	8 row (selected)
+
+Note: Pay special attention to the content selected by the user. If the user asks a question or refers to the content they are looking at on-screen, they might be referring to the selected content (but they might be referring to something else that's visible, too).

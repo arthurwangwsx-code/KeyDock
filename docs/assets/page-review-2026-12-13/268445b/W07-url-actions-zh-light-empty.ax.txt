@@ -1,0 +1,41 @@
+Window: "工作区 — KeyDock", App: KeyDock Preview.
+0 标准窗口 工作区 — KeyDock, Secondary Actions: Raise
+	1 分离组
+		2 滚动区
+			3 列表 边栏
+				4 row (selectable) 任务
+				5 row (selectable) 已保存内容
+				6 row (selectable) AI 工作台
+				7 row (selectable) Agent 工作台
+				8 row (selectable) 工作流
+				9 row (selectable) 使用分析
+				10 row (selected) 工具
+				11 row (selectable) 剪贴板历史
+		12 分离器 (disabled, settable, float) 189
+		13 container
+			14 按钮 全部工具
+			15 文本 URL 动作
+			16 滚动区
+				17 标题 URL 动作
+				18 container
+					19 文本 新建 URL 动作
+					20 文本栏 (settable) URL 动作名称
+					21 文本栏 (settable) URL 或模板
+					22 文本 例如：https://example.com/search?q={query}。搜索内容会进行百分号编码，不接受脚本和自定义 URL 协议。
+					23 按钮 保存 URL 动作
+					24 按钮 新建 URL 动作
+	25 工具栏
+		26 按钮 设置
+	27 关闭按钮
+	28 缩放按钮
+	29 最小化按钮
+	30 文本 工作区 — KeyDock
+31 menu bar
+	32 KeyDockPreview
+	33 文件
+	34 编辑
+	35 显示
+	36 预览
+	37 帮助
+
+The focused UI element is 0 标准窗口 工作区 — KeyDock, Secondary Actions: Raise

@@ -1,0 +1,39 @@
+Window: "工作区 — KeyDock", App: KeyDock Preview.
+0 标准窗口 工作区 — KeyDock, Secondary Actions: Raise
+	1 分离组
+		2 滚动区
+			3 列表 边栏
+				4 row (selectable) 任务
+				5 row (selectable) 已保存内容
+				6 row (selectable) AI 工作台
+				7 row (selectable) Agent 工作台
+				8 row (selectable) 工作流
+				9 row (selectable) 使用分析
+				10 row (selected) 工具
+				11 row (selectable) 剪贴板历史
+		12 分离器 (disabled, settable, float) 189
+		13 container
+			14 按钮 全部工具
+			15 文本 文件搜索
+			16 滚动区
+				17 标题 文件搜索
+				18 container
+					19 文本 仅在所选文件夹中搜索文件名。跳过隐藏文件、软件包和符号链接。选择结果可在 Finder 中显示其位置。
+					20 按钮 添加搜索文件夹
+					21 文本栏 (settable) 文件名
+					22 按钮 (disabled) 搜索
+	23 工具栏
+		24 按钮 设置
+	25 关闭按钮
+	26 缩放按钮
+	27 最小化按钮
+	28 文本 工作区 — KeyDock
+29 menu bar
+	30 KeyDockPreview
+	31 文件
+	32 编辑
+	33 显示
+	34 预览
+	35 帮助
+
+The focused UI element is 0 标准窗口 工作区 — KeyDock, Secondary Actions: Raise

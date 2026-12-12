@@ -1,0 +1,49 @@
+Window: "许可证 — KeyDock", App: KeyDock Preview.
+0 标准窗口 许可证 — KeyDock, Secondary Actions: Raise
+	1 container
+		2 标题 许可证
+		3 文本 以下为随本应用打包的许可证原文。
+		4 滚动区 Secondary Actions: Scroll Up, Scroll Down
+			5 文本输入区 Description: 许可证, Value: MIT License
+
+Copyright (c) 2026 KeyDock contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+			6 滚动条 (settable, float) 0
+				7 值指示器 (settable, float) 0
+				8 增箭头按钮
+				9 减箭头按钮
+				10 增页面按钮
+				11 减页面按钮
+		12 文本 0.1.0-alpha.33 (33)
+			13 文本 0.1.0-alpha.33 (33)
+		14 按钮 关闭
+	15 关闭按钮
+	16 缩放按钮
+	17 最小化按钮
+18 menu bar
+	19 KeyDockPreview
+	20 文件
+	21 编辑
+	22 显示
+	23 预览
+	24 帮助
+
+The focused UI element is 0 标准窗口 许可证 — KeyDock, Secondary Actions: Raise

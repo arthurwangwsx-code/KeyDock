@@ -1,0 +1,51 @@
+Window: "工作区 — KeyDock", App: KeyDock Preview.
+0 标准窗口 工作区 — KeyDock, Secondary Actions: Raise
+	1 分离组
+		2 滚动区
+			3 列表 边栏
+				4 row (selectable) 任务
+				5 row (selectable) 已保存内容
+				6 row (selectable) AI 工作台
+				7 row (selectable) Agent 工作台
+				8 row (selected) 工作流
+				9 row (selectable) 使用分析
+				10 row (selectable) 工具
+				11 row (selectable) 剪贴板历史
+		12 分离器 (disabled, settable, float) 189
+		13 container
+			14 标题 工作流
+			15 文本 尚未保存
+			16 弹出式按钮 工作流, Value: 未保存的工作流
+			17 工作流工作区模式
+				18 单选按钮 Description: 运行, Value: 1
+				19 单选按钮 Description: 编辑, Value: 0
+				20 单选按钮 Description: 计划任务, Value: 0
+			21 滚动区
+				22 标题 工作流输入
+				23 滚动区 Secondary Actions: Scroll Up, Scroll Down
+					24 文本输入区 (settable) 工作流输入
+					25 滚动条 (disabled, settable, float) 0
+				26 标题 下次运行 · 当前草稿
+				27 container
+					28 text 运行使用当前草稿，包括未保存修改。启动时冻结本次配置，后续编辑只影响新运行。 无法启动工作流。请检查步骤和 AI 配置。
+					29 按钮 编辑工作流
+			30 文本 运行前请核对当前草稿。
+			31 按钮 (disabled) 运行工作流
+	32 工具栏
+		33 按钮 设置
+	34 关闭按钮
+	35 缩放按钮
+	36 最小化按钮
+	37 文本 工作区 — KeyDock
+38 menu bar
+	39 KeyDockPreview
+	40 文件
+	41 编辑
+	42 显示
+	43 预览
+	44 帮助
+
+Selected:
+	8 row (selected)
+
+Note: Pay special attention to the content selected by the user. If the user asks a question or refers to the content they are looking at on-screen, they might be referring to the selected content (but they might be referring to something else that's visible, too).

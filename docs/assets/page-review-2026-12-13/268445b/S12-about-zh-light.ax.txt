@@ -1,0 +1,41 @@
+Window: "关于 — KeyDock", App: KeyDock Preview.
+0 标准窗口 关于 — KeyDock, Secondary Actions: Raise
+	1 分离组
+		2 滚动区
+			3 列表 边栏
+				4 row (selectable) 通用
+				5 row (selectable) 快捷键
+				6 row (selectable) 内置工具
+				7 row (selectable) 应用动作
+				8 row (selectable) 桌面工作区
+				9 row (selectable) AI服务
+				10 row (selectable) AI动作
+				11 row (selectable) 命令
+				12 row (selectable) MCP 服务器
+				13 row (selectable) 剪贴板
+				14 row (selectable) 隐私与权限
+				15 row (selected) 关于
+		16 分离器 (disabled, settable, float) 219
+		17 滚动区
+			18 container
+				19 图像 Description: 实心正方形中的Command键符号, ID: command.square.fill
+				20 text KeyDock 键盘操作工作台 0.1.0-alpha.33 (33)
+				21 按钮 KeyDock 帮助
+				22 按钮 隐私与数据
+				23 按钮 许可证
+				24 link Description: arthur.wang.wsx@gmail.com, Value: mailto:arthur.wang.wsx@gmail.com
+				25 文本 技术支持、反馈与隐私请求
+	26 关闭按钮
+	27 文本 关于 — KeyDock
+28 menu bar
+	29 KeyDockPreview
+	30 文件
+	31 编辑
+	32 显示
+	33 预览
+	34 帮助
+
+Selected:
+	15 row (selected)
+
+Note: Pay special attention to the content selected by the user. If the user asks a question or refers to the content they are looking at on-screen, they might be referring to the selected content (but they might be referring to something else that's visible, too).

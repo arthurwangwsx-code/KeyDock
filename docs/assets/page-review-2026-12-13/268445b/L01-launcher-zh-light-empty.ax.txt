@@ -1,0 +1,2 @@
+There has been no change in the accessibility tree for Window: "KeyDock".
+The focused UI element is 3 文本栏 (settable) 搜索应用、窗口或动作

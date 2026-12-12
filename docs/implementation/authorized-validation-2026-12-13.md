@@ -31,6 +31,29 @@
 
 59.4、61.1、63.1的独立代码／回归范围已具有本次真实证据；旧Workflow v1 golden、精确版本／冻结handler与兼容运行均实际通过。其余状态按唯一iSpec任务账本分别推进，不能用完整check整体关闭59–63或八项产品目标。
 
-根Package不编译`Apps/KeyDock`。本次完整check尚不证明Xcode App可构建、打包资源可读、原生窗口可用或22页视觉通过；下阶段先提交已检查候选、构建准确来源Preview，再运行隔离native-review并采集真实窗口截图和AX观察。此前的正式安装、最低系统、真实模型质量、至少8小时含睡眠唤醒及签名发行／升级回退缺口继续保留。
+根Package不编译`Apps/KeyDock`。完整check之后，已检查候选提交为`268445b7cec41063a4f32a60d986d1fbcf5dcccb`，工作区干净；准确来源的Xcode优化Preview实际构建通过。此前的正式安装、最低系统、真实模型质量、至少8小时含睡眠唤醒及签名发行／升级回退缺口继续保留。
 
 WIP只用HEAD＋dirty不能区分两份内容，因此验证期间主Agent保持源码单写且冻结，原始日志与当前diff共同保留；后续原生观察优先绑定干净提交及实际bundle SHA。没有推送、发布或将Git结果当作产品验收。
+
+## 准确来源的App构建
+
+`build --profile preview --configuration Release`实际退出0，日志`.local/pipeline/20261212T214318935128Z/`，共享receipt `run-f3c1b62232244fb9a41593a66ba11fac`，compile测量`d2c17ab4-7386-4b31-a58e-3cbe24984771`，同一apply attempt。使用原8GiB预算、2CPU／4GiB内存，实际优化及内部线程围栏均通过；没有创建新的checkout或Agent缓存。
+
+| 身份 | 实际值 |
+|---|---|
+| App | `build/pipeline/preview/KeyDock Preview.app` |
+| Bundle／架构 | `com.arthurwangwsx.KeyDock.preview`／arm64 |
+| 来源 | `268445b7cec41063a4f32a60d986d1fbcf5dcccb`，`source_dirty=false` |
+| 版本 | `0.1.0-alpha.33`／build33；本轮开发Preview，不是新的正式发行 |
+| Binary SHA-256 | `dd1d3da42250a51d6dfd538a250c73c523466f322b7eddb1fab41b4b0b705e72` |
+| Bundle SHA-256 | `33bc814032300d0bd014d8d95454363dc399f76a4d473211c3fc4a5bfb08157b` |
+| 签名 | ad-hoc／hardened runtime；没有公证资格 |
+| 数据合同 | configuration写7／读1–7；Invocation Envelope读写1–7；TaskMaterial读写1 |
+
+完整事实文件为`build/pipeline/preview/build-result.json`。App编译通过不证明资源阅读、原生交互或22页视觉通过。第一次2GiB原生启动准入`run-330aa8fb624e43c5a51be09c42c67016`因共享CPU／内存容量等待60秒退出75，测量`743135c2-9bc5-4bb1-a5a8-5464374ee2a4`；空间例外已生效，该轮App未启动。原生截图仍由独立运行及逐页观察记录证明。
+
+## 原生发现修复后的完整检查
+
+268445b首轮38张截图发现信息窗口初开阅读失败及两页新建空圆，串行修改三个UI源文件后，补齐Workbench模块的“New command”中英key。第一轮因缺key在localizations阶段真实退出1，测量`b5d4f6dc-5e44-45eb-bb9a-cf3d883139b3`／receipt `run-ae89fc42396d449595f091054788c4c6`，Swift未开始；没有隐藏该失败。
+
+修复后完整检查实际PASS：216 Python、1298 Swift及系统Vision双轮，203份Markdown／14引用／72要求／261场景／304任务、1332条双语key。日志`.local/pipeline/20261212T221952398741Z/`，测量`f505caaa-3511-4a1f-94d6-be0657bbd3b1`／receipt `run-ef156fa8e95542f28164572c49430126`；同一apply attempt。该次在268445b父源及稳定WIP上执行，App组合根修复仍须后续准确提交的Xcode构建及原生复验，不能从根Package绿测关闭阅读故障。

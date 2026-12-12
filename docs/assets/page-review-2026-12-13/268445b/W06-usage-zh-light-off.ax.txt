@@ -1,0 +1,64 @@
+Window: "工作区 — KeyDock", App: KeyDock Preview.
+0 标准窗口 工作区 — KeyDock, Secondary Actions: Raise
+	1 分离组
+		2 滚动区
+			3 列表 边栏
+				4 row (selectable) 任务
+				5 row (selectable) 已保存内容
+				6 row (selectable) AI 工作台
+				7 row (selectable) Agent 工作台
+				8 row (selectable) 工作流
+				9 row (selected) 使用分析
+				10 row (selectable) 工具
+				11 row (selectable) 剪贴板历史
+		12 分离器 (disabled, settable, float) 189
+		13 滚动区 Secondary Actions: Scroll Up, Scroll Down
+			14 标题 AI 用量与估算
+			15 container
+				16 文本 仅分析本地请求元数据。费率在运行开始时冻结；估算并非服务商账单，不同币种分别显示。
+				17 AI 用量时间范围
+					18 单选按钮 Description: 最近 7 天, Value: 1
+					19 单选按钮 Description: 最近 30 天, Value: 0
+					20 单选按钮 Description: 最近 90 天, Value: 0
+				21 按钮 刷新 AI 用量
+				22 按钮 配置费率
+				23 text 2026年12月6日 6:07、→、2026年12月13日 6:07 显示时区: Asia/Kuala_Lumpur 0 未知 未知 暂无可计价的小计。缺少费率或用量不会视为零。 请求按开始时间归入范围，不含结束时刻。账本在数量与容量预算内最多保留 90 天。动作统计及其 AI 总结不包含此账本。
+			24 标题 使用分析
+			25 container
+				26 转换 记录 KeyDock 使用情况, Value: off
+				27 文本 可选的本地统计，仅记录 KeyDock 内的操作。命令 ID、结果、耗时和日期保留 30 天；不记录窗口标题、参数、剪贴板文本或模型输入。统计仅覆盖已记录的操作，不追踪整台电脑。
+				28 时间范围
+					29 单选按钮 Description: 最近 7 天, Value: 1
+					30 单选按钮 Description: 最近 30 天, Value: 0
+				31 按钮 刷新
+				32 按钮 (disabled) 用 AI 总结
+				33 按钮 导出汇总数据
+				34 按钮 清除统计数据
+			35 标题 已记录的活动
+			36 container
+				37 text 动作, Value: 0 未知 未知 每日次数按 UTC 统计。暂停期间或未记录的操作不在报告中。
+			38 标题 最常用动作
+			39 滚动条 (settable, float) 0
+				40 值指示器 (settable, float) 0
+				41 增箭头按钮
+				42 减箭头按钮
+				43 增页面按钮
+				44 减页面按钮
+	45 工具栏
+		46 按钮 设置
+	47 关闭按钮
+	48 缩放按钮
+	49 最小化按钮
+	50 文本 工作区 — KeyDock
+51 menu bar
+	52 KeyDockPreview
+	53 文件
+	54 编辑
+	55 显示
+	56 预览
+	57 帮助
+
+Selected:
+	9 row (selected)
+
+Note: Pay special attention to the content selected by the user. If the user asks a question or refers to the content they are looking at on-screen, they might be referring to the selected content (but they might be referring to something else that's visible, too).

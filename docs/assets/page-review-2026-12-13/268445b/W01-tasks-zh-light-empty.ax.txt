@@ -1,0 +1,36 @@
+Window: "工作区 — KeyDock", App: KeyDock Preview.
+0 标准窗口 工作区 — KeyDock, Secondary Actions: Raise
+	1 分离组
+		2 滚动区
+			3 列表 边栏
+				4 row (selected) 任务
+				5 row (selectable) 已保存内容
+				6 row (selectable) AI 工作台
+				7 row (selectable) Agent 工作台
+				8 row (selectable) 工作流
+				9 row (selectable) 使用分析
+				10 row (selectable) 工具
+				11 row (selectable) 剪贴板历史
+		12 分离器 (disabled, settable, float) 189
+		13 分离组
+			14 滚动区
+				15 列表
+			16 分离器 (disabled, settable, float) 490
+			17 滚动区
+				18 图像 Description: 叠放的矩形, ID: rectangle.stack
+				19 text 你的任务都在这里 关闭启动面板不会停止正在运行的任务。
+	20 工具栏
+		21 按钮 设置
+	22 关闭按钮
+	23 缩放按钮
+	24 最小化按钮
+	25 文本 工作区 — KeyDock
+26 menu bar
+	27 KeyDockPreview
+	28 文件
+	29 编辑
+	30 显示
+	31 预览
+	32 帮助
+
+The focused UI element is 15 列表

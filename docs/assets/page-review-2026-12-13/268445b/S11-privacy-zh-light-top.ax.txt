@@ -1,0 +1,60 @@
+Window: "隐私与权限 — KeyDock", App: KeyDock Preview.
+0 标准窗口 隐私与权限 — KeyDock, Secondary Actions: Raise
+	1 分离组
+		2 滚动区
+			3 列表 边栏
+				4 row (selectable) 通用
+				5 row (selectable) 快捷键
+				6 row (selectable) 内置工具
+				7 row (selectable) 应用动作
+				8 row (selectable) 桌面工作区
+				9 row (selectable) AI服务
+				10 row (selectable) AI动作
+				11 row (selectable) 命令
+				12 row (selectable) MCP 服务器
+				13 row (selectable) 剪贴板
+				14 row (selected) 隐私与权限
+				15 row (selectable) 关于
+		16 分离器 (disabled, settable, float) 219
+		17 滚动区 Secondary Actions: Scroll Up, Scroll Down
+			18 标题 辅助功能
+			19 container
+				20 文本 辅助功能权限已开启
+				21 按钮 (disabled) 开启辅助功能权限
+				22 文本 未授予辅助功能权限时仍可搜索应用。按窗口标题搜索无需屏幕录制权限。
+			23 标题 你的数据
+			24 container
+				25 文本 数据保存在本机，无产品遥测。AI动作仅将所选输入发送至你配置的服务。
+				26 按钮 导出设置摘要（脱敏）
+				27 按钮 导出配置定义
+			28 标题 任务与用量记录
+			29 container
+				30 文本 KeyDock 最多同时管理 8 个任务，保留 200 条任务记录、32 份 AI 草稿及 32 MiB 会话文本。任务元数据和用量记录在 90 天后到期。只有开启任务内容保留并明确保存，文本才会跨重启保留。
+				31 按钮 清除已结束任务与草稿
+				32 按钮 清除 AI 用量记录
+			33 标题 保留的任务内容
+			34 container
+				35 转换 允许保留任务内容, Value: off
+				36 text 默认关闭。开启后，后续运行已保存的 AI 动作、Agent 和工作流时可以捕获原始输入。请在“任务”中审阅并选择内容后保存。保存文本在 7 天后到期，最多 200 份、总计 64 MiB。 关闭后停止新的捕获和保存，并清空临时审阅。已有保存内容仍可查看，直到到期或手动删除。
+				37 按钮 查看保留内容…
+				38 按钮 清除保留的任务内容
+			39 滚动条 (settable, float) 0
+				40 值指示器 (settable, float) 0
+				41 增箭头按钮
+				42 减箭头按钮
+				43 增页面按钮
+				44 减页面按钮
+	45 关闭按钮
+	46 文本 隐私与权限 — KeyDock
+47 menu bar
+	48 KeyDockPreview
+	49 文件
+	50 编辑
+	51 显示
+	52 预览
+	53 帮助
+
+Selected:
+	14 row (selected)
+
+Note: Pay special attention to the content selected by the user. If the user asks a question or refers to the content they are looking at on-screen, they might be referring to the selected content (but they might be referring to something else that's visible, too).

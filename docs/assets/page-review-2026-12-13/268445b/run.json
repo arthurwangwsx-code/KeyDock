@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "state": "exited",
+  "bundleSHA256": "33bc814032300d0bd014d8d95454363dc399f76a4d473211c3fc4a5bfb08157b",
+  "commit": "268445b7cec41063a4f32a60d986d1fbcf5dcccb",
+  "sourceDirty": false,
+  "syntheticOnly": true,
+  "pid": 48359,
+  "exitCode": 0,
+  "appProfile": "preview",
+  "osVersion": "macOS 27.2 (26B123)",
+  "architecture": "arm64",
+  "fixtureID": "e58803ab-b7fe-4fb6-98c1-b17f53e7bc95",
+  "observationID": "efebd0fd-d10c-4c56-bd48-b4cce86dcae1",
+  "measurementID": "6405343b-8753-4130-a3c4-f8937af911ef",
+  "storageReceipt": "run-ae3d14a49d2d49cabbcf2b2811becb0d",
+  "language": "zh-Hans (system)",
+  "appearance": "light (system)",
+  "imageCount": 38,
+  "mainPageCount": 22,
+  "scope": "baseline pages and explicitly listed secondary states; not full product acceptance"
+}

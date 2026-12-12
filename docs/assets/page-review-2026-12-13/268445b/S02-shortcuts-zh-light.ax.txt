@@ -1,0 +1,169 @@
+Window: "快捷键 — KeyDock", App: KeyDock Preview.
+0 标准窗口 快捷键 — KeyDock, Secondary Actions: Raise
+	1 分离组
+		2 滚动区
+			3 列表 边栏
+				4 row (selectable) 通用
+				5 row (selected) 快捷键
+				6 row (selectable) 内置工具
+				7 row (selectable) 应用动作
+				8 row (selectable) 桌面工作区
+				9 row (selectable) AI服务
+				10 row (selectable) AI动作
+				11 row (selectable) 命令
+				12 row (selectable) MCP 服务器
+				13 row (selectable) 剪贴板
+				14 row (selectable) 隐私与权限
+				15 row (selectable) 关于
+		16 分离器 (disabled, settable, float) 219
+		17 滚动区 Secondary Actions: Scroll Up, Scroll Down
+			18 container
+				19 弹出式按钮 动作分类, Value: 全部动作
+				20 文本栏 (settable) 查找要自定义的动作
+				21 文本 选择“应用”可配置应用快捷键。窗口布局与工具无需添加收藏即可配置。
+			22 标题 全局快捷键
+			23 container
+				24 文本 打开 KeyDock
+				25 按钮 ⌥Space, Description: 录制快捷键
+				26 文本 剪贴板历史
+				27 按钮 录制快捷键
+				28 文本栏 (settable) 剪贴板搜索别名
+				29 按钮 保存别名
+			30 标题 动作与别名
+			31 container
+				32 文本 翻译成中文
+				33 按钮 录制快捷键
+				34 文本栏 (settable) 搜索别名
+				35 按钮 保存别名
+				36 文本 总结
+				37 按钮 录制快捷键
+				38 文本栏 (settable) 搜索别名
+				39 按钮 保存别名
+				40 文本 解释命令输出
+				41 按钮 录制快捷键
+				42 文本栏 (settable) 搜索别名
+				43 按钮 保存别名
+				44 文本 运行中的任务
+				45 按钮 录制快捷键
+				46 文本栏 (settable) 搜索别名
+				47 按钮 保存别名
+				48 文本 已保存的命令
+				49 按钮 录制快捷键
+				50 文本栏 (settable) 搜索别名
+				51 按钮 保存别名
+				52 文本 AI 工作台
+				53 按钮 录制快捷键
+				54 文本栏 (settable) 搜索别名
+				55 按钮 保存别名
+				56 文本 Agent 工作台
+				57 按钮 录制快捷键
+				58 文本栏 (settable) 搜索别名
+				59 按钮 保存别名
+				60 文本 设置
+				61 按钮 录制快捷键
+				62 文本栏 (settable) 搜索别名
+				63 按钮 保存别名
+				64 文本 窗口：左半屏
+				65 按钮 录制快捷键
+				66 文本栏 (settable) 搜索别名
+				67 按钮 保存别名
+				68 文本 窗口：右半屏
+				69 按钮 录制快捷键
+				70 文本栏 (settable) 搜索别名
+				71 按钮 保存别名
+				72 文本 窗口：上半屏
+				73 按钮 录制快捷键
+				74 文本栏 (settable) 搜索别名
+				75 按钮 保存别名
+				76 文本 窗口：下半屏
+				77 按钮 录制快捷键
+				78 文本栏 (settable) 搜索别名
+				79 按钮 保存别名
+				80 文本 窗口：左上角
+				81 按钮 录制快捷键
+				82 文本栏 (settable) 搜索别名
+				83 按钮 保存别名
+				84 文本 窗口：右上角
+				85 按钮 录制快捷键
+				86 文本栏 (settable) 搜索别名
+				87 按钮 保存别名
+				88 文本 窗口：左下角
+				89 按钮 录制快捷键
+				90 文本栏 (settable) 搜索别名
+				91 按钮 保存别名
+				92 文本 窗口：右下角
+				93 按钮 录制快捷键
+				94 文本栏 (settable) 搜索别名
+				95 按钮 保存别名
+				96 文本 窗口：最大化
+				97 按钮 录制快捷键
+				98 文本栏 (settable) 搜索别名
+				99 按钮 保存别名
+				100 文本 窗口：居中
+				101 按钮 录制快捷键
+				102 文本栏 (settable) 搜索别名
+				103 按钮 保存别名
+				104 文本 窗口：移至下一显示器
+				105 按钮 录制快捷键
+				106 文本栏 (settable) 搜索别名
+				107 按钮 保存别名
+				108 文本 窗口：移至上一显示器
+				109 按钮 录制快捷键
+				110 文本栏 (settable) 搜索别名
+				111 按钮 保存别名
+				112 文本 窗口：还原
+				113 按钮 录制快捷键
+				114 文本栏 (settable) 搜索别名
+				115 按钮
+				116 文本 当前应用：下一个窗口
+				117 按钮 录制快捷键
+				118 文本栏 (settable) 搜索别名
+				119 按钮
+				120 文本 当前应用：上一个窗口
+				121 按钮 录制快捷键
+				122 文本栏 (settable) 搜索别名
+				123 按钮
+				124 文本 当前窗口：最小化
+				125 按钮 录制快捷键
+				126 文本栏 (settable) 搜索别名
+				127 按钮
+				128 文本 使用分析
+				129 按钮 录制快捷键
+				130 文本栏 (settable) 搜索别名
+				131 按钮
+				132 文本 工作流
+				133 按钮 录制快捷键
+				134 文本栏 (settable) 搜索别名
+				135 按钮
+				136 文本 工具
+				137 按钮 录制快捷键
+				138 文本栏 (settable) 搜索别名
+				139 按钮
+				140 文本 截取屏幕区域
+				141 按钮 录制快捷键
+				142 文本栏 (settable) 搜索别名
+				143 按钮
+				144 文本 管理桌面工作区
+				145 按钮 录制快捷键
+				146 文本栏 (settable) 搜索别名
+				147 按钮
+			148 滚动条 (settable, float) 0
+				149 值指示器 (settable, float) 0
+				150 增箭头按钮
+				151 减箭头按钮
+				152 增页面按钮
+				153 减页面按钮
+	154 关闭按钮
+	155 文本 快捷键 — KeyDock
+156 menu bar
+	157 KeyDockPreview
+	158 文件
+	159 编辑
+	160 显示
+	161 预览
+	162 帮助
+
+Selected:
+	5 row (selected)
+
+Note: Pay special attention to the content selected by the user. If the user asks a question or refers to the content they are looking at on-screen, they might be referring to the selected content (but they might be referring to something else that's visible, too).

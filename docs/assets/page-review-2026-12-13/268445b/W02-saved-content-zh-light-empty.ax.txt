@@ -1,0 +1,38 @@
+Window: "工作区 — KeyDock", App: KeyDock Preview.
+0 标准窗口 工作区 — KeyDock, Secondary Actions: Raise
+	1 分离组
+		2 滚动区
+			3 列表 边栏
+				4 row (selectable) 任务
+				5 row (selected) 已保存内容
+				6 row (selectable) AI 工作台
+				7 row (selectable) Agent 工作台
+				8 row (selectable) 工作流
+				9 row (selectable) 使用分析
+				10 row (selectable) 工具
+				11 row (selectable) 剪贴板历史
+		12 分离器 (disabled, settable, float) 189
+		13 container
+			14 text 保留的任务内容 独立浏览已保存文本，不受当前任务列表影响。仅在打开记录时读取正文。
+			15 图像 Description: 收件箱, ID: tray
+			16 text 暂无可查看的内容 请在任务页审阅并保存所选文本。即使关闭新内容捕获，已有保存内容仍可查看。
+			17 按钮 刷新
+			18 按钮 打开隐私设置
+	19 工具栏
+		20 按钮 设置
+	21 关闭按钮
+	22 缩放按钮
+	23 最小化按钮
+	24 文本 工作区 — KeyDock
+25 menu bar
+	26 KeyDockPreview
+	27 文件
+	28 编辑
+	29 显示
+	30 预览
+	31 帮助
+
+Selected:
+	5 row (selected)
+
+Note: Pay special attention to the content selected by the user. If the user asks a question or refers to the content they are looking at on-screen, they might be referring to the selected content (but they might be referring to something else that's visible, too).

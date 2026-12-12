@@ -1,0 +1,28 @@
+Window: "剪贴板历史", App: KeyDock Preview.
+0 系统对话框 剪贴板历史, Secondary Actions: Raise
+	1 container
+		2 图像 Description: 写字板夹, ID: clipboard
+		3 文本栏 (settable) 搜索剪贴板历史
+		4 文本 esc
+		5 标题 剪贴板历史
+		6 标题 0
+		7 图像 Description: 写字板夹, ID: clipboard
+		8 text 暂无剪贴板记录 剪贴板记录可自行开启，带有敏感标记的内容会被跳过。
+		9 按钮 (disabled) 启用剪贴板历史
+		10 滚动区
+			11 text 预览 选择条目以预览完整文本。 插入需要辅助功能权限和未变化的文本目标。你仍然可以复制条目。
+		12 按钮 剪贴板隐私
+		13 按钮 剪贴板快捷键
+		14 文本 纯文本
+		15 unknown 选择合并, ⇧↩
+		16 按钮 (disabled) 复制, ⌘↩
+		17 按钮 (disabled) 插入, ↩
+18 menu bar
+	19 KeyDockPreview
+	20 文件
+	21 编辑
+	22 显示
+	23 预览
+	24 帮助
+
+The focused UI element is 3 文本栏 (settable) 搜索剪贴板历史

@@ -596,8 +596,13 @@ import Combine
         let command = settingsSession.pane == .commands
         let title = command ? AppL("New command") : AppL("New action")
         item.label = title; item.toolTip = title
-        item.image = NSImage(systemSymbolName: "plus", accessibilityDescription: title)
         item.target = self; item.action = command ? #selector(newCommandAction) : #selector(newAIAction)
+        // 显式的原生图文按钮使创建入口在图标未绘制时仍有可辨文字。
+        let button = (item.view as? NSButton) ?? NSButton()
+        button.title = title; button.image = NSImage(systemSymbolName: "plus", accessibilityDescription: nil)
+        button.imagePosition = .imageLeading; button.bezelStyle = .texturedRounded
+        button.target = self; button.action = item.action; button.toolTip = title
+        button.setAccessibilityLabel(title); button.sizeToFit(); item.view = button
     }
     private func refreshTitles() {
         informationWindows.refreshLanguage()

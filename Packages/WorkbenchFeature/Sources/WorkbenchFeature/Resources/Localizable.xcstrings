@@ -1,6 +1,7 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "New command": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"New command"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"新建命令"}}}},
     "Empty value": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Empty value"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"空值"}}}},
     "Whole number range": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Whole number range"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"整数范围"}}}},
     "Saved defaults come from the current command definition.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Saved defaults come from the current command definition."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"已保存的默认值来自当前命令定义。"}}}},

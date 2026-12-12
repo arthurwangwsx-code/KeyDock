@@ -172,7 +172,11 @@ public struct SettingsRootView: View {
         case .commands:
             if !store.isContributionEnabled(BuiltinContributionID.commands) { BuiltinToolDisabledContent(store:store) }
             Section(L("Saved commands")) {
-                if store.configuration.savedCommands.isEmpty { Text(L("Create a reusable command")).foregroundStyle(.secondary) }
+                if store.configuration.savedCommands.isEmpty {
+                    Text(L("Create a reusable command")).foregroundStyle(.secondary)
+                    Button { session.beginNewCommand() } label: { Label(L("New command"), systemImage: "plus") }
+                        .disabled(!session.canBeginSavedItemEditor)
+                }
                 ForEach(store.configuration.savedCommands) { command in
                     HStack(spacing: 12) {
                         Image(systemName: "terminal").foregroundStyle(.secondary)

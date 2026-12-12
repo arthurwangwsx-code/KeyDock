@@ -1,0 +1,45 @@
+Window: "工作区 — KeyDock", App: KeyDock Preview.
+0 标准窗口 工作区 — KeyDock, Secondary Actions: Raise
+	1 分离组
+		2 滚动区
+			3 列表 边栏
+				4 row (selectable) 任务
+				5 row (selectable) 已保存内容
+				6 row (selectable) AI 工作台
+				7 row (selectable) Agent 工作台
+				8 row (selectable) 工作流
+				9 row (selectable) 使用分析
+				10 row (selected) 工具
+				11 row (selectable) 剪贴板历史
+		12 分离器 (disabled, settable, float) 189
+		13 container
+			14 text 工具 选择一个工具。返回时会保留你的输入和草稿。
+			15 文本栏 (settable) 查找工具
+			16 滚动区
+				17 集合 Secondary Actions: AXScrollToTop, AXScrollToBottom
+					18 按钮 计算器. 计算算式，不运行脚本。
+					19 按钮 单位换算. 换算长度、质量、温度和数据单位。
+					20 按钮 文本与 OCR. 导入文件或截取区域，再审阅提取的文字。
+					21 按钮 文本片段. 保存常用文字，在需要时主动复制。
+					22 按钮 URL 动作. 打开已保存的网站或搜索模板。
+					23 按钮 命令集合. 整理相关动作，并逐项运行。
+					24 按钮 文件搜索. 在你选定的文件夹中搜索文件名。
+					25 按钮 MCP 资源与提示词. 从已连接的来源选择内容，并在本地审阅。
+	26 工具栏
+		27 按钮 设置
+	28 关闭按钮
+	29 缩放按钮
+	30 最小化按钮
+	31 文本 工作区 — KeyDock
+32 menu bar
+	33 KeyDockPreview
+	34 文件
+	35 编辑
+	36 显示
+	37 预览
+	38 帮助
+
+Selected:
+	10 row (selected)
+
+Note: Pay special attention to the content selected by the user. If the user asks a question or refers to the content they are looking at on-screen, they might be referring to the selected content (but they might be referring to something else that's visible, too).

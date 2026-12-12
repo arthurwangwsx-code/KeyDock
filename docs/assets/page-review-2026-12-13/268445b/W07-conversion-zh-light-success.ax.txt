@@ -1,0 +1,40 @@
+Window: "工作区 — KeyDock", App: KeyDock Preview.
+0 标准窗口 工作区 — KeyDock, Secondary Actions: Raise
+	1 分离组
+		2 滚动区
+			3 列表 边栏
+				4 row (selectable) 任务
+				5 row (selectable) 已保存内容
+				6 row (selectable) AI 工作台
+				7 row (selectable) Agent 工作台
+				8 row (selectable) 工作流
+				9 row (selectable) 使用分析
+				10 row (selected) 工具
+				11 row (selectable) 剪贴板历史
+		12 分离器 (disabled, settable, float) 189
+		13 container
+			14 按钮 全部工具
+			15 文本 单位换算
+			16 滚动区
+				17 标题 单位换算
+				18 container
+					19 文本栏 (settable) 示例：10 km to mi, Value: 10 km to mi
+					20 按钮 换算
+					21 文本 6.21371192237 mi
+						22 文本 6.21371192237 mi
+					23 文本 支持长度、质量、绝对温度和数据字节单位。MB 与 MiB 的换算比例不同。结果为近似值。
+	24 工具栏
+		25 按钮 设置
+	26 关闭按钮
+	27 缩放按钮
+	28 最小化按钮
+	29 文本 工作区 — KeyDock
+30 menu bar
+	31 KeyDockPreview
+	32 文件
+	33 编辑
+	34 显示
+	35 预览
+	36 帮助
+
+The focused UI element is 19 文本栏 (settable) 10 km to mi

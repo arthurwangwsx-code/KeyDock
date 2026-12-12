@@ -1,0 +1,47 @@
+Window: "工作区 — KeyDock", App: KeyDock Preview.
+0 标准窗口 工作区 — KeyDock, Secondary Actions: Raise
+	1 分离组
+		2 滚动区
+			3 列表 边栏
+				4 row (selectable) 任务
+				5 row (selectable) 已保存内容
+				6 row (selectable) AI 工作台
+				7 row (selectable) Agent 工作台
+				8 row (selectable) 工作流
+				9 row (selectable) 使用分析
+				10 row (selected) 工具
+				11 row (selectable) 剪贴板历史
+		12 分离器 (disabled, settable, float) 189
+		13 container
+			14 按钮 全部工具
+			15 文本 文本片段
+			16 滚动区
+				17 标题 文本片段
+				18 container
+					19 文本 Review snippet
+					20 按钮 复制片段 · Review snippet
+					21 按钮 编辑片段 · Review snippet
+					22 按钮 移除片段 · Review snippet
+					23 文本 新建文本片段
+					24 文本栏 (settable) 片段名称
+					25 滚动区 Secondary Actions: Scroll Up, Scroll Down
+						26 文本输入区 (settable) 片段文本
+						27 滚动条 (disabled, settable, float) 0
+					28 按钮 保存文本片段
+					29 按钮 新建文本片段
+					30 文本 仅在主动选择时复制文本片段。KeyDock 不监听键盘输入，也不会展开隐藏模板。
+	31 工具栏
+		32 按钮 设置
+	33 关闭按钮
+	34 缩放按钮
+	35 最小化按钮
+	36 文本 工作区 — KeyDock
+37 menu bar
+	38 KeyDockPreview
+	39 文件
+	40 编辑
+	41 显示
+	42 预览
+	43 帮助
+
+The focused UI element is 26 文本输入区 (settable) 片段文本

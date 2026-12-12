@@ -1,0 +1,48 @@
+Window: "工作区 — KeyDock", App: KeyDock Preview.
+0 标准窗口 工作区 — KeyDock, Secondary Actions: Raise
+	1 分离组
+		2 滚动区
+			3 列表 边栏
+				4 row (selectable) 任务
+				5 row (selectable) 已保存内容
+				6 row (selectable) AI 工作台
+				7 row (selectable) Agent 工作台
+				8 row (selectable) 工作流
+				9 row (selectable) 使用分析
+				10 row (selected) 工具
+				11 row (selectable) 剪贴板历史
+		12 分离器 (disabled, settable, float) 189
+		13 container
+			14 按钮 全部工具
+			15 文本 命令集合
+			16 滚动区
+				17 标题 命令集合
+				18 container
+					19 文本 将相关动作归入命名工作区。每个动作都需单独选择；打开集合不会批量执行命令。
+					20 弹出式按钮 集合, Value: 选择集合
+					21 文本 新建集合
+					22 文本栏 (settable) 集合名称
+					23 文本 动作顺序
+					24 文本 选择动作以建立有序清单。
+					25 按钮 移除不可用的动作
+					26 文本栏 (settable) 查找动作
+					27 文本 窗口动作需要原窗口目标。请从启动台或直接快捷键运行。
+					28 文本 AI 动作会打开空白草稿。请在 AI 工作台选择输入并运行。
+					29 显示三角形 Description: 选择动作, Value: off
+					30 按钮 保存集合
+					31 按钮 新建集合
+	32 工具栏
+		33 按钮 设置
+	34 关闭按钮
+	35 缩放按钮
+	36 最小化按钮
+	37 文本 工作区 — KeyDock
+38 menu bar
+	39 KeyDockPreview
+	40 文件
+	41 编辑
+	42 显示
+	43 预览
+	44 帮助
+
+The focused UI element is 0 标准窗口 工作区 — KeyDock, Secondary Actions: Raise

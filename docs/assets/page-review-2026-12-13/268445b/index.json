@@ -1,0 +1,344 @@
+[
+  {
+    "id": "L01-launcher-zh-light-empty",
+    "time": "2026-12-12T21:52:39.783Z",
+    "file": "L01-launcher-zh-light-empty.jpg",
+    "width": 680,
+    "height": 456,
+    "format": "JPEG",
+    "sha256": "25e52f110a6526c3a7a27e8458c828fad9a6d0a8c3ffaa9bce36a098d00de7da"
+  },
+  {
+    "id": "S01-general-zh-light",
+    "time": "2026-12-12T21:53:01.647Z",
+    "file": "S01-general-zh-light.jpg",
+    "width": 740,
+    "height": 582,
+    "format": "JPEG",
+    "sha256": "4c97d4cd03f4ff8dc31012cc91080b0a0ce1f1f1148d967b3c8f79b1addb6535"
+  },
+  {
+    "id": "S02-shortcuts-zh-light",
+    "time": "2026-12-12T21:53:02.657Z",
+    "file": "S02-shortcuts-zh-light.jpg",
+    "width": 740,
+    "height": 582,
+    "format": "JPEG",
+    "sha256": "f08f534c11ec8694dfa257e375ec2f33a69e8f156d3ecbcb32006620513acc86"
+  },
+  {
+    "id": "S03-builtins-zh-light",
+    "time": "2026-12-12T21:53:03.493Z",
+    "file": "S03-builtins-zh-light.jpg",
+    "width": 740,
+    "height": 582,
+    "format": "JPEG",
+    "sha256": "c63d626d0431c55d79bf055a54613946969a2df91dab3d8844fc9149ee184db6"
+  },
+  {
+    "id": "S04-application-actions-zh-light-empty",
+    "time": "2026-12-12T21:53:09.797Z",
+    "file": "S04-application-actions-zh-light-empty.jpg",
+    "width": 740,
+    "height": 582,
+    "format": "JPEG",
+    "sha256": "476714f9bcd6aaf4fe41b6e251568ec180a8cf32449502e80d9341b7ba19d6de"
+  },
+  {
+    "id": "S05-desktop-workspaces-zh-light-empty",
+    "time": "2026-12-12T21:53:10.345Z",
+    "file": "S05-desktop-workspaces-zh-light-empty.jpg",
+    "width": 740,
+    "height": 582,
+    "format": "JPEG",
+    "sha256": "81aa3397bd7b3a08f55ca434466256dbeb399fee8666017f457bbe1ada82ddb9"
+  },
+  {
+    "id": "S06-ai-service-zh-light-unconfigured",
+    "time": "2026-12-12T21:58:41.367Z",
+    "file": "S06-ai-service-zh-light-unconfigured.jpg",
+    "width": 740,
+    "height": 582,
+    "format": "JPEG",
+    "sha256": "58667049e4cdbcecde1425f625308a2d1d2e0160d7aa3d66a8c13c81b6946910"
+  },
+  {
+    "id": "S07-ai-actions-zh-light-defaults",
+    "time": "2026-12-12T21:58:42.090Z",
+    "file": "S07-ai-actions-zh-light-defaults.jpg",
+    "width": 740,
+    "height": 634,
+    "format": "JPEG",
+    "sha256": "f7ea058934f631f66c0dcef8e3e7c5b41428cee9571a24e19b6d1f43dec51be9"
+  },
+  {
+    "id": "S08-commands-zh-light-empty",
+    "time": "2026-12-12T21:58:42.672Z",
+    "file": "S08-commands-zh-light-empty.jpg",
+    "width": 740,
+    "height": 634,
+    "format": "JPEG",
+    "sha256": "386c43d8eee3fd761d9c79293e73863ad30aa8d2c7167b69a4c272322bb76be5"
+  },
+  {
+    "id": "S09-mcp-servers-zh-light-empty",
+    "time": "2026-12-12T21:58:49.377Z",
+    "file": "S09-mcp-servers-zh-light-empty.jpg",
+    "width": 740,
+    "height": 582,
+    "format": "JPEG",
+    "sha256": "2af76ac467d9e30a3d07968d15c0112378409494a8d434255704165461eb6e08"
+  },
+  {
+    "id": "S10-clipboard-settings-zh-light",
+    "time": "2026-12-12T21:58:50.069Z",
+    "file": "S10-clipboard-settings-zh-light.jpg",
+    "width": 740,
+    "height": 582,
+    "format": "JPEG",
+    "sha256": "cdecbd6a9a1fec3335abc02e84513073588c2c5ced49b6f0b23b97f93ee93c61"
+  },
+  {
+    "id": "S11-privacy-zh-light-top",
+    "time": "2026-12-12T22:04:08.117Z",
+    "file": "S11-privacy-zh-light-top.jpg",
+    "width": 740,
+    "height": 582,
+    "format": "JPEG",
+    "sha256": "1ecb9b5dd6dd8f5e6974d4442cd2eefe3efe2e620f156eca374eafe61511d149"
+  },
+  {
+    "id": "S12-about-zh-light",
+    "time": "2026-12-12T22:04:18.547Z",
+    "file": "S12-about-zh-light.jpg",
+    "width": 740,
+    "height": 582,
+    "format": "JPEG",
+    "sha256": "50b4506da826da7b2a79c56020ede64ebbb0402226036dd53b64c16ea0d03500"
+  },
+  {
+    "id": "S12-help-zh-light-top",
+    "time": "2026-12-12T22:04:35.825Z",
+    "file": "S12-help-zh-light-top.jpg",
+    "width": 1,
+    "height": 32,
+    "format": "JPEG",
+    "sha256": "a49271e297f586784d6c27caa985aa0e70e2c513b19c4f9a7e439295bf45c322"
+  },
+  {
+    "id": "S12-privacy-information-zh-light-top",
+    "time": "2026-12-12T22:04:58.493Z",
+    "file": "S12-privacy-information-zh-light-top.jpg",
+    "width": 1,
+    "height": 32,
+    "format": "JPEG",
+    "sha256": "83563f6babc04ba3ace850c3481a03e039242e7c2779d4614a88e92a42944ca4"
+  },
+  {
+    "id": "S12-license-zh-light",
+    "time": "2026-12-12T22:05:20.993Z",
+    "file": "S12-license-zh-light.jpg",
+    "width": 1,
+    "height": 32,
+    "format": "JPEG",
+    "sha256": "31e792edbac5708359734aabe83a79af8fad49f195c36dec7cd74fa1ca3a8fde"
+  },
+  {
+    "id": "S12-license-zh-light-zoomed",
+    "time": "2026-12-12T22:05:35.148Z",
+    "file": "S12-license-zh-light-zoomed.jpg",
+    "width": 1920,
+    "height": 960,
+    "format": "JPEG",
+    "sha256": "f6a6ecbaeeb80a604355a9f034b3c9b19bd3739157d14476d724f1205adb69ae"
+  },
+  {
+    "id": "W01-tasks-zh-light-empty",
+    "time": "2026-12-12T22:05:57.369Z",
+    "file": "W01-tasks-zh-light-empty.jpg",
+    "width": 1000,
+    "height": 732,
+    "format": "JPEG",
+    "sha256": "afe9ae81aaf18149c60df0201fbb0009dbd06a9007d6003dcf00b584cd2cbf94"
+  },
+  {
+    "id": "W02-saved-content-zh-light-empty",
+    "time": "2026-12-12T22:06:16.368Z",
+    "file": "W02-saved-content-zh-light-empty.jpg",
+    "width": 1000,
+    "height": 732,
+    "format": "JPEG",
+    "sha256": "eddd8b3cff45e7180e5ffbf026af25d77a203b8cf942959689c56ef7b4cb78eb"
+  },
+  {
+    "id": "W03-ai-workspace-zh-light-unconfigured",
+    "time": "2026-12-12T22:06:27.853Z",
+    "file": "W03-ai-workspace-zh-light-unconfigured.jpg",
+    "width": 1000,
+    "height": 732,
+    "format": "JPEG",
+    "sha256": "f8b70f7e77774696b0b3f1624642fa8d77108e01f8d32e4992e7d84affc7f9ae"
+  },
+  {
+    "id": "W04-agent-run-zh-light-empty",
+    "time": "2026-12-12T22:06:42.575Z",
+    "file": "W04-agent-run-zh-light-empty.jpg",
+    "width": 1000,
+    "height": 732,
+    "format": "JPEG",
+    "sha256": "3714af9f863ecb7e50991d21ca35944d99f8a6df7733cf472e57c87f332a3216"
+  },
+  {
+    "id": "W04-agent-configure-zh-light",
+    "time": "2026-12-12T22:06:52.992Z",
+    "file": "W04-agent-configure-zh-light.jpg",
+    "width": 1000,
+    "height": 732,
+    "format": "JPEG",
+    "sha256": "7a026e7c8ba76713ddd9c7ed92e080fedcceee92d75e10deb2215c16550f3dbf"
+  },
+  {
+    "id": "W05-workflow-run-zh-light-empty",
+    "time": "2026-12-12T22:06:56.572Z",
+    "file": "W05-workflow-run-zh-light-empty.jpg",
+    "width": 1000,
+    "height": 732,
+    "format": "JPEG",
+    "sha256": "c815760084c65c4153446d5d66dae8ab7427c0cb8a33fd40eb1d7216e08a92e5"
+  },
+  {
+    "id": "W05-workflow-edit-zh-light-draft",
+    "time": "2026-12-12T22:07:04.606Z",
+    "file": "W05-workflow-edit-zh-light-draft.jpg",
+    "width": 1000,
+    "height": 732,
+    "format": "JPEG",
+    "sha256": "e100ca28c396a82bfb6288fff6040117985567636fc7245b2f881d0d137bc3f9"
+  },
+  {
+    "id": "W05-workflow-schedules-zh-light-empty",
+    "time": "2026-12-12T22:07:17.007Z",
+    "file": "W05-workflow-schedules-zh-light-empty.jpg",
+    "width": 1000,
+    "height": 732,
+    "format": "JPEG",
+    "sha256": "07fe9b3c4d5b8238e8ac117b7235a9720f0555fb8b3afa0e2c01fdc4c9a89330"
+  },
+  {
+    "id": "W06-usage-zh-light-off",
+    "time": "2026-12-12T22:07:24.211Z",
+    "file": "W06-usage-zh-light-off.jpg",
+    "width": 1000,
+    "height": 732,
+    "format": "JPEG",
+    "sha256": "fb528cbcdba4ef36bf58edf06123891cf2c9cc615cf5020f504669584253cc63"
+  },
+  {
+    "id": "W07-tools-directory-zh-light",
+    "time": "2026-12-12T22:07:28.366Z",
+    "file": "W07-tools-directory-zh-light.jpg",
+    "width": 1000,
+    "height": 732,
+    "format": "JPEG",
+    "sha256": "b923644a9dee2e8d6f009eb601a8f42a9804dc87693800fce9bcddf7dc041f47"
+  },
+  {
+    "id": "W08-clipboard-workspace-zh-light-empty",
+    "time": "2026-12-12T22:07:31.992Z",
+    "file": "W08-clipboard-workspace-zh-light-empty.jpg",
+    "width": 1000,
+    "height": 732,
+    "format": "JPEG",
+    "sha256": "0f1ed3ff8495589942a9b4d36ce833c7acfbf2548f38cc42b2377088eccb9d99"
+  },
+  {
+    "id": "C01-clipboard-panel-zh-light-empty",
+    "time": "2026-12-12T22:07:44.783Z",
+    "file": "C01-clipboard-panel-zh-light-empty.jpg",
+    "width": 860,
+    "height": 540,
+    "format": "JPEG",
+    "sha256": "7baacb4fe4e6f42aa4a7ff92c98dda8d835bcfe8518e053c55f8a2313c948495"
+  },
+  {
+    "id": "W07-calculator-zh-light-success",
+    "time": "2026-12-12T22:09:16.509Z",
+    "file": "W07-calculator-zh-light-success.jpg",
+    "width": 1000,
+    "height": 732,
+    "format": "JPEG",
+    "sha256": "0b7d28eaaed2e8116846f30e2935607fe5046d8175239025df9a3cd67d6362ad"
+  },
+  {
+    "id": "W07-calculator-zh-light-error",
+    "time": "2026-12-12T22:09:23.860Z",
+    "file": "W07-calculator-zh-light-error.jpg",
+    "width": 1000,
+    "height": 732,
+    "format": "JPEG",
+    "sha256": "903b81bc891b45347c1f56c58575c224ae1675e2e4bfbc4b7e5b7f3ee457ccb5"
+  },
+  {
+    "id": "W07-conversion-zh-light-success",
+    "time": "2026-12-12T22:09:46.793Z",
+    "file": "W07-conversion-zh-light-success.jpg",
+    "width": 1000,
+    "height": 732,
+    "format": "JPEG",
+    "sha256": "a41072a65534c21a1e4a47f96814afbc5c1c6664a09f4854423797fa645a153a"
+  },
+  {
+    "id": "W07-text-ocr-zh-light-manual-input",
+    "time": "2026-12-12T22:10:11.159Z",
+    "file": "W07-text-ocr-zh-light-manual-input.jpg",
+    "width": 1000,
+    "height": 732,
+    "format": "JPEG",
+    "sha256": "258fb7b6051e6e7563741f0218a2048d830396f547bc0b85f3c9f8f876e89247"
+  },
+  {
+    "id": "W07-snippets-zh-light-saved",
+    "time": "2026-12-12T22:10:32.651Z",
+    "file": "W07-snippets-zh-light-saved.jpg",
+    "width": 1000,
+    "height": 732,
+    "format": "JPEG",
+    "sha256": "d4f5c6b33568ced55dbf8b0fba69f11c68ce2eefd9924ff0cf706401bfd924f5"
+  },
+  {
+    "id": "W07-url-actions-zh-light-empty",
+    "time": "2026-12-12T22:10:45.691Z",
+    "file": "W07-url-actions-zh-light-empty.jpg",
+    "width": 1000,
+    "height": 732,
+    "format": "JPEG",
+    "sha256": "094ca689a49481d96d816f462c6c9c912612cae71595d9c8d247a7c0a2bf7ab9"
+  },
+  {
+    "id": "W07-command-collections-zh-light-empty",
+    "time": "2026-12-12T22:11:04.845Z",
+    "file": "W07-command-collections-zh-light-empty.jpg",
+    "width": 1000,
+    "height": 732,
+    "format": "JPEG",
+    "sha256": "ffa33d634dff817990c4084607dcc4ee3f6b0a63e8e6423aea35aa795bd0332c"
+  },
+  {
+    "id": "W07-file-search-zh-light-no-folder",
+    "time": "2026-12-12T22:11:13.772Z",
+    "file": "W07-file-search-zh-light-no-folder.jpg",
+    "width": 1000,
+    "height": 732,
+    "format": "JPEG",
+    "sha256": "2763599e607e518c09dd534e39a394bae6b86b81dcf3f6466da658b2bd90da35"
+  },
+  {
+    "id": "W07-mcp-content-zh-light-no-source-preserved-input",
+    "time": "2026-12-12T22:11:30.068Z",
+    "file": "W07-mcp-content-zh-light-no-source-preserved-input.jpg",
+    "width": 1000,
+    "height": 732,
+    "format": "JPEG",
+    "sha256": "8a992edc86710d34659019e88832a38a68dca132b083af3dac1e4c4e2a0dafa5"
+  }
+]

@@ -1,0 +1,51 @@
+Window: "工作区 — KeyDock", App: KeyDock Preview.
+0 标准窗口 工作区 — KeyDock, Secondary Actions: Raise
+	1 分离组
+		2 滚动区
+			3 列表 边栏
+				4 row (selectable) 任务
+				5 row (selectable) 已保存内容
+				6 row (selectable) AI 工作台
+				7 row (selectable) Agent 工作台
+				8 row (selected) 工作流
+				9 row (selectable) 使用分析
+				10 row (selectable) 工具
+				11 row (selectable) 剪贴板历史
+		12 分离器 (disabled, settable, float) 189
+		13 container
+			14 标题 工作流
+			15 工作流工作区模式
+				16 单选按钮 Description: 运行, Value: 0
+				17 单选按钮 Description: 编辑, Value: 0
+				18 单选按钮 Description: 计划任务, Value: 1
+			19 滚动区
+				20 标题 计划任务
+				21 container
+					22 text 计划使用已保存的工作流，未保存的工作流编辑不会影响计划。 仅在 KeyDock 运行时执行。睡眠期间错过的计划时间会合并为一次运行。交互步骤和带动态参数的命令不能无人值守运行。命令或 AI 目标更改后，需要重新批准。 暂无计划
+				23 标题 新建计划
+				24 container
+					25 文本栏 (settable) 计划名称
+					26 弹出式按钮 工作流, Value: 选择工作流
+					27 转换 每天按当地时间运行, Value: off
+					28 步进器 每 60 分钟, Value: 60, Secondary Actions: Increment, Decrement
+						29 增箭头按钮
+						30 减箭头按钮
+					31 按钮 (disabled) 保存为停用的计划
+	32 工具栏
+		33 按钮 设置
+	34 关闭按钮
+	35 缩放按钮
+	36 最小化按钮
+	37 文本 工作区 — KeyDock
+38 menu bar
+	39 KeyDockPreview
+	40 文件
+	41 编辑
+	42 显示
+	43 预览
+	44 帮助
+
+Selected:
+	8 row (selected)
+
+Note: Pay special attention to the content selected by the user. If the user asks a question or refers to the content they are looking at on-screen, they might be referring to the selected content (but they might be referring to something else that's visible, too).

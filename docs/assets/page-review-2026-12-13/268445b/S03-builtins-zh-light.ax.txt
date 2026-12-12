@@ -1,0 +1,40 @@
+Window: "内置工具 — KeyDock", App: KeyDock Preview.
+0 标准窗口 内置工具 — KeyDock, Secondary Actions: Raise
+	1 分离组
+		2 滚动区
+			3 列表 边栏
+				4 row (selectable) 通用
+				5 row (selectable) 快捷键
+				6 row (selected) 内置工具
+				7 row (selectable) 应用动作
+				8 row (selectable) 桌面工作区
+				9 row (selectable) AI服务
+				10 row (selectable) AI动作
+				11 row (selectable) 命令
+				12 row (selectable) MCP 服务器
+				13 row (selectable) 剪贴板
+				14 row (selectable) 隐私与权限
+				15 row (selectable) 关于
+		16 分离器 (disabled, settable, float) 219
+		17 滚动区
+			18 标题 内置工具
+			19 container
+				20 转换 计算算式并换算单位。仅在选择结果时复制。, Description: 计算与单位换算, Value: on
+				21 转换 直接运行已保存命令，或在工作流和 Agent 中使用。关闭后仍可编辑命令。, Description: 命令行工具, Value: on
+				22 转换 在已选文件夹中搜索文件名，并在访达中显示所选结果。文件夹授权范围保持不变。, Description: 文件搜索, Value: on
+			23 container
+				24 text 关闭工具后将停止接受新任务，并停用对应搜索结果和快捷键。已保存的定义、文件夹、别名、收藏和快捷键设置会保留。 已启动的命令、工作流和 Agent 会按启动时的设置与权限继续运行。如需停止，请前往任务。启用工具不会自动将它授权给 Agent。
+	25 关闭按钮
+	26 文本 内置工具 — KeyDock
+27 menu bar
+	28 KeyDockPreview
+	29 文件
+	30 编辑
+	31 显示
+	32 预览
+	33 帮助
+
+Selected:
+	6 row (selected)
+
+Note: Pay special attention to the content selected by the user. If the user asks a question or refers to the content they are looking at on-screen, they might be referring to the selected content (but they might be referring to something else that's visible, too).

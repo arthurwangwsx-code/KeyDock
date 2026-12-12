@@ -1,0 +1,61 @@
+Window: "AI服务 — KeyDock", App: KeyDock Preview.
+0 标准窗口 AI服务 — KeyDock, Secondary Actions: Raise
+	1 分离组
+		2 滚动区
+			3 列表 边栏
+				4 row (selectable) 通用
+				5 row (selectable) 快捷键
+				6 row (selectable) 内置工具
+				7 row (selectable) 应用动作
+				8 row (selectable) 桌面工作区
+				9 row (selected) AI服务
+				10 row (selectable) AI动作
+				11 row (selectable) 命令
+				12 row (selectable) MCP 服务器
+				13 row (selectable) 剪贴板
+				14 row (selectable) 隐私与权限
+				15 row (selectable) 关于
+		16 分离器 (disabled, settable, float) 219
+		17 滚动区 Secondary Actions: Scroll Up, Scroll Down
+			18 标题 AI 服务快速设置
+			19 container
+				20 text 连接你的 AI 服务 选择服务商，输入 API 密钥，再获取并选择模型。
+				21 AI 服务商
+					22 单选按钮 Description: OpenAI, Value: 1
+					23 单选按钮 Description: 自定义兼容服务, Value: 0
+				24 文本 连接, Value: api.openai.com
+					25 文本 api.openai.com
+				26 link Description: 获取 OpenAI API 密钥, Value: platform.openai.com/api-keys
+				27 安全文本栏 (disabled) API 密钥, Placeholder: 输入 API 密钥
+				28 按钮 (disabled) 连接并获取模型
+				29 文本 隔离预览可测试无需密钥的端点。保存凭据请使用常规构建。
+			30 标题 默认模型
+			31 container
+				32 弹出式按钮 可选模型, Value: 选择模型
+				33 文本 官方推荐目录有核对日期；获取模型后可查看当前账号返回的模型。
+				34 复选框 Description: 手动输入模型 ID, Value: 0
+				35 按钮 (disabled) 保存 API 配置
+				36 按钮 (disabled) 移除 API 密钥
+			37 显示三角形 Description: 高级模型与连接设置, Value: off
+			38 显示三角形 Description: 各场景默认设置, Value: off
+			39 转换 可选模型费率, Value: off
+			40 滚动条 (settable, float) 0
+				41 值指示器 (settable, float) 0
+				42 增箭头按钮
+				43 减箭头按钮
+				44 增页面按钮
+				45 减页面按钮
+	46 关闭按钮
+	47 文本 AI服务 — KeyDock
+48 menu bar
+	49 KeyDockPreview
+	50 文件
+	51 编辑
+	52 显示
+	53 预览
+	54 帮助
+
+Selected:
+	9 row (selected)
+
+Note: Pay special attention to the content selected by the user. If the user asks a question or refers to the content they are looking at on-screen, they might be referring to the selected content (but they might be referring to something else that's visible, too).

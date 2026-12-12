@@ -1,0 +1,39 @@
+Window: "工作区 — KeyDock", App: KeyDock Preview.
+0 标准窗口 工作区 — KeyDock, Secondary Actions: Raise
+	1 分离组
+		2 滚动区
+			3 列表 边栏
+				4 row (selectable) 任务
+				5 row (selectable) 已保存内容
+				6 row (selected) AI 工作台
+				7 row (selectable) Agent 工作台
+				8 row (selectable) 工作流
+				9 row (selectable) 使用分析
+				10 row (selectable) 工具
+				11 row (selectable) 剪贴板历史
+		12 分离器 (disabled, settable, float) 189
+		13 container
+			14 图像 Description: 闪光, ID: sparkles
+			15 text 随时开始 选择动作并输入文本。仅将这些内容发送至所选模型。
+			16 按钮 新建AI任务
+	17 工具栏
+		18 container
+			19 按钮 新建AI任务
+			20 菜单按钮 (disabled) AI 草稿, Description: 时钟, Help: 本次运行中保留的草稿
+			21 按钮 设置
+	22 关闭按钮
+	23 缩放按钮
+	24 最小化按钮
+	25 文本 工作区 — KeyDock
+26 menu bar
+	27 KeyDockPreview
+	28 文件
+	29 编辑
+	30 显示
+	31 预览
+	32 帮助
+
+Selected:
+	6 row (selected)
+
+Note: Pay special attention to the content selected by the user. If the user asks a question or refers to the content they are looking at on-screen, they might be referring to the selected content (but they might be referring to something else that's visible, too).

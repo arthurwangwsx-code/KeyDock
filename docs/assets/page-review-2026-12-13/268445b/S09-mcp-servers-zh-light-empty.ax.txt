@@ -1,0 +1,55 @@
+Window: "MCP 服务器 — KeyDock", App: KeyDock Preview.
+0 标准窗口 MCP 服务器 — KeyDock, Secondary Actions: Raise
+	1 分离组
+		2 滚动区
+			3 列表 边栏
+				4 row (selectable) 通用
+				5 row (selectable) 快捷键
+				6 row (selectable) 内置工具
+				7 row (selectable) 应用动作
+				8 row (selectable) 桌面工作区
+				9 row (selectable) AI服务
+				10 row (selectable) AI动作
+				11 row (selectable) 命令
+				12 row (selected) MCP 服务器
+				13 row (selectable) 剪贴板
+				14 row (selectable) 隐私与权限
+				15 row (selectable) 关于
+		16 分离器 (disabled, settable, float) 219
+		17 滚动区 Secondary Actions: Scroll Up, Scroll Down
+			18 标题 MCP 服务器
+			19 container
+				20 文本 仅启用信任的来源。本地服务器以当前用户身份运行，可访问文件或在 KeyDock 之外执行命令；不受操作系统沙箱隔离。仅在主动连接或开始已获允许的 Agent 运行时建立连接。
+				21 按钮 新建服务器
+			22 标题 服务器配置
+			23 container
+				24 文本栏 (settable) 名称
+				25 弹出式按钮 连接方式, Value: HTTP 端点
+				26 文本栏 (settable) MCP 端点 URL
+				27 安全文本栏 (disabled) Bearer 密钥 · 留空以保留现有密钥
+				28 转换 仅允许 localhost 使用 HTTP, Value: off
+				29 文本 凭据保存在 Keychain 中，并绑定到此服务器及端点。更改端点后不会沿用旧密钥。
+				30 弹出式按钮 协议版本, Value: 2026-07-28
+				31 文本栏 (settable) 请求超时（秒）, Value: 30
+				32 转换 保存后启用, Value: off
+				33 按钮 保存服务器
+			34 滚动条 (settable, float) 0
+				35 值指示器 (settable, float) 0
+				36 增箭头按钮
+				37 减箭头按钮
+				38 增页面按钮
+				39 减页面按钮
+	40 关闭按钮
+	41 文本 MCP 服务器 — KeyDock
+42 menu bar
+	43 KeyDockPreview
+	44 文件
+	45 编辑
+	46 显示
+	47 预览
+	48 帮助
+
+Selected:
+	12 row (selected)
+
+Note: Pay special attention to the content selected by the user. If the user asks a question or refers to the content they are looking at on-screen, they might be referring to the selected content (but they might be referring to something else that's visible, too).

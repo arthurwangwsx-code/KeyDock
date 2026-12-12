@@ -1,0 +1,38 @@
+Window: "应用动作 — KeyDock", App: KeyDock Preview.
+0 标准窗口 应用动作 — KeyDock, Secondary Actions: Raise
+	1 分离组
+		2 滚动区
+			3 列表 边栏
+				4 row (selectable) 通用
+				5 row (selectable) 快捷键
+				6 row (selectable) 内置工具
+				7 row (selected) 应用动作
+				8 row (selectable) 桌面工作区
+				9 row (selectable) AI服务
+				10 row (selectable) AI动作
+				11 row (selectable) 命令
+				12 row (selectable) MCP 服务器
+				13 row (selectable) 剪贴板
+				14 row (selectable) 隐私与权限
+				15 row (selectable) 关于
+		16 分离器 (disabled, settable, float) 219
+		17 滚动区
+			18 标题 应用动作
+			19 container
+				20 text 为应用创建命名动作，再设置别名或快捷键。应用快捷键会直接执行，无需打开 KeyDock。 尚未添加应用动作
+				21 按钮 添加应用动作
+			22 文本 正常退出不会强制结束应用，也不会关闭保存提示。“显示所有窗口”会请求将窗口置前，最小化窗口和桌面空间仍由 macOS 管理。
+	23 关闭按钮
+	24 文本 应用动作 — KeyDock
+25 menu bar
+	26 KeyDockPreview
+	27 文件
+	28 编辑
+	29 显示
+	30 预览
+	31 帮助
+
+Selected:
+	7 row (selected)
+
+Note: Pay special attention to the content selected by the user. If the user asks a question or refers to the content they are looking at on-screen, they might be referring to the selected content (but they might be referring to something else that's visible, too).
