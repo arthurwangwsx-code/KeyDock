@@ -4,6 +4,11 @@
 
 | 文档 | 用途 |
 |---|---|
+| [逐页效果／功能／差距对照](product/page-targets-and-gaps-2026-12-12.md) | 22页分别说明效果目标、功能闭环、源码事实／风险、差距与达标验证 |
+| [master整合核验](implementation/master-consolidation-2026-12-12.md) | 实时68远端分支、69本地分支及29tag包含关系；本地提交／快进范围与独立验收边界 |
+| [整体产品定义与发布规划](product/release-plan-2026-12-12.md) | 全能力边界、22页职责、发布里程碑及待用户确认决定 |
+| [逐页截图与产品评审](implementation/page-review-2026-12-12.md) | 本次真实覆盖、截图身份、逐页观察与未验状态；不以源码推断视觉PASS |
+| [架构扩展性评估](technical/architecture-review-2026-12-12.md) | 模块化单体的适用范围、统一能力／任务宿主／配置事务与多模态演进 |
 | [alpha.33公开交付](implementation/alpha33-release-2026-12-04.md) | 准确源、本机／同源CI、公证、四资产／独立审计与仍未安装边界 |
 | [发行镜像恢复记录](implementation/dmg-cleanup-recovery-2026-12-04.md) | alpha.32已公证但正常卸载拒绝；新策略17项定向与真实／完整验证边界 |
 | [发行验证与待清理合同](technical/dmg-verification-cleanup.md) | 准确SHA、只读自有卷、逐次核验和独立pending状态；安装保持严格 |

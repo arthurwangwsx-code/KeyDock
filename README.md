@@ -24,6 +24,8 @@ AI 是核心能力域，模型账号和联网并非基础桌面操作的前提�
 
 ## 文档与下一步
 
+2026-12-12产品审查入口：[逐页效果／功能／差距对照](docs/product/page-targets-and-gaps-2026-12-12.md)、[整体产品定义与发布规划](docs/product/release-plan-2026-12-12.md)、[逐页截图与覆盖记录](docs/implementation/page-review-2026-12-12.md)、[架构扩展性评估](docs/technical/architecture-review-2026-12-12.md)、[master整合核验](docs/implementation/master-consolidation-2026-12-12.md)。截图与用户确认状态以该次覆盖记录为准；历史文档中的“尚未实现”只描述其日期与源码，不覆盖后续已交付能力。
+
 从 [文档总览](docs/README.md) 阅读完整产品、架构和研究结论。
 
 | 入口 | 内容 |

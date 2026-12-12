@@ -30,7 +30,7 @@
 
 ## 工程流水线
 
-- 个人Mac遵循共享存储合同：日常目标至少300 GB（优先350 GB），硬底线120 GiB；检查`/Users/ai/project/_workspace/tools/build_storage.py status`的活跃预算与buildHeadroomGiB。构建／测试／导出／安装／证据整段通过其`run --source-root <canonical> --expected-gib N -- COMMAND ARG`，不以绝对编译器路径、伪预算或移除活跃租约绕过拒绝。
+- 个人Mac遵循共享存储合同：按2026-12-08用户决定，日常目标为内部盘实测500 GB空闲，替代旧300／350 GB目标；硬底线120 GiB与实际准入／任务预留分别计算。检查`/Users/ai/project/_workspace/tools/build_storage.py status`的实际GB／GiB、活跃预算与buildHeadroomGiB，不以候选目录大小或headroom冒充实测目标。构建／测试／导出／安装／证据整段通过其`run --source-root <canonical> --expected-gib N -- COMMAND ARG`，不以绝对编译器路径、伪预算或移除活跃租约绕过拒绝。
 - `scripts/keydock.py`在共享工具存在时自动包裹完整CLI流程，嵌套仍由共享工具核验和复用租约；通用原生命令在外层显式包裹。KeyDock当前为admission-only，不自动登记或扩大清理范围；固定SDK／配置缓存复用，仅保留各平台最新完整可用发行／导出及必要当前缓存。历史可再生产物须由任务owner核查Git跟踪、来源、近期写入、打开文件和活跃任务后再精确清理；保护非可再生回退、签名、用户数据、最新／引用证据及活跃数据，不整目录清空混合build/.local/.artifacts。空间治理不作为产品验收。
 - 统一入口 `python3 scripts/keydock.py`／Makefile；版本、架构、bundleID、签名team与源仓库在 release/config.json。
 - `make debug` 构建并安装独立KeyDock Preview；其bundleID与数据／权限能力和正式应用分离。调试流程不读真实剪贴板／凭据。
