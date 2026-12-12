@@ -25,6 +25,7 @@ enum RunDefinitionFingerprint {
         let id: UUID, name: String, builtinKey: String?, prompt: String, input: String, output: String, modelOverride: String
         let shortcut: Shortcut?
     }
+    private struct CommandV2: Encodable { let legacy: Command; let parameterForm: CommandParameterForm }
     private struct Agent: Encodable {
         let id: UUID, version: Int, name: String, instructions: String, modelOverride: String
         let allowedCommandIDs: [UUID], allowedMCPServerIDs: [UUID], allowedMCPToolNames: [String]
@@ -65,6 +66,10 @@ enum RunDefinitionFingerprint {
             arguments: value.arguments, workingDirectory: value.workingDirectory,
             environment: value.environment.map { .init(key: $0.key, value: $0.value) }.sorted { utf8Less($0.key, $1.key) },
             timeoutBits: String(value.timeout.bitPattern, radix: 16), interactive: value.interactive, shellMode: value.shellMode)
+        if let form = value.parameterForm {
+            try value.validate()
+            return try reference(kind: .savedCommand, id: value.id, definition: CommandV2(legacy: projected, parameterForm: form), projectionVersion: 2)
+        }
         return try reference(kind: .savedCommand, id: value.id, definition: projected)
     }
     static func reference(_ value: AIActionPreset) throws -> RunDefinitionReference {

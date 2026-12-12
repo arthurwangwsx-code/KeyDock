@@ -1,5 +1,28 @@
 ## ADDED Requirements
 
+### Requirement: CLI参数模式与执行对象版本合同
+保存命令 SHALL 以定义内唯一的parameterForm区分运行前参数表单与旧固定arguments；参数模式 MUST 与非空固定argv互斥，准备对象只从保存定义解析本次答案，不得用旁表覆盖或默认为固定空argv。Process／Terminal／自动化旧入口 MUST 拒绝未准备表单。新运行答案不得自动回写配置、定义指纹、导出、recent或普通回执；实际输出与明确的Terminal临时传递另按其生命周期处理。
+
+#### Scenario: 默认值不能绕过准备
+- **WHEN** 未准备定义包含表单，且可能每个字段都有默认值
+- **THEN** 旧执行入口拒绝且无worker／任务／intent，显式Prepared工厂才可解析定义默认值及本次答案
+
+#### Scenario: 保留定义与准确argv
+- **WHEN** 用户明确准备含空格、引号、Unicode和shell样式文字的参数
+- **THEN** 不可Codable的Resolved执行对象保存完整argv原子，原定义仍含表单且不含答案；worker执行相同原子，不分词或展开
+
+#### Scenario: 新配置与旧固定身份
+- **WHEN** 配置读取或写入参数命令
+- **THEN** 配置使用schema7，旧1…6按键存在性拒绝form及null；固定命令省略新键并保持旧指纹投影1，form用完整定义／默认值的投影2
+
+#### Scenario: 只记录参数输入形态
+- **WHEN** SavedCommand运行记录声明unretainedCommandParameters
+- **THEN** 记录须有准确SavedCommand typed引用且使用Envelope7，旧header／错类型拒绝，冷启动保留形态并转为未确认而不重放；纯图片继续Envelope6
+
+#### Scenario: 完整定义导出与reader准入
+- **WHEN** 用户导出定义或安装／回退到不同reader
+- **THEN** definitions4显式导出form／默认值并在整体预算内容纳JSON展开，绝不加入运行答案；配置7／Envelope7的reader检查在退出和交换前拒绝旧reader并保留App、备份与数据
+
 ### Requirement: 精确版本文本能力合同
 系统 SHALL 为编译期受信的text到text能力复用现有命令reference／action合同，按完整ID及版本解析并冻结实际handler；注册目录本身不授予执行范围、预算或结果写入权限。
 

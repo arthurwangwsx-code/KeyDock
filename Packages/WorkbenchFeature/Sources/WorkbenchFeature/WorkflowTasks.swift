@@ -64,7 +64,7 @@ extension WorkbenchModel {
         let plan = try WorkflowCompiler.compile(definition,availableCommandIDs:Set(configuration.savedCommands.map(\.id)),availableAIActionIDs:Set(configuration.aiActions.map(\.id)),allowsInteraction:interaction)
         for step in definition.steps {
             if case .savedCommand(let id) = step.operation {
-                guard let command = configuration.savedCommands.first(where:{$0.id == id}), !command.interactive,
+                guard let command = configuration.savedCommands.first(where:{$0.id == id}), command.parameterForm == nil, !command.interactive,
                       !(command.shellMode && command.arguments.contains("{{input}}")) else { throw WorkflowCompileError.missingCommand(id) }
                 try command.validate()
                 if !interaction && command.arguments.contains("{{input}}") { throw WorkflowCompileError.interactionNotAllowed(0) }

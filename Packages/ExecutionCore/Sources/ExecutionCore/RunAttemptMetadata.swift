@@ -92,6 +92,7 @@ public struct RunStoreSnapshot: Sendable {
 enum RunAttemptValidation {
     static func validate(_ receipts: [UUID: InvocationReceipt]) throws {
         for receipt in receipts.values {
+            guard receipt.inputShape != .unretainedCommandParameters || receipt.runAttempt?.definition.kind == .savedCommand else { throw InvocationStoreError.invalidMetadata }
             guard let metadata = receipt.runAttempt else { continue }
             guard metadata.isValid(for: receipt.id) else { throw InvocationStoreError.invalidMetadata }
             if let parentID = metadata.recoveryOf, let parent = receipts[parentID] {

@@ -14,6 +14,33 @@ from invocation_compatibility import runtime_data_lease
 
 
 class ConfigurationCompatibilityTests(unittest.TestCase):
+    def test_v7_form_mode_requires_its_header_and_probe_preserves_bytes(self):
+        base = {"schemaVersion": 7, "aiModelSettings": {}, "aiSettingsRevision": "00000000-0000-0000-0000-000000000001",
+                "savedApplicationActions": [], "aiImageSettings": {"defaults": "automatic", "scenes": {}, "declarations": []}, "agents": []}
+        command = {"id": "00000000-0000-0000-0000-000000000002", "name": "Synthetic form", "executable": "/synthetic/program",
+                   "arguments": [], "workingDirectory": "/synthetic", "environment": {}, "timeout": 1, "interactive": False, "shellMode": False,
+                   "parameterForm": {"fields": [{"id": "text", "label": "Synthetic text", "kind": {"text": {}}, "required": True}],
+                                     "arguments": [{"value": {"field": "text"}}]}}
+        data = json.dumps(dict(base, savedCommands=[command])).encode(); path = self.write(data)
+        self.assertEqual(compatibility.probe_configuration(self.root), 7)
+        self.assertEqual(path.read_bytes(), data)
+        for version in range(1, 7):
+            old = dict(base, schemaVersion=version)
+            if version < 6: old.pop("aiImageSettings")
+            if version < 3: old.pop("savedApplicationActions")
+            if version < 2: old.pop("aiModelSettings"); old.pop("aiSettingsRevision")
+            path = self.write(json.dumps(old).encode())
+            self.assertEqual(compatibility.probe_configuration(self.root), version)
+            for form in (command["parameterForm"], None):
+                data = json.dumps(dict(old, savedCommands=[dict(command, parameterForm=form)])).encode(); path = self.write(data)
+                with self.subTest(version=version, form=form), self.assertRaises(PipelineError): compatibility.probe_configuration(self.root)
+                self.assertEqual(path.read_bytes(), data)
+        for malformed in (dict(command, parameterForm=None), dict(command, arguments=["fixed"]),
+                          dict(command, parameterForm={"fields": [None] * 33, "arguments": []})):
+            data = json.dumps(dict(base, savedCommands=[malformed])).encode(); path = self.write(data)
+            with self.assertRaises(PipelineError): compatibility.probe_configuration(self.root)
+            self.assertEqual(path.read_bytes(), data)
+
     def test_v6_image_settings_are_explicit_bounded_and_cannot_hide_in_legacy_versions(self):
         base = {"schemaVersion": 6, "aiModelSettings": {}, "aiSettingsRevision": "00000000-0000-0000-0000-000000000001",
                 "savedApplicationActions": [], "agents": []}
@@ -119,9 +146,9 @@ class ConfigurationCompatibilityTests(unittest.TestCase):
             self.assertEqual(configuration_readers(old), [1])
         modern = current_data_compatibility()
         self.assertEqual(modern["schemaVersion"], 3)
-        self.assertEqual(configuration_readers(modern), [1,2,3,4,5,6])
-        self.assertEqual(modern["configuration"]["writeVersions"], [6])
-        modern["configuration"]["writeVersions"] = [7]
+        self.assertEqual(configuration_readers(modern), [1,2,3,4,5,6,7])
+        self.assertEqual(modern["configuration"]["writeVersions"], [7])
+        modern["configuration"]["writeVersions"] = [8]
         with self.assertRaises(PipelineError): validate_data_compatibility(modern)
 
     def test_v3_nullable_canonical_actions_and_legacy_field_rejection(self):

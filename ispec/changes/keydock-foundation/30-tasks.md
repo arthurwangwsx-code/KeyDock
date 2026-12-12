@@ -497,11 +497,11 @@
 
 ## 61. CLI运行时参数完整闭环（承接3.2与完整目标1）
 
-- [ ] 61.1 ExecutionCore定义有界typed字段／值／argv片段、确定性解析与PreparedCommandInvocation；区分旧固定模式，runner拒绝未解析表单。2026-12-12纯Core候选已写，含默认／omit／空／false、精确UTF8、双预算、无I/O路径及独立无保存ID执行DTO；新固定／表单解析测试正常门禁75、未编译。尚未接现有SavedCommand／runner／格式，不能关闭完整61.1。
+- [ ] 61.1 ExecutionCore定义有界typed字段／值／argv片段、确定性解析与PreparedCommandInvocation；区分旧固定模式，runner拒绝未解析表单。2026-12-12候选已接SavedCommand唯一模式、无ID执行DTO／ProcessRunner和Terminal纯文字重载；旧入口拒绝form，默认／omit／空／false、精确UTF8、双预算与无I/O路径保留。新实际argv等回归未运行，正常4GiB门禁75，未编译；不能关闭。
 - [ ] 61.2 Commands编辑器支持表单定义／绑定／预览和失败保留；独立准备页统一Launcher／shortcut／Settings／Collection四入口，presented不造假任务。
 - [ ] 61.3 准备身份／定义revision／贡献epoch／双击围栏与准确资源审批，intent失败零派发；历史形态与新attempt重新填写、不保存运行答案。
 - [ ] 61.4 Workflow逐step typed绑定与人工输入、静态计划预检及Agent用户预绑定工具参数；模型不能自行改变argv，审批等于真实执行。
-- [ ] 61.5 同步配置／fingerprint／Envelope／导出及安装reader版本，保持旧固定命令语义；真实argv探针与所有失败／取消／恢复／答案不落盘回归，原生全部入口验证。
+- [ ] 61.5 同步配置／fingerprint／Envelope／导出及安装reader版本，保持旧固定命令语义；真实argv探针与所有失败／取消／恢复／答案不落盘回归，原生全部入口验证。2026-12-12候选已分配配置7／form指纹2／参数形态Envelope7／definitions4，Python probe与签名reader资格脚本同步；未编译或执行测试，见[格式接线与完整待办](../../../docs/implementation/command-parameter-format-2026-12-12.md)，后续新格式不得另行复用7。
 
 ## 62. 离线帮助与法律入口（完整目标8）
 

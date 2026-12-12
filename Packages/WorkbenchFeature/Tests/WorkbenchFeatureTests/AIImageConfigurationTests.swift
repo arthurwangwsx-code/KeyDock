@@ -23,10 +23,10 @@ import AICore
             let bytes = try JSONSerialization.data(withJSONObject: old)
             let first = try JSONDecoder().decode(AppConfiguration.self, from: bytes)
             let second = try JSONDecoder().decode(AppConfiguration.self, from: bytes)
-            #expect(first.schemaVersion == 6 && first.aiImageSettings == .init())
+            #expect(first.schemaVersion == 7 && first.aiImageSettings == .init())
             #expect(first.aiSettingsRevision == second.aiSettingsRevision)
             let encoded = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(first)) as? [String: Any])
-            #expect(encoded["schemaVersion"] as? Int == 6 && encoded["aiImageSettings"] != nil)
+            #expect(encoded["schemaVersion"] as? Int == 7 && encoded["aiImageSettings"] != nil)
             old["aiImageSettings"] = canonical["aiImageSettings"]
             #expect(throws: (any Error).self) { try JSONDecoder().decode(AppConfiguration.self, from: JSONSerialization.data(withJSONObject: old)) }
         }
@@ -72,7 +72,7 @@ import AICore
             tokenParameter: "max_completion_tokens", apiKey: "", imageSettings: images))
         #expect(f.store.configuration.aiSettingsRevision != middle && f.store.configuration.aiSettingsRevision != savedRevision)
         let disk = try JSONDecoder().decode(AppConfiguration.self, from: Data(contentsOf: f.directory.appendingPathComponent("configuration.json")))
-        #expect(disk.schemaVersion == 6 && disk.aiImageSettings == images)
+        #expect(disk.schemaVersion == 7 && disk.aiImageSettings == images)
         #expect(AIImageInputPolicy.evidence(for: translation.configuration) == .userDeclaration)
         await f.cleanup()
     }

@@ -115,16 +115,17 @@ struct CommandParameterFormTests {
         let text = "space 'quote' \"double\" $(not-a-command) `not-a-command` $HOME;\n界"
         var base = SavedCommand(name: "Synthetic", executable: "/synthetic/executable", workingDirectory: "/synthetic/directory", environment: ["SYNTHETIC": "kept"], timeout: 42, interactive: true, shellMode: true)
         let encoder = JSONEncoder(); encoder.outputFormatting = [.sortedKeys]
-        let original = try encoder.encode(base)
         let form = CommandParameterForm(fields: [.init(id: "text", label: "Synthetic", kind: .text)], arguments: [.literal("--"), .value(field: "text")])
-        let prepared = try PreparedCommandInvocation.prepare(base, form: form, answers: ["text": .value(.text(text))])
+        base.parameterForm = form
+        let original = try encoder.encode(base)
+        let prepared = try PreparedCommandInvocation.prepare(base, answers: ["text": .value(.text(text))])
         #expect(prepared.execution.arguments == ["--", text] && prepared.execution.interactive && prepared.execution.shellMode)
         #expect(prepared.execution.executable == base.executable && prepared.execution.workingDirectory == base.workingDirectory && prepared.execution.environment == base.environment && prepared.execution.timeout == base.timeout)
         #expect(try encoder.encode(prepared.definition) == original)
         base.executable = "/synthetic/next-executable"; base.environment["SYNTHETIC"] = "next"
         #expect(prepared.execution.executable == "/synthetic/executable" && prepared.execution.environment["SYNTHETIC"] == "kept")
         var conflicting = base; conflicting.arguments = ["old literal"]
-        #expect(throws: CommandParameterError.conflictingArgumentSources) { try PreparedCommandInvocation.prepare(conflicting, form: form, answers: ["text": .value(.text(text))]) }
+        #expect(throws: CommandParameterError.conflictingArgumentSources) { try PreparedCommandInvocation.prepare(conflicting, answers: ["text": .value(.text(text))]) }
         #expect(throws: CommandParameterError.invalidValue(0)) { try form.resolve(["text": .value(.text("bad\0value"))]) }
     }
     @Test func fixedModeKeepsItsExistingValidationAndDoesNotInheritTheNewArgumentCap() throws {

@@ -1,6 +1,7 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Prepare this command's parameters before running it.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Prepare this command's parameters before running it."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"请先准备此命令的参数，再运行。"}}}},
     "Copy draft to new profile": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Copy draft to new profile"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"将草稿复制为新配置"}}}},
     "Replace draft with current saved profile": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Replace draft with current saved profile"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"用当前保存版本替换草稿"}}}},
     "Saved profile changed": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Saved profile changed"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"已保存配置发生变化"}}}},

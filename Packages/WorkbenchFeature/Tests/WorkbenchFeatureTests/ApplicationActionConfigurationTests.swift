@@ -50,7 +50,7 @@ import MacAdapters
         #expect(lease.isCurrent && store.legacyApplicationActions == nil)
         #expect(try Data(contentsOf: f.legacy) == raw)
         let decoded = try JSONDecoder().decode(AppConfiguration.self, from: Data(contentsOf: f.configuration))
-        #expect(decoded.schemaVersion == 6 && decoded.savedApplicationActions == [f.action])
+        #expect(decoded.schemaVersion == 7 && decoded.savedApplicationActions == [f.action])
         await store.shutdownAndWait()
         try Data("old-source-now-unreadable".utf8).write(to: f.legacy)
         let reopened = try f.model()

@@ -5,7 +5,7 @@ import ExecutionCore
 public enum SavedCommandAITool {
     public static func make(command: SavedCommand, resourceFingerprint: String, runner: ProcessRunner, version:Int = 1, executionToolID:String? = nil, actionID:String? = nil, actionVersion:Int? = nil) throws -> ScopedAITool {
         try command.validate()
-        guard !command.interactive, version > 0 else { throw AgentToolError.invalidDefinition }
+        guard command.parameterForm == nil, !command.interactive, version > 0 else { throw AgentToolError.invalidDefinition }
         let name = "command_" + command.id.uuidString.replacingOccurrences(of:"-",with:"").lowercased()
         let definition = AIToolDefinition(name:name,description:"Run the saved command named " + String(command.name.prefix(128)) + ". The user must approve each call. Arguments and environment cannot be changed by the model.",parameters:["type":.string("object"),"properties":.object([:]),"required":.array([]),"additionalProperties":.bool(false)])
         let summary = command.executable + " " + command.arguments.map { String(reflecting:$0) }.joined(separator:" ") + "\n" + command.workingDirectory

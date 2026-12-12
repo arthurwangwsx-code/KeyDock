@@ -89,6 +89,11 @@ enum ConfigurationExportProjection {
         try graph.definitions(.snippet, maximum: 200); try graph.definitions(.web, maximum: 100); try graph.definitions(.collection, maximum: 32)
         let commands = try c.savedCommands.map { v -> ExportCommand in
             let owner = "command." + v.id.uuidString
+            if let form = v.parameterForm {
+                try check(owner) { try v.validate() }
+                // 控制字符可按六倍JSON转义；语义预算已校验，仍受整体导出预算约束。
+                try graph.budget.text(String(decoding: JSONEncoder().encode(form), as: UTF8.self), maximum: ConfigurationExportBudget.maximumBytes)
+            }
             try text(v.name, owner: owner, maximum: 512, nonempty: true, graph: &graph)
             try text(v.executable, owner: owner, maximum: 4096, path: true, graph: &graph)
             try text(v.workingDirectory, owner: owner, maximum: 4096, path: true, graph: &graph)
@@ -106,7 +111,7 @@ enum ConfigurationExportProjection {
             }
             try graph.resource(owner: owner, kind: "executable", reference: v.executable)
             try graph.resource(owner: owner, kind: "workingDirectory", reference: v.workingDirectory)
-            return .init(id: v.id, name: v.name, executable: v.executable, arguments: v.arguments, workingDirectory: v.workingDirectory,
+            return .init(id: v.id, name: v.name, executable: v.executable, arguments: v.arguments, parameterForm: v.parameterForm, workingDirectory: v.workingDirectory,
                 timeout: v.timeout, interactive: v.interactive, shellMode: v.shellMode, requiredEnvironmentKeys: keys)
         }
         let actions = try c.aiActions.map { v -> ExportAIAction in

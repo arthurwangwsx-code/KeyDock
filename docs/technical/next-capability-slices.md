@@ -2,7 +2,7 @@
 
 2026-12-12，多Agent只读提案由主Agent汇总。本文是已授权完整目标的实施设计输入，尚未宣称下列功能实现。执行与验收只维护在`keydock-foundation`的59–63及原有任务，不建立第二任务账本。
 
-后续增量：任务61.1已有[纯参数Core候选](../implementation/command-parameter-core-2026-12-12.md)，尚未编译或接入现有格式／执行；下述完整入口、迁移、授权与恢复义务不因Core出现而关闭。`196608`原先只明确用于Workflow输入绑定，不应描述为全部旧固定命令的统一上限；新表单单独采用该UTF8正文额度。
+后续增量：任务61.1已有[纯参数Core候选](../implementation/command-parameter-core-2026-12-12.md)，后续已写定义／执行／格式候选但仍未编译；下述完整入口、迁移、授权与恢复义务不因Core出现而关闭。`196608`原先只明确用于Workflow输入绑定，不应描述为全部旧固定命令的统一上限；新表单单独采用该UTF8正文额度。
 
 ## 完整目标的连续覆盖
 
@@ -17,6 +17,8 @@
 | 真实发布 | 7.5／8／34／45／48／51／56 | 帮助／法律、最低系统、8小时含睡眠唤醒、干净安装／升级／启动／回退 |
 
 ## A. CLI参数表单：定义、填写、冻结、派发
+
+候选后续：[定义／runner／格式接线](../implementation/command-parameter-format-2026-12-12.md)已占用配置7、参数输入Envelope7和definitions4，尚未编译。参数准备页、自动化按step绑定与用户预填仍开放；后续数据合同必须重新串行分配版本，不独立复用7。
 
 不能仅在CommandEditor增加字段后沿旧固定argv入口执行。建议ExecutionCore提供纯类型`CommandParameterForm`、`CommandParameterDefinition`、`CommandParameterValue`和`CommandArgumentPart`；表单模式与旧固定arguments只有一个真值。
 

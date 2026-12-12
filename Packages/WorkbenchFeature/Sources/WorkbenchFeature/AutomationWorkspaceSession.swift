@@ -40,7 +40,7 @@ extension WorkbenchModel {
         let commands = configuration.savedCommands.filter { definition.allowedCommandIDs.contains($0.id) }
         let sources = configuration.mcpServers.filter { definition.allowedMCPServerIDs.contains($0.id) && $0.enabled && !mcpSessionDisabled.contains($0.id) }
         guard Set(configuration.savedCommands.map(\.id)).count == configuration.savedCommands.count,
-              Set(commands.map(\.id)) == definition.allowedCommandIDs, commands.allSatisfy({ !$0.interactive }),
+              Set(commands.map(\.id)) == definition.allowedCommandIDs, commands.allSatisfy({ $0.parameterForm == nil && !$0.interactive }),
               Set(sources.map(\.id)) == definition.allowedMCPServerIDs,
               definition.allowedMCPToolNames.allSatisfy({ name in MCPToolReference.validName(name) && definition.allowedMCPServerIDs.filter { MCPToolReference.references(name, sourceID: $0) }.count == 1 }) else { throw AgentToolError.invalidDefinition }
         if !commands.isEmpty { _ = try FrozenCommandContribution(requireCommandContribution()) }

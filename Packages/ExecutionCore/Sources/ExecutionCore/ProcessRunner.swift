@@ -13,6 +13,19 @@ public actor ProcessRunner {
     }
 
     public func run(_ command: SavedCommand, id: UUID) -> AsyncStream<ProcessEvent> {
+        guard command.parameterForm == nil else {
+            let pair = AsyncStream<ProcessEvent>.makeStream()
+            pair.continuation.yield(.finished(.init(state: .failed, message: "process.parametersRequired")))
+            pair.continuation.finish(); return pair.stream
+        }
+        return runExecution(.init(command, arguments: command.arguments), id: id)
+    }
+
+    public func run(_ invocation: PreparedCommandInvocation, id: UUID) -> AsyncStream<ProcessEvent> {
+        runExecution(invocation.execution, id: id)
+    }
+
+    private func runExecution(_ command: ResolvedCommandInvocation, id: UUID) -> AsyncStream<ProcessEvent> {
         let pair = AsyncStream<ProcessEvent>.makeStream()
         guard sessions[id] == nil else {
             pair.continuation.yield(.finished(.init(state: .failed, message: "process.duplicateInvocation")))
@@ -59,13 +72,13 @@ public actor ProcessRunner {
 
 /// 只有 stop 标志跨线程访问；pid、fd、回收与信号全部由专用 worker 串行拥有。
 private final class ProcessSession: @unchecked Sendable {
-    private let command: SavedCommand
+    private let command: ResolvedCommandInvocation
     private let continuation: AsyncStream<ProcessEvent>.Continuation
     private let outputLimit: Int
     private let lock = NSLock()
     private var stopReason: ExecutionState?
 
-    init(command: SavedCommand, continuation: AsyncStream<ProcessEvent>.Continuation, outputLimit: Int) {
+    init(command: ResolvedCommandInvocation, continuation: AsyncStream<ProcessEvent>.Continuation, outputLimit: Int) {
         self.command = command
         self.continuation = continuation
         self.outputLimit = outputLimit

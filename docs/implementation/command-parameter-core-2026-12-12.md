@@ -1,5 +1,7 @@
 # CLI参数纯Core候选
 
+后续接线见[CLI参数定义、执行对象与格式迁移](command-parameter-format-2026-12-12.md)。本文保留原纯Core阶段记录；后续候选已把form归入SavedCommand、移除工厂独立form参数并接入runner／格式，但仍未编译，完整App准备与自动化绑定未完成。
+
 2026-12-12，完整目标1的任务61.1基础实现，从集成候选`b007ac6`串行继续。当前为独立新增ExecutionCore模型与测试；现有SavedCommand、App、runner、配置、导出和Invocation格式没有接入新字段。本记录不代表完整参数表单、四入口、审批或真实argv已完成。
 
 ## 已写入的合同

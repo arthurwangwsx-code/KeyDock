@@ -195,6 +195,7 @@ public struct CommandParameterForm: Codable, Sendable, Equatable {
 
 /// 无保存ID且不实现Codable；运行答案不能作为保存定义被误写回。
 public struct ResolvedCommandInvocation: Sendable {
+    private let validationName: String
     public let executable: String
     public let arguments: [String]
     public let workingDirectory: String
@@ -202,9 +203,14 @@ public struct ResolvedCommandInvocation: Sendable {
     public let timeout: TimeInterval
     public let interactive: Bool
     public let shellMode: Bool
-    fileprivate init(_ command: SavedCommand, arguments: [String]) {
+    init(_ command: SavedCommand, arguments: [String]) {
+        validationName = command.name
         executable = command.executable; self.arguments = arguments; workingDirectory = command.workingDirectory
         environment = command.environment; timeout = command.timeout; interactive = command.interactive; shellMode = command.shellMode
+    }
+    public func validate() throws {
+        guard !validationName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw SavedCommandValidationError.invalidName }
+        try CommandExecutionValidation.validate(executable: executable, arguments: arguments, workingDirectory: workingDirectory, environment: environment, timeout: timeout)
     }
 }
 
@@ -215,10 +221,9 @@ public struct PreparedCommandInvocation: Sendable {
     private init(definition: SavedCommand, form: CommandParameterForm?, arguments: [String]) {
         self.definition = definition; self.form = form; execution = .init(definition, arguments: arguments)
     }
-    public static func prepare(_ definition: SavedCommand, form: CommandParameterForm? = nil, answers: [String: CommandParameterAnswer] = [:]) throws -> Self {
+    public static func prepare(_ definition: SavedCommand, answers: [String: CommandParameterAnswer] = [:]) throws -> Self {
         try definition.validate()
-        if let form {
-            guard definition.arguments.isEmpty else { throw CommandParameterError.conflictingArgumentSources }
+        if let form = definition.parameterForm {
             return .init(definition: definition, form: form, arguments: try form.resolve(answers))
         }
         guard answers.isEmpty else { throw CommandParameterError.answersForFixedCommand }

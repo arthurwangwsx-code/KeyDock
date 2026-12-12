@@ -97,6 +97,7 @@ struct ExportCommand: Encodable {
     let id: UUID
     let name: String, executable: String
     let arguments: [String]
+    let parameterForm: CommandParameterForm?
     let workingDirectory: String
     let timeout: TimeInterval
     let interactive: Bool, shellMode: Bool
@@ -149,7 +150,7 @@ struct ExportSnippet: Encodable { let id: UUID; let name: String; let text: Stri
 struct ExportWebAction: Encodable { let id: UUID; let name: String; let urlTemplate: String }
 struct ExportCollection: Encodable { let id: UUID; let name: String; let commandIDs: [String] }
 struct ExportDefinitions: Encodable {
-    let schemaVersion = 3
+    let schemaVersion = 4
     let commands: [ExportCommand]
     let aiActions: [ExportAIAction]
     let agents: [ExportAgent]

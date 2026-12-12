@@ -29,7 +29,7 @@ public struct AIActionPreset: Identifiable, Codable, Sendable {
     public init(name: String, prompt: String, builtinKey: String? = nil, scene: AIScene = .text) { self.name = name; self.prompt = prompt; self.builtinKey = builtinKey; self.scene = scene }
 }
 public struct AppConfiguration: Codable, Sendable {
-    public static let currentSchemaVersion = 6
+    public static let currentSchemaVersion = 7
     public var schemaVersion = Self.currentSchemaVersion
     public var preferences = CommandPreferences()
     public var launcherShortcut: HotkeyBinding? = HotkeyBinding()
@@ -76,6 +76,7 @@ public struct AppConfiguration: Codable, Sendable {
     }
     public init() {}
     private enum CodingKeys: String, CodingKey { case schemaVersion, preferences, launcherShortcut, commandShortcuts, savedCommands, savedApplicationActions, disabledContributions, aiActions, agents, activityEnabled, taskMaterialRetentionEnabled, workflows, snippets, webActions, collections, searchFolders, mcpServers, aiRates, endpoint, model, aiModelSettings, aiImageSettings, aiSettingsRevision, localHTTP, tokenLimitParameter, clipboardEnabled, clipboardExclusions, language, appearance }
+    private enum CommandMigrationKeys: String, CodingKey { case parameterForm }
     public init(from decoder: any Decoder) throws {
         self.init()
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -97,6 +98,13 @@ public struct AppConfiguration: Codable, Sendable {
         preferences = try c.decodeIfPresent(CommandPreferences.self, forKey: .preferences) ?? .init()
         if c.contains(.launcherShortcut) { launcherShortcut = try c.decodeIfPresent(HotkeyBinding.self, forKey: .launcherShortcut) }
         commandShortcuts = try c.decodeIfPresent([String: HotkeyBinding].self, forKey: .commandShortcuts) ?? [:]
+        if version < 7, c.contains(.savedCommands), try !c.decodeNil(forKey: .savedCommands) {
+            var rows = try c.nestedUnkeyedContainer(forKey: .savedCommands)
+            while !rows.isAtEnd {
+                let row = try rows.nestedContainer(keyedBy: CommandMigrationKeys.self)
+                guard !row.contains(.parameterForm) else { throw CocoaError(.coderReadCorrupt) }
+            }
+        }
         savedCommands = try c.decodeIfPresent([SavedCommand].self, forKey: .savedCommands) ?? []
         disabledContributions = try c.decodeIfPresent(Set<String>.self,forKey:.disabledContributions) ?? []
         guard disabledContributions.count <= 64, disabledContributions.allSatisfy({$0.utf8.count <= 512}) else { throw CocoaError(.coderReadCorrupt) }

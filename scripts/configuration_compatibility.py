@@ -92,7 +92,19 @@ def probe_configuration(root, guard=None):
                            parse_int=_bounded_integer, parse_float=_bounded_float)
         if not isinstance(value, dict): raise ValueError("invalid configuration")
         version = value.get("schemaVersion", 1)
-        if type(version) is not int or version not in (1, 2, 3, 4, 5, 6): raise ValueError("unsupported configuration")
+        if type(version) is not int or version not in (1, 2, 3, 4, 5, 6, 7): raise ValueError("unsupported configuration")
+        commands = value.get("savedCommands")
+        if commands is not None:
+            if not isinstance(commands, list) or not all(isinstance(row, dict) for row in commands): raise ValueError("invalid commands")
+            for row in commands:
+                if "parameterForm" not in row: continue
+                if version < 7: raise ValueError("new command form in legacy configuration")
+                form = row["parameterForm"]
+                # reader探测只核对新模式的header／形状；字段及argv语义仍由Swift有界解析器校验。
+                if (not isinstance(form, dict) or set(form) != {"fields", "arguments"} or row.get("arguments") != []
+                        or not isinstance(form["fields"], list) or len(form["fields"]) > 32
+                        or not isinstance(form["arguments"], list) or len(form["arguments"]) > 256):
+                    raise ValueError("invalid command form shape")
         if version < 6:
             if "aiImageSettings" in value: raise ValueError("new image settings in legacy configuration")
         else:

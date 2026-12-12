@@ -49,6 +49,7 @@ extension WorkbenchModel {
             guard Set(configuration.savedCommands.map(\.id)).count == configuration.savedCommands.count else { throw AgentToolError.invalidDefinition }
             let selected = configuration.savedCommands.filter { definition.allowedCommandIDs.contains($0.id) }
             guard Set(selected.map(\.id)) == definition.allowedCommandIDs else { throw AgentToolError.invalidDefinition }
+            guard selected.allSatisfy({ $0.parameterForm == nil }) else { throw SavedCommandValidationError.parametersRequired }
             let commandContract: FrozenCommandContribution?
             if selected.isEmpty { commandContract = nil } else { commandContract = try FrozenCommandContribution(requireCommandContribution()) }
             let settings = try resolveAISettings(scene: .agent, override: definition.modelOptions ?? .init(), legacyModelOverride: definition.modelOptions == nil ? definition.modelOverride : "", requiresTools: true)

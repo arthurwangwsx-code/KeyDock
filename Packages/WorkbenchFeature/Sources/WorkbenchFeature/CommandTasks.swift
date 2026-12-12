@@ -30,14 +30,22 @@ extension WorkbenchModel {
     }
     @discardableResult func runCommand(_ command: SavedCommand, caller: ExecutionCaller, showWorkspace: Bool, attempt: AttemptExecutionContext?) -> UUID? {
         do {
+            guard command.parameterForm == nil else { throw SavedCommandValidationError.parametersRequired }
             let resolved = try prepareCommandContribution(command)
             return try contributions.invoke(resolved,payload:PreparedSavedCommand(command:command,showWorkspace:showWorkspace,attempt:attempt),store:self,caller:caller).taskID
+        } catch SavedCommandValidationError.parametersRequired {
+            let notice = noticeKey("Prepare this command's parameters before running it.")
+            if showWorkspace { settingsNoticeMessage = notice } else { launcherNoticeMessage = notice }; return nil
         } catch is SavedCommandValidationError {
             let notice = noticeKey("Check name, absolute paths, arguments, environment and timeout")
             if showWorkspace { settingsNoticeMessage = notice } else { launcherNoticeMessage = notice }; return nil
         } catch { contributionUnavailable(); return nil }
     }
     @discardableResult func runPreparedCommand(_ command: SavedCommand, resolved:ResolvedContributionAction, caller: ExecutionCaller, showWorkspace:Bool, attempt: AttemptExecutionContext? = nil) -> UUID? {
+        guard command.parameterForm == nil else {
+            let notice = noticeKey("Prepare this command's parameters before running it.")
+            if showWorkspace { settingsNoticeMessage = notice } else { launcherNoticeMessage = notice }; return nil
+        }
         guard !isShuttingDown else { return nil }
         let id = attempt?.id ?? UUID()
         let runDefinition = savedRunReference(.command(command))

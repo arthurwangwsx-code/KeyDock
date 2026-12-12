@@ -21,10 +21,8 @@ import MacAdapters
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("KeyDock-AgentOrigin-" + UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let file = directory.appendingPathComponent("configuration.json")
-        if !profiles.isEmpty {
-            var configuration = AppConfiguration(); configuration.agents = profiles
-            try PrivateFiles.write(JSONEncoder().encode(configuration), to: file)
-        }
+        var configuration = AppConfiguration(); configuration.agents = profiles
+        try PrivateFiles.write(JSONEncoder().encode(configuration), to: file)
         let writer = AgentOriginWriter()
         let store = try WorkbenchModel(dataDirectory: directory, allowContextCapture: false,
             clipboardWriter: { _ in }, clipboardChangeCount: { 0 }, clipboardReader: { nil },

@@ -30,7 +30,7 @@ class CapabilityTests(unittest.TestCase):
             with self.subTest(versions=versions), self.assertRaises(PipelineError): validate_data_compatibility(value)
         value = current_data_compatibility(); value["invocationEnvelope"]["readVersions"] = [1]
         with self.assertRaises(PipelineError): validate_data_compatibility(value)
-        value = current_data_compatibility(); value["invocationEnvelope"]["readVersions"] = [6, 5, 4, 3, 2, 1]
+        value = current_data_compatibility(); value["invocationEnvelope"]["readVersions"] = [7, 6, 5, 4, 3, 2, 1]
         self.assertEqual(validate_data_compatibility(value), current_data_compatibility())
 
     def test_schema_one_has_no_material_readers_and_schema_two_lists_are_strict(self):
@@ -49,6 +49,19 @@ class CapabilityTests(unittest.TestCase):
 
 
 class InvocationDataTests(unittest.TestCase):
+    def test_command_parameter_shape_requires_v7_and_saved_command_identity(self):
+        path = self.file()
+        row = {"inputShape": "unretainedCommandParameters", "runAttempt": {"definition": {"kind": "savedCommand"}}}
+        data = json.dumps({"version": 7, "receipts": [row]}).encode(); path.write_bytes(data)
+        self.assertEqual(compatibility.probe_versions(self.root)["invocations"], 7)
+        self.assertEqual(path.read_bytes(), data)
+        cases = [(v, row) for v in range(1, 7)] + [(7, {"inputShape": "unretainedCommandParameters"}),
+                 (7, dict(row, runAttempt={"definition": {"kind": "agent"}})), (7, dict(row, inputShape=None))]
+        for version, invalid in cases:
+            data = json.dumps({"version": version, "receipts": [invalid]}).encode(); path.write_bytes(data)
+            with self.subTest(version=version, row=invalid), self.assertRaises(PipelineError): compatibility.probe_versions(self.root)
+            self.assertEqual(path.read_bytes(), data)
+
     def test_unretained_image_shape_v6_is_explicit_and_never_smuggled_or_rewritten(self):
         path = self.file()
         body = json.dumps({"version": 6, "receipts": [{"inputShape": "unretainedImage"}]}).encode()
@@ -97,7 +110,7 @@ class InvocationDataTests(unittest.TestCase):
 
     def test_malformed_unknown_nonregular_and_oversized_entries_are_refused(self):
         path = self.file()
-        for body in (b"broken", b'{"version":7,"receipts":[]}', b'{"version":true,"receipts":[]}',
+        for body in (b"broken", b'{"version":8,"receipts":[]}', b'{"version":true,"receipts":[]}',
                      b'{"version":1,"version":2,"receipts":[]}', b'{"version":1,"receipts":[{"runAttempt":{}}]}',
                      b'{"version":2,"receipts":[],"n":NaN}', b'{"version":2,"receipts":[],"n":1e999}'):
             path.write_bytes(body)

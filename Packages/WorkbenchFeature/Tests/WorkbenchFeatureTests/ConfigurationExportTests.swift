@@ -53,7 +53,7 @@ struct ConfigurationExportProjectionTests {
         let frozen = try ConfigurationExportProjection.make(source: source, sections: [.definitions])
         let document = try ConfigurationExportFixture.object(frozen)
         let definitions = try #require(document["definitions"] as? [String: Any]), agents = try #require(definitions["agents"] as? [[String: Any]])
-        #expect(definitions["schemaVersion"] as? Int == 3)
+        #expect(definitions["schemaVersion"] as? Int == 4)
         if let threshold { #expect(agents[0]["maxRunTokens"] as? Int == threshold) }
         else { #expect(agents[0]["maxRunTokens"] is NSNull) }
     }

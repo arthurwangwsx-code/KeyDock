@@ -44,7 +44,7 @@ import AutomationCore
         let bytes = try JSONSerialization.data(withJSONObject: document)
         let first = try JSONDecoder().decode(AppConfiguration.self, from: bytes)
         let second = try JSONDecoder().decode(AppConfiguration.self, from: bytes)
-        #expect(first.schemaVersion == 6 && first.savedApplicationActions == nil && first.aiModelSettings == .legacy && first.aiSettingsRevision == second.aiSettingsRevision)
+        #expect(first.schemaVersion == 7 && first.savedApplicationActions == nil && first.aiModelSettings == .legacy && first.aiSettingsRevision == second.aiSettingsRevision)
         #expect(first.model == "old-exact-model" && first.aiActions[0].modelOverride == "legacy-translation-model")
         #expect(first.aiActions[0].scene == .translation && first.aiActions[1].scene == .summary)
         #expect(first.agents[0].modelOverride == "legacy-agent-model" && first.agents[0].modelOptions == nil)
