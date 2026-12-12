@@ -4,6 +4,7 @@
 
 | 文档 | 用途 |
 |---|---|
+| [CLI共享参数准备页候选](implementation/command-preparation-2026-12-12.md) | 四入口／精确审阅／队列与intent、关闭重入、双owner预算、Terminal同意及未验边界 |
 | [CLI参数格式与执行对象候选](implementation/command-parameter-format-2026-12-12.md) | 定义唯一模式、DTO runner、旧入口拒绝、schema7／Envelope7／导出4及完整UI待办 |
 | [Agent配置来源与事务候选](implementation/agent-profile-origin-2026-12-12.md) | 旧草稿／删除重建围栏、显式恢复、版本溢出、同步重入与未编译边界 |
 | [typed文本能力与Workflow候选](implementation/typed-text-capability-2026-12-12.md) | 精确版本／冻结handler、旧trim本地路径与预算兼容、未编译及跨入口待办 |

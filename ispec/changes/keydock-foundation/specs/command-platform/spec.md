@@ -1,5 +1,40 @@
 ## ADDED Requirements
 
+### Requirement: 四入口共享参数准备与准确审阅
+Launcher、快捷键、Settings和Collection的用户命令入口 SHALL 共用参数准备合同，展示与排队执行 MUST 明确区分；呈现、审阅、关闭、文本预算和持久intent沿现有会话与任务真值串联，不创建伪任务或自动恢复答案。
+
+#### Scenario: 呈现不执行
+- **WHEN** 用户通过任一入口选择参数命令
+- **THEN** 只有真实窗口会话接纳准确owner才返回presented，零任务／intent／recent／Activity；Launcher不恢复原应用焦点，参数快捷键不隐式捕获选区
+
+#### Scenario: 审阅冻结和字段语义
+- **WHEN** 用户在默认／自定义／省略之间切换，或填写空文字、false、精确Unicode choice
+- **THEN** 默认摘要来自定义而非custom残文，完整逐项argv审阅与最终执行使用同一个Prepared对象，任何答案变更撤销旧审阅和Terminal同意；IME拒绝零提交
+
+#### Scenario: 目标变更和迟到选择
+- **WHEN** 定义A→B→A、同ID重建、贡献关开或旧路径选择返回
+- **THEN** 旧来源／旧输入revision不得覆盖新答案或提交；语言、recent和其他命令变更不误伤当前准备
+
+#### Scenario: 通知重入和关闭
+- **WHEN** incoming发布、字段／review通知或失败反馈中同步关闭／取消窗口
+- **THEN** staging与pending关闭兑现准确呈现ID，旧dismiss不能清新owner；窗口接纳前后均复核，隐藏／退出后的旧草稿不能复活
+
+#### Scenario: 文本容量与双owner
+- **WHEN** 参数原文、定义与JSON预览申请全局文本额度，且sheet与进程以任意顺序收口
+- **THEN** 预留计入原SessionRetention，容量不足不发布表单；双方释放且真实worker drain后才归还预算，失败不能遗留预留
+
+#### Scenario: 队列与持久intent
+- **WHEN** Run获得准确任务UUID，或intent写前／rename后失败
+- **THEN** UUID只代表队列接纳；持久intent成功后才记参数recent并允许效果，失败留可核对任务且零进程、不自动重试，容量拒绝保留答案
+
+#### Scenario: Terminal明确同意
+- **WHEN** 参数命令选择交互Terminal模式
+- **THEN** 用户审阅后单独同意本次私有脚本，脚本在实际开始时自删；系统ack不证明执行，拒绝／未提交清理、unknown保留且不重放，UI说明遗留及不可撤回
+
+#### Scenario: 参数数据与历史
+- **WHEN** 参数任务成功、失败、恢复或显式保存输出
+- **THEN** 回执保留原定义与参数输入形态，不保存答案及稳定执行摘要；自动材料不捕获参数输出，用户仍能明确保存可见结果，不能把输出当成自动保存答案对象
+
 ### Requirement: CLI参数模式与执行对象版本合同
 保存命令 SHALL 以定义内唯一的parameterForm区分运行前参数表单与旧固定arguments；参数模式 MUST 与非空固定argv互斥，准备对象只从保存定义解析本次答案，不得用旁表覆盖或默认为固定空argv。Process／Terminal／自动化旧入口 MUST 拒绝未准备表单。新运行答案不得自动回写配置、定义指纹、导出、recent或普通回执；实际输出与明确的Terminal临时传递另按其生命周期处理。
 

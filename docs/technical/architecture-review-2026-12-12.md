@@ -6,6 +6,8 @@
 
 ## 结论
 
+后续[CLI准备页候选](../implementation/command-preparation-2026-12-12.md)增加逐命令来源、单一呈现owner、pending关闭与sheet／worker双owner文本预留，执行仍复用原Task与InvocationStore。源码审查不证明实际预算／取消／窗口行为，TaskRuntime与更广泛的配置／内容生命周期演进仍开放。
+
 CLI参数由[格式与DTO候选](../implementation/command-parameter-format-2026-12-12.md)继续接入SavedCommand、ProcessRunner与reader；未准备表单不会进入旧固定执行路径。尚无App准备页、Workflow／Agent预绑定及新运行资格，不据此关闭统一任务或全入口扩展义务。
 
 配置事务新增[Agent编辑来源候选](../implementation/agent-profile-origin-2026-12-12.md)：逐ID generation／规范摘要、严格新建／编辑／删除、共享提交重入占位与writer后发布代次检查已写。公开setter与失效关闭直接写入仍未全面收敛；测试受空间门禁阻挡，不能将此切片当作全局事务或运行时验收完成。

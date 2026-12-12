@@ -175,7 +175,7 @@ public struct SettingsRootView: View {
                     HStack(spacing: 12) {
                         Image(systemName: "terminal").foregroundStyle(.secondary)
                         VStack(alignment: .leading, spacing: 4) { Text(command.name).fontWeight(.medium); Text(command.executable).font(.caption.monospaced()).foregroundStyle(.secondary) }
-                        Spacer(); Button(L("Edit")) { session.editCommand(command) }.accessibilityLabel(L("Edit") + " " + command.name); Button(L("Run")) { if let current = store.configuration.savedCommands.first(where: { $0.id == command.id }) { store.runCommand(current) } }.accessibilityLabel(L("Run") + " " + command.name).disabled(!store.isContributionEnabled(BuiltinContributionID.commands))
+                        Spacer(); Button(L("Edit")) { session.editCommand(command) }.accessibilityLabel(L("Edit") + " " + command.name); Button(L("Run")) { if let current = store.configuration.savedCommands.first(where: { $0.id == command.id }) { store.performUserInputAction { store.launchSavedCommand(current) } } }.accessibilityLabel(L("Run") + " " + command.name).disabled(!store.isContributionEnabled(BuiltinContributionID.commands))
                         Button(L("Remove"), role: .destructive) { session.prepareRemoval(.command(command.id), in: store) }.accessibilityLabel(L("Remove") + " " + command.name)
                     }.padding(.vertical, 7)
                 }

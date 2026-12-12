@@ -1,6 +1,7 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Run command": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Run command"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"运行命令"}}}},
     "Help": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Help"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"帮助"}}}},
     "About KeyDock": {
       "localizations": {

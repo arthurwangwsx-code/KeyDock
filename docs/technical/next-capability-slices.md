@@ -18,7 +18,7 @@
 
 ## A. CLI参数表单：定义、填写、冻结、派发
 
-候选后续：[定义／runner／格式接线](../implementation/command-parameter-format-2026-12-12.md)已占用配置7、参数输入Envelope7和definitions4，尚未编译。参数准备页、自动化按step绑定与用户预填仍开放；后续数据合同必须重新串行分配版本，不独立复用7。
+候选后续：[定义／runner／格式接线](../implementation/command-parameter-format-2026-12-12.md)已占用配置7、参数输入Envelope7和definitions4，尚未编译。共享参数准备页已有后续未编译候选；定义编辑、自动化按step绑定与用户预填仍开放；后续数据合同必须重新串行分配版本，不独立复用7。
 
 不能仅在CommandEditor增加字段后沿旧固定argv入口执行。建议ExecutionCore提供纯类型`CommandParameterForm`、`CommandParameterDefinition`、`CommandParameterValue`和`CommandArgumentPart`；表单模式与旧固定arguments只有一个真值。
 

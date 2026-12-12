@@ -188,6 +188,15 @@ import Combine
             self?.settingsSession.focusShortcut(item); self?.openSettings(.shortcuts)
         }
         store.onOpenWorkspace = { [weak self] in self?.openWorkspace($0) }
+        store.onPrepareCommand = { [weak self] request in
+            guard let self, !self.store.isShuttingDown, !self.focusBlockingReview(),
+                  self.workspaceSession.presentCommandPreparation(request, in: self.store) else { return false }
+            self.openWorkspace()
+            guard self.workspace?.isVisible == true, self.workspaceSession.ownsCommandPreparation(request.id, in: self.store) else {
+                self.workspaceSession.cancelCommandPreparation(request.id); return false
+            }
+            return true
+        }
         store.onOpenClipboard = { [weak self] in self?.presentClipboard() }
         store.onDesktopAction = { [weak self] item, caller in self?.runDesktopAction(item, caller: caller) }
         store.onDesktopActionFinished = { [weak self] id in self?.desktopInvocations[id] = nil }
@@ -630,6 +639,10 @@ import Combine
             return visualReview.allowsChanges && safeSmoke && !store.isShuttingDown
         }
         if menuItem.action == #selector(runCurrentAction) {
+            if workspaceSheetOwnsKeyboard, workspaceSession.hasActiveCommandPreparation {
+                menuItem.title = AppL("Run command")
+                return workspaceSession.canSubmitCommandPreparation(in: store)
+            }
             // 模态输入拥有键盘；不能让主窗口的快捷键运行被遮住的编辑稿。
             if blockingReviewOwnsKeyboard || !store.canCommitCurrentInput { return false }
             if NSApp.keyWindow === clipboardPanel {
@@ -856,7 +869,9 @@ import Combine
     @objc private func newCommandAction() { settingsSession.beginNewCommand() }
     @objc private func newAIAction() { settingsSession.beginNewAction() }
     @objc private func runCurrentAction() {
-        guard store.canCommitCurrentInput, !blockingReviewOwnsKeyboard, !informationWindows.ownsKeyWindow else { return }
+        guard store.canCommitCurrentInput, !informationWindows.ownsKeyWindow else { return }
+        if workspaceSheetOwnsKeyboard, workspaceSession.hasActiveCommandPreparation { workspaceSession.submitCommandPreparation(in: store); return }
+        guard !blockingReviewOwnsKeyboard else { return }
         if NSApp.keyWindow === clipboardPanel { clipboardSession.commitAlternate() }
         else if NSApp.keyWindow === workspace, workspaceSession.page == .agent { runAgentAction() }
         else if NSApp.keyWindow === workspace, workspaceSession.page == .workflows { runWorkflowAction() }
@@ -904,6 +919,12 @@ import Combine
                 else if let command = entry.commandID, command.hasPrefix("workflow.") {
                     self.revokeDesktopInvocations(); self.dismissClipboard(restore: false); self.dismissLauncher(restore: false)
                     self.store.performWorkflowShortcut(id: command)
+                }
+                else if let command = entry.commandID, self.store.isParameterCommandShortcut(command) {
+                    guard let invocation = self.store.prepareShortcutInvocation(id: command) else { return }
+                    self.revokeDesktopInvocations(); self.dismissClipboard(restore: false); self.dismissLauncher(restore: false)
+                    self.originalIdentity = nil
+                    self.store.performCommand(invocation)
                 }
                 else if let command = entry.commandID, self.store.isSavedToolShortcut(command) {
                     guard let invocation = self.store.prepareSavedToolShortcut(id: command) else { return }
@@ -966,13 +987,13 @@ import Combine
         guard let raw = sender.representedObject as? String, let topic = AppInformationTopic(rawValue: raw) else { return }
         openInformation(topic)
     }
-    func beginShutdown() { informationWindows.beginShutdown(); workspaceSession.scheduleEditorBeginShutdown(); settingsSession.invalidateSettingsSummaryExport(); settingsSession.invalidateConfigurationExport(); settingsSession.invalidateSourceRemoval(); workspaceSession.invalidateSourceRemoval(); workspaceSession.invalidateAttemptPreparation(); dismissClipboard(restore: false); hotkeys.suspend(); store.shutdown() }
+    func beginShutdown() { workspaceSession.invalidateCommandPreparation(); informationWindows.beginShutdown(); workspaceSession.scheduleEditorBeginShutdown(); settingsSession.invalidateSettingsSummaryExport(); settingsSession.invalidateConfigurationExport(); settingsSession.invalidateSourceRemoval(); workspaceSession.invalidateSourceRemoval(); workspaceSession.invalidateAttemptPreparation(); dismissClipboard(restore: false); hotkeys.suspend(); store.shutdown() }
     func prepareForQuit() async { await informationWindows.shutdownAndWait(); await workspaceSession.waitForScheduleEditorShutdown(); await store.shutdownAndWait() }
     func shutdown() {
         informationWindows.beginShutdown()
         workspaceSession.scheduleEditorBeginShutdown()
         if let observer = clipboardActivationObserver { NSWorkspace.shared.notificationCenter.removeObserver(observer) }; clipboardActivationObserver = nil
-        hotkeys.shutdown(); store.shutdown(); settingsSession.apiKey = ""; settingsSession.invalidateSettingsSummaryExport(); settingsSession.invalidateConfigurationExport(); settingsSession.invalidateSourceRemoval(); workspaceSession.invalidateSourceRemoval()
+        hotkeys.shutdown(); store.shutdown(); settingsSession.apiKey = ""; settingsSession.invalidateSettingsSummaryExport(); settingsSession.invalidateConfigurationExport(); settingsSession.invalidateSourceRemoval(); workspaceSession.invalidateSourceRemoval(); workspaceSession.invalidateCommandPreparation()
     }
 }
 

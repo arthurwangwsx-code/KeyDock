@@ -293,6 +293,12 @@ private struct LauncherCatalogProvider: CommandProviding {
     @Published var workflowLaunch: WorkflowLaunchDraft?
     @Published var attemptPreparation: AttemptPreparationPresentation?
     @Published var attemptPreparationDismissing = false
+    @Published var commandPreparation: CommandPreparationDraft?
+    var commandPreparationTransitionInProgress = false
+    var commandPreparationPendingDismiss: UUID?
+    var commandPreparationStaging: CommandPreparationDraft?
+    var commandPreparationCancelTransition = false
+    weak var commandPreparationStore: WorkbenchModel?
     @Published var taskMaterialPresentation: TaskMaterialPresentation?
     @Published var taskMaterialDismissing = false
     var workflowLoaded = false
@@ -337,6 +343,7 @@ private struct LauncherCatalogProvider: CommandProviding {
     public func setVisible(_ value: Bool, in store: WorkbenchModel) {
         self.store = store; visible = value
         if !value {
+            invalidateCommandPreparation()
             scheduleEditor.cancelReview()
             files.cancelPendingSearch(); invalidateSourceRemoval(); invalidateAttemptPreparation()
             invalidateTaskMaterialPresentation()

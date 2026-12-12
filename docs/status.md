@@ -1,5 +1,7 @@
 # 当前状态总账
 
+2026-12-12 CLI共享参数准备候选：[四入口／完整审阅／宿主与收口](implementation/command-preparation-2026-12-12.md)已写，包含参数快捷键无选区捕获、准确UUID、pending关闭、全局文本双owner预算、Terminal本次同意和参数输出不自动保留。4GiB测试与8GiB Preview均正常门禁75，未编译／安装／截图；定义编辑、自动化绑定与新attempt仍开放，不晋升master。
+
 2026-12-12持续建设候选：Tools职责拆分、Agent／Workflow工作区、离线帮助、Agent编辑来源、typed trim及[CLI参数格式／执行对象](implementation/command-parameter-format-2026-12-12.md)已在integration/keydock-product-readiness串行提交／接线；CLI候选分配配置7／参数Envelope7。新代码测试均受共享存储准入阻挡，未编译、无新22页截图，master仍为c5f46d1；历史发行资格不扩展到这些候选。完整目标和唯一任务账本仍为keydock-foundation，全部原生／发行缺口保留。
 
 2026-12-12持续目标第五切片：从`da8a5a9`串行新增typed文本registry与trim v1，Workflow编译冻结实际函数，执行保留本地transform／checkpoint／child／材料及原预算路径；Package单向依赖、Unicode／版本／冻结／1MiB／故障回归已写。新4GiB定向仍正常门禁75，未编译；历史golden、完整回归、全部跨入口与原生资格继续开放。见[typed能力候选](implementation/typed-text-capability-2026-12-12.md)。没有批准空间例外或晋升master。

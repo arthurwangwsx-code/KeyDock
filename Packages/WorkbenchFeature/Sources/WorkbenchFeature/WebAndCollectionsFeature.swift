@@ -82,7 +82,7 @@ extension WorkbenchModel {
         } else if item.kind == .command {
             guard let command = configuration.savedCommands.first(where: { "command." + $0.id.uuidString == id }) else { return }
             let previousSettings = settingsNoticeMessage, previousLauncher = launcherNoticeMessage
-            if runCommand(command, caller: caller, showWorkspace: true) == nil {
+            if !launchSavedCommand(command, caller: caller).accepted {
                 if settingsNoticeMessage != previousSettings { workspaceNoticeMessage = settingsNoticeMessage }
                 else if launcherNoticeMessage != previousLauncher { workspaceNoticeMessage = launcherNoticeMessage }
                 else { workspaceNoticeMessage = noticeKey("Command could not be started. Check its configuration and permissions.") }

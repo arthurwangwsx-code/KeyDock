@@ -17,7 +17,7 @@ public struct ContributionPresentation: Identifiable {
 }
 
 enum ContributionOutcome {
-    case completed, started(UUID), rejected
+    case completed, presented(UUID), started(UUID), rejected
     var accepted: Bool { if case .rejected = self { false } else { true } }
     var taskID: UUID? { if case .started(let id) = self { id } else { nil } }
 }
@@ -149,7 +149,8 @@ extension WorkbenchModel {
                   let prepare = provider.prepareItem else { throw ContributionCatalogError.unavailable }
             let resolved = try resolveContribution(binding,id:item.id,title:item.title,keywords:item.keywords)
             let outcome = try contributions.invoke(resolved,payload:prepare(self,item),store:self,caller:caller)
-            if outcome.accepted { recordContributionSelection(item.id,supersedesDesktop:provider.dismissAfterSelection); if provider.dismissAfterSelection { onDismiss?(true) } }
+            if case .presented = outcome { if provider.dismissAfterSelection { onDismiss?(false) } }
+            else if outcome.accepted { recordContributionSelection(item.id,supersedesDesktop:provider.dismissAfterSelection); if provider.dismissAfterSelection { onDismiss?(true) } }
         } catch { contributionUnavailable() }
         return true
     }
@@ -166,7 +167,8 @@ extension WorkbenchModel {
                 let payload = try await source.prepareSelection(item,.init(stillCurrent:stillCurrent))
                 guard !Task.isCancelled, stillCurrent(), contributionEpoch == plan.epoch else { return }
                 let outcome = try await contributions.invokeAsync(resolved,payload:payload,store:self,caller:.user)
-                if outcome.accepted {
+                if case .presented = outcome { if contributions.owner(of: item)?.dismissAfterSelection == true { onDismiss?(false) } }
+                else if outcome.accepted {
                     let dismiss = contributions.owner(of:item)?.dismissAfterSelection == true
                     recordContributionSelection(item.id,supersedesDesktop:dismiss); if dismiss { onDismiss?(true) }
                 }
@@ -178,6 +180,7 @@ extension WorkbenchModel {
         if supersedesDesktop { cancelDesktopWorkspaceRuns(); invalidateLauncherReplies() }
         configuration.preferences.recent[id] = Date(); save()
     }
+    func recordPreparedCommandSelection(_ id: UUID) { recordContributionSelection("command." + id.uuidString, supersedesDesktop: false) }
     func contributionUnavailable() {
         let notice = noticeKey("This tool or result is unavailable. Enable the tool or search again.")
         launcherNoticeMessage = notice; workspaceNoticeMessage = notice

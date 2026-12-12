@@ -12,6 +12,7 @@ extension WorkbenchModel {
         tasks.append(RunningTaskItem(id: receipt.id, title: receipt.name, state: receipt.message == "terminal.handedOff" ? .handedOff : stateLabel(receipt.state), output: "", exitCode: receipt.exitCode, startedAt: receipt.startedAt, finishedAt: receipt.finishedAt))
         tasks[tasks.count - 1].restoredFromReceipt = true
         tasks[tasks.count - 1].runAttempt = receipt.runAttempt
+        tasks[tasks.count - 1].inputShape = receipt.inputShape
         if receipt.message.hasPrefix("desktop.") { tasks[tasks.count - 1].titleKey = "Desktop action" }
         if receipt.message == "terminal.handoffUnknown" {
             tasks[tasks.count - 1].noticeMessage = noticeKey("Terminal did not confirm opening the command. It may already be running. Check Terminal before retrying.")
@@ -46,7 +47,31 @@ extension WorkbenchModel {
             let notice = noticeKey("Prepare this command's parameters before running it.")
             if showWorkspace { settingsNoticeMessage = notice } else { launcherNoticeMessage = notice }; return nil
         }
-        guard !isShuttingDown else { return nil }
+        do { return runPreparedCommand(try PreparedCommandInvocation.prepare(command), resolved: resolved, caller: caller, showWorkspace: showWorkspace, attempt: attempt) }
+        catch {
+            let notice = noticeKey("Check name, absolute paths, arguments, environment and timeout")
+            if showWorkspace { settingsNoticeMessage = notice } else { launcherNoticeMessage = notice }; return nil
+        }
+    }
+    @discardableResult func runReviewedCommand(_ invocation: PreparedCommandInvocation, request: CommandPreparationRequest, allowsTerminalScript: Bool,
+        admissionCheck: @escaping @MainActor @Sendable () -> Bool) -> UUID? {
+        guard commandPreparationIsCurrent(request), invocation.form != nil,
+              commandDefinitionRevisions.origin(for: invocation.definition) == request.origin else { return nil }
+        let check: @MainActor @Sendable () -> Bool = { [weak self] in
+            guard let self else { return false }
+            return admissionCheck() && self.commandPreparationIsCurrent(request)
+        }
+        do {
+            return try contributions.invoke(request.contribution, payload: PreparedSavedCommand(command: request.command, showWorkspace: false,
+                invocation: invocation, allowsTerminalScript: allowsTerminalScript, admissionCheck: check, preparationID: request.id), store: self, caller: request.caller).taskID
+        } catch { return nil }
+    }
+    @discardableResult func runPreparedCommand(_ invocation: PreparedCommandInvocation, resolved: ResolvedContributionAction,
+        caller: ExecutionCaller, showWorkspace: Bool, attempt: AttemptExecutionContext? = nil, allowsTerminalScript: Bool = false,
+        admissionCheck: (@MainActor @Sendable () -> Bool)? = nil, preparationID: UUID? = nil) -> UUID? {
+        let command = invocation.definition
+        guard invocation.form == nil || !command.interactive || allowsTerminalScript else { return nil }
+        guard !isShuttingDown, admissionCheck?() != false else { return nil }
         let id = attempt?.id ?? UUID()
         let runDefinition = savedRunReference(.command(command))
         let authorization: ExecutionRequest
@@ -54,14 +79,26 @@ extension WorkbenchModel {
         do {
             try command.validate()
             configFingerprint = try fingerprint(command)
-            authorization = try authorizeContribution(resolved,resource:configFingerprint,context:[.workingDirectory],caller:caller,invocation:id)
+            let resource: String
+            if invocation.form == nil { resource = configFingerprint }
+            else {
+                struct Resource: Encodable { let definitionFingerprint: String; let arguments: [String] }
+                let encoder = JSONEncoder(); encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+                resource = fingerprint(String(decoding: try encoder.encode(Resource(definitionFingerprint: configFingerprint, arguments: invocation.execution.arguments)), as: UTF8.self))
+            }
+            authorization = try authorizeContribution(resolved,resource:resource,context:[.workingDirectory],caller:caller,invocation:id)
         } catch is SavedCommandValidationError {
             let notice = noticeKey("Check name, absolute paths, arguments, environment and timeout")
             if showWorkspace { settingsNoticeMessage = notice } else { launcherNoticeMessage = notice }; return nil
         } catch { showError(error); return nil }
         guard reserveExecution(id) else { return nil }
-        tasks.insert(RunningTaskItem(id: id, title: command.name, state: .queued), at: 0)
-        let materialCapture = beginTaskMaterialCapture(id, definition: runDefinition, input: nil)
+        guard admissionCheck?() != false else { executionReservations.remove(id); return nil }
+        if let preparationID, !claimCommandPreparation(preparationID, execution: id) { executionReservations.remove(id); return nil }
+        var task = RunningTaskItem(id: id, title: command.name, state: .queued)
+        let shape: InvocationInputShape? = invocation.form == nil ? nil : .unretainedCommandParameters
+        task.inputShape = shape; tasks.insert(task, at: 0)
+        // 参数命令的输出可能回显答案；仅本次内存保留，用户仍可明确保存结果。
+        let materialCapture = invocation.form == nil ? beginTaskMaterialCapture(id, definition: runDefinition, input: nil) : nil
         registerActivity(id,commandID:"command."+command.id.uuidString,category:.command)
         taskHandles[id] = Task { [weak self] in
             guard let self else { return }
@@ -69,16 +106,17 @@ extension WorkbenchModel {
             do {
                 owner = try await beginOwnedReceipt(store: invocationStore, id: id, name: command.name, authorization: authorization,
                     configurationFingerprint: configFingerprint, initialMessage: command.interactive ? "terminal.handoffIntent" : "",
-                    runDefinition: runDefinition, attempt: attempt, materialCapture: materialCapture)
+                    runDefinition: runDefinition, attempt: attempt, materialCapture: materialCapture, inputShape: shape)
+                if invocation.form != nil { recordPreparedCommandSelection(command.id) }
                 try Task.checkCancellation()
                 guard !isShuttingDown else { throw CancellationError() }
                 if cancelledTaskIDs.contains(id) { throw CancellationError() }
                 try attempt?.willDispatch(in: self)
                 if command.interactive {
-                    let outcome = try await openInTerminal(command, id: id)
+                    let outcome = try await openInTerminal(invocation, id: id)
                     await completeTerminalHandoff(id, outcome: outcome, owner: owner)
                 } else {
-                    let events = await processRunner.run(command, id: id)
+                    let events = await processRunner.run(invocation, id: id)
                     if cancelledTaskIDs.contains(id) || Task.isCancelled { await processRunner.cancel(id) }
                     for await event in events {
                         switch event {
@@ -96,6 +134,7 @@ extension WorkbenchModel {
                             }
                         }
                     }
+                    await processRunner.waitForCompletion(id)
                 }
             } catch {
                 attempt?.fail(error)
@@ -144,10 +183,10 @@ extension WorkbenchModel {
     func stateLabel(_ state: ExecutionState) -> TaskStatus {
         switch state { case .queued: .queued; case .running: .running; case .succeeded: .completed; case .failed: .failed; case .cancelled: .cancelled; case .timedOut: .timedOut; case .interrupted: .interrupted }
     }
-    private func openInTerminal(_ command: SavedCommand, id: UUID) async throws -> TerminalHandoffOutcome {
+    private func openInTerminal(_ invocation: PreparedCommandInvocation, id: UUID) async throws -> TerminalHandoffOutcome {
         let folder = directory.appendingPathComponent("terminal-launches", isDirectory: true)
         let file = folder.appendingPathComponent(UUID().uuidString + ".command")
-        let script = try TerminalLaunchScript.make(command: command, launchFile: file)
+        let script = try TerminalLaunchScript.make(invocation: invocation, launchFile: file)
         do {
             try PrivateFiles.write(Data(script.utf8), to: file)
             try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: file.path)

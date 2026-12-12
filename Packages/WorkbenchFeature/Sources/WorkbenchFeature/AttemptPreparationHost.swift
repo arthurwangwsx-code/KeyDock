@@ -72,6 +72,7 @@ extension WorkbenchModel {
         var agentRunContractFingerprint: String?
         let previewEncoder = JSONEncoder(); previewEncoder.outputFormatting = [.withoutEscapingSlashes]
         func command(_ value: SavedCommand) throws {
+            guard value.parameterForm == nil else { throw SavedCommandValidationError.parametersRequired }
             try value.validate(); dependencies.commands.append(try RunDefinitionFingerprint.reference(value))
             lines.append(.init(kind: .command, value: value.name))
             let args = String(decoding: try previewEncoder.encode([value.executable] + value.arguments), as: UTF8.self)

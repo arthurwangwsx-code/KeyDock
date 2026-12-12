@@ -41,6 +41,7 @@ public struct WorkspaceView: View {
                 ScheduleReviewRoot(store: store, editor: session.scheduleEditor)
                 if let presentation = session.taskMaterialPresentation { TaskMaterialSheetHost(store: store, session: session, presentation: presentation).id(presentation.id) }
                 if let launch = session.workflowLaunch { WorkflowLaunchSheetHost(store: store, session: session, launch: launch).id(launch.id) }
+                if let preparation = session.commandPreparation { CommandPreparationSheetHost(store: store, session: session, draft: preparation).id(preparation.id) }
                 if let review = session.savedToolRemoval { SavedToolRemovalSheetHost(store: store, session: session, presentation: review).id(review.id) }
                 if let presentation = session.attemptPreparation { AttemptPreparationSheetHost(store: store, session: session, presentation: presentation).id(presentation.id) }
                 if let presentation = session.sourceRemoval {
@@ -111,6 +112,7 @@ public struct WorkspaceView: View {
                     if task.source != nil || task.receiptIsAI {
                         Text(L("Run input") + " · " + task.inputSourceTitle).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
                         if task.inputShape == .unretainedImage { Text(L("This run included an image that is not saved in task history.")).font(.caption).foregroundStyle(.secondary) }
+                        if task.inputShape == .unretainedCommandParameters { Text(L("Parameter values from this run were not retained.")).font(.caption).foregroundStyle(.secondary) }
                         if store.isRemovedMCPSource(task.inputProvenance) { Text(L("This MCP source was removed. The imported text is kept as a snapshot.")).font(.caption).foregroundStyle(.secondary) }
                     }
                     AgentApprovalView(store:store,runID:task.id)

@@ -18,6 +18,7 @@ enum WorkbenchLifecycleError: Error { case shuttingDown }
     @Published public var configuration: AppConfiguration {
         didSet {
             agentProfileRevisions.reconcile(configuration.agents)
+            commandDefinitionRevisions.reconcile(configuration.savedCommands)
             configurationExportGeneration = UUID()
             if (configuration.savedApplicationActions ?? legacyApplicationActions?.actions) != (oldValue.savedApplicationActions ?? legacyApplicationActions?.actions) {
                 applicationActionsEpoch = UUID()
@@ -29,6 +30,9 @@ enum WorkbenchLifecycleError: Error { case shuttingDown }
     }
     var configurationExportGeneration = UUID()
     var agentProfileRevisions = AgentProfileRevisions()
+    var commandDefinitionRevisions = CommandDefinitionRevisions()
+    var commandPreparationRequestInProgress = false
+    var commandPreparationBudgets: [UUID: CommandPreparationBudget] = [:]
     // 必须早于writer和Published通知占位，MainActor本身不能拒绝同步回调重入。
     var configurationMutationInProgress = false
     @Published public private(set) var contributionEpoch = UUID()
@@ -119,6 +123,7 @@ enum WorkbenchLifecycleError: Error { case shuttingDown }
     public var onOpenSettings: ((SettingsPane?) -> Void)?
     public var onOpenShortcutSettings: ((CommandItem) -> Void)?
     public var onOpenWorkspace: ((WorkspaceRoute) -> Void)?
+    public var onPrepareCommand: ((CommandPreparationRequest) -> Bool)?
     public var onOpenClipboard: (() -> Void)?
     public var onPrepareAttempt: ((UUID) -> Void)?
     public var onDesktopAction: ((CommandItem, ExecutionCaller) -> Void)?
@@ -342,6 +347,7 @@ enum WorkbenchLifecycleError: Error { case shuttingDown }
         }
         configuration = bootstrapConfiguration
         agentProfileRevisions = .init(profiles: bootstrapConfiguration.agents)
+        commandDefinitionRevisions = .init(commands: bootstrapConfiguration.savedCommands)
         if isReview { desktopWorkspaceStore = nil }
         else {
             if bootstrapConfiguration.savedApplicationActions == nil {

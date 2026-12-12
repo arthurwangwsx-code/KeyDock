@@ -29,6 +29,11 @@ struct PreparedSavedCommand: Sendable {
     let command: SavedCommand
     let showWorkspace: Bool
     var attempt: AttemptExecutionContext? = nil
+    var requestsPreparation = false
+    var invocation: PreparedCommandInvocation? = nil
+    var allowsTerminalScript = false
+    var admissionCheck: (@MainActor @Sendable () -> Bool)? = nil
+    var preparationID: UUID? = nil
 }
 
 enum SavedCommandContribution {
@@ -50,10 +55,19 @@ enum SavedCommandContribution {
             },querySource:{_,_,_,_ in nil},prepareItem:{store,item in
                 guard item.kind == .command, item.contribution?.input == nil, let command = store.configuration.savedCommands.first(where:{$0.id.uuidString == item.payload}),
                       item.id == "command."+command.id.uuidString, item.objectRevision == (try store.fingerprint(command)) else { throw ContributionCatalogError.invalidInput }
-                return PreparedSavedCommand(command:command,showWorkspace:false)
+                return PreparedSavedCommand(command:command,showWorkspace:false,requestsPreparation:true)
             },read:nil)
         let handler = ContributionHandlerRegistration(contract:.init(action:action),body:.immediate {store,resolved,payload,caller in
             guard let prepared = payload as? PreparedSavedCommand else { throw ContributionCatalogError.invalidInput }
+            if let invocation = prepared.invocation {
+                guard try RunDefinitionFingerprint.reference(invocation.definition) == RunDefinitionFingerprint.reference(prepared.command),
+                      let id = store.runPreparedCommand(invocation, resolved: resolved, caller: caller, showWorkspace: prepared.showWorkspace,
+                          attempt: prepared.attempt, allowsTerminalScript: prepared.allowsTerminalScript, admissionCheck: prepared.admissionCheck, preparationID: prepared.preparationID) else { return .rejected }
+                return .started(id)
+            }
+            if prepared.requestsPreparation, prepared.command.parameterForm != nil {
+                return store.presentCommandPreparation(prepared.command, contribution: resolved, caller: caller)
+            }
             guard let id = store.runPreparedCommand(prepared.command,resolved:resolved,caller:caller,showWorkspace:prepared.showWorkspace,attempt:prepared.attempt) else { return .rejected }
             return .started(id)
         })

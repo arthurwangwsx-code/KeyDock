@@ -8,6 +8,9 @@ public struct ShortcutInvocation {
 }
 
 extension WorkbenchModel {
+    public func isParameterCommandShortcut(_ id: String) -> Bool {
+        configuration.savedCommands.contains { "command." + $0.id.uuidString == id && $0.parameterForm != nil }
+    }
     public func isSavedToolShortcut(_ id: String) -> Bool {
         ["snippet.", "web.", "collection."].contains { id.hasPrefix($0) }
     }
