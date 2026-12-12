@@ -1,6 +1,6 @@
 # 当前状态总账
 
-2026-12-12产品与master整合审查：[逐页效果／功能／差距](product/page-targets-and-gaps-2026-12-12.md)、[整体规划](product/release-plan-2026-12-12.md)、[22页截图覆盖](implementation/page-review-2026-12-12.md)、[架构评估](technical/architecture-review-2026-12-12.md)、[master整合](implementation/master-consolidation-2026-12-12.md)。实时68个GitHub分支、69个本地分支及29tag均包含于原master，历史分支无独立遗漏代码，本轮整理文档后受控fast-forward。当前源码已具有原图、费用停止阈值和持久步骤；下文历史“未实现”不当现况。截图流程正常门禁复查退出75、未启动App，用户确认亦未完成；代码整合不补算产品验收，完整产品仍PARTIAL。
+2026-12-12产品与master整合：[逐页效果／功能／差距](product/page-targets-and-gaps-2026-12-12.md)、[整体规划](product/release-plan-2026-12-12.md)、[22页截图覆盖](implementation/page-review-2026-12-12.md)、[架构评估](technical/architecture-review-2026-12-12.md)、[master整合](implementation/master-consolidation-2026-12-12.md)。实时68个GitHub分支、69个本地分支及29tag均包含于原master，历史分支无独立遗漏代码；本轮文档主体bd31976已受控fast-forward到master并实核干净，全引用包含、产品输入无差异，随后仅补收口记录。190篇文档／279任务与strict iSpec检查通过，没有push。当前源码已具有原图、费用停止阈值和持久步骤；下文历史“未实现”不当现况。截图流程正常门禁复查退出75、未启动App，用户确认亦未完成；代码整合不补算产品验收，完整产品仍PARTIAL。
 
 2026-12-04公开交付：alpha.33／build33已公开，准确源ef95892，本机1195 Swift／210 Python／1110 key及系统OCR、同源Core／Docs／性能CI、App与DMG公证／装订／Gatekeeper、四资产公开回下载、独立本地与GitHub发行审计均通过。已知系统卷清理仍记pending；生成器元数据恢复保留原App完整摘要及所有失败。正式App本轮尚未替换，最后实读28，完整产品仍PARTIAL。[发行证据](implementation/alpha33-release-2026-12-04.md)。
 
