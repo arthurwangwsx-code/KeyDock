@@ -3,6 +3,49 @@ import Testing
 @testable import WorkbenchFeature
 
 @Suite(.serialized,.timeLimit(.minutes(1))) @MainActor struct FileSearchHostTests {
+    @Test func returningThroughDirectoryPreservesCompletedResultsAndTheOwnedSearchSession() async throws {
+        try await withWorkflowIntegrationFixture { fixture in
+            let store = fixture.store, folder = fixture.directory.appendingPathComponent("selected", isDirectory: true)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let file = folder.appendingPathComponent("synthetic-navigation.txt")
+            try Data("Synthetic local body".utf8).write(to: file); store.addSearchFolder(folder)
+            var reveals = 0; store.fileRevealer = { _ in reveals += 1 }
+            let session = WorkspaceSession(); session.page = .tools; session.selectedTool = .files
+            let search = session.files; search.query = "synthetic-navigation"
+            store.searchFiles(search)
+            try await fixture.eventually { !search.busy && search.report != nil }
+            let result = try #require(search.report?.results.first)
+            session.selectedTool = nil; session.selectedTool = .calculator; session.selectedTool = .files
+            session.navigate(.tasks(nil), store: store); session.navigate(.tools, store: store)
+            session.setVisible(false, in: store); session.setVisible(true, in: store)
+            #expect(session.files === search && search.query == "synthetic-navigation")
+            #expect(search.report?.results.first?.id == result.id)
+            store.revealFileResult(result, in: search)
+            try await fixture.eventually { store.contributionActionTasks.isEmpty }
+            #expect(reveals == 1)
+            var changed = store.configuration; changed.searchFolders = []
+            #expect(store.commitSettingsConfiguration(changed))
+            store.reconcileFileSearch(search)
+            #expect(search.report == nil && search.selectionPlan == nil && !search.notice.isEmpty)
+            #expect(search.query == "synthetic-navigation" && reveals == 1)
+        }
+    }
+
+    @Test func leavingFileToolCancelsItsPendingWorkWithoutReplacingOtherDrafts() async throws {
+        try await withWorkflowIntegrationFixture { fixture in
+            let session = WorkspaceSession(); session.page = .tools; session.selectedTool = .files
+            session.snippetDraft.name = "Synthetic draft"
+            let draft = session.snippetDraft, search = session.files
+            search.query = "synthetic"
+            search.search(plan: .init(epoch: fixture.store.contributionEpoch, sources: [:]), stillEnabled: { true })
+            #expect(search.busy)
+            session.selectedTool = .snippets
+            #expect(!search.busy && session.files === search && session.snippetDraft == draft)
+            await Task.yield()
+            #expect(!search.busy && search.report == nil && session.selectedTool == .snippets)
+        }
+    }
+
     @Test func emptyFoldersAndMissingProviderCannotLeaveTheProductionSessionBusy() async throws {
         try await withWorkflowIntegrationFixture { fixture in
             let session = FileSearchSession(); session.query = "synthetic"

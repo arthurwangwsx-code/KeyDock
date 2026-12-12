@@ -27,7 +27,8 @@ struct FileSearchPanel: View {
                     HStack { Text(result.title).lineLimit(1); Spacer(); Button(L("Reveal in Finder")) { store.revealFileResult(result,in:search) }.disabled(!store.isContributionEnabled(BuiltinContributionID.files)) }
                 }
             }
-        }.onChange(of:store.contributionEpoch) { _,_ in if !store.isContributionEnabled(BuiltinContributionID.files) { search.cancel() } }
+        }.onAppear { store.reconcileFileSearch(search) }
+            .onChange(of:store.contributionEpoch) { _,_ in store.reconcileFileSearch(search) }
     }
     private func run() { store.searchFiles(search) }
 }

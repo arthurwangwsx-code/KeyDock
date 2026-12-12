@@ -54,8 +54,11 @@ actor SourceRemovalTransport: MCPHTTPTransporting {
     let closeGate: SourceRemovalGate?
     let readGate: SourceRemovalGate?
     let toolName: String
+    let failRead: Bool
     private(set) var disconnects = 0
-    init(closeGate: SourceRemovalGate? = nil, readGate: SourceRemovalGate? = nil, toolName: String = "synthetic_clock") { self.closeGate = closeGate; self.readGate = readGate; self.toolName = toolName }
+    init(closeGate: SourceRemovalGate? = nil, readGate: SourceRemovalGate? = nil, toolName: String = "synthetic_clock", failRead: Bool = false) {
+        self.closeGate = closeGate; self.readGate = readGate; self.toolName = toolName; self.failRead = failRead
+    }
     func send(configuration: MCPServerConfiguration, method: String, params: [String: JSONValue], id: Int?, sessionID: String?) async throws -> MCPHTTPReply {
         switch method {
         case "server/discover":
@@ -69,6 +72,7 @@ actor SourceRemovalTransport: MCPHTTPTransporting {
             return .init(result: ["resources": .array([.object(["uri": .string("synthetic://owned/text"), "name": .string("Synthetic owned text"), "mimeType": .string("text/plain")])])])
         case "resources/read":
             if let readGate { await readGate.wait() }
+            if failRead { throw MCPClientError.transport }
             return .init(result: ["contents": .array([.object(["uri": .string("synthetic://owned/text"), "mimeType": .string("text/plain"), "text": .string("Late synthetic resource must not be committed")])])])
         default: Issue.record("Unexpected synthetic MCP method: \(method)"); throw MCPClientError.transport
         }

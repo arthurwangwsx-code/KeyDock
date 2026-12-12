@@ -4,6 +4,8 @@
 
 | 文档 | 用途 |
 |---|---|
+| [Tools目录与有状态详情实施](implementation/tools-directory-2026-12-12.md) | 持续目标首切片的真实代码、会话／深链／取消修正与未编译／未截图边界 |
+| [后续纵向切片与迁移协调](technical/next-capability-slices.md) | 参数表单、trim统一能力、TaskRuntime、帮助／法律入口及版本协调，不缩小完整目标 |
 | [逐页效果／功能／差距对照](product/page-targets-and-gaps-2026-12-12.md) | 22页分别说明效果目标、功能闭环、源码事实／风险、差距与达标验证 |
 | [master整合核验](implementation/master-consolidation-2026-12-12.md) | 实时68远端分支、69本地分支及29tag包含关系；本地提交／快进范围与独立验收边界 |
 | [整体产品定义与发布规划](product/release-plan-2026-12-12.md) | 全能力边界、22页职责、发布里程碑及待用户确认决定 |

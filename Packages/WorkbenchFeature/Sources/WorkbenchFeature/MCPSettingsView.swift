@@ -77,6 +77,9 @@ struct MCPContentPanel: View {
                 ForEach(store.configuration.mcpServers.filter(\.enabled)) { source in Text(source.name).tag(Optional(source.id)) }
             }
             Button(L("Manage MCP servers")) { store.onOpenSettings?(.mcp) }
+            if !session.toolsText.isEmpty {
+                Button(L("Review loaded text")) { session.selectedTool = .text }
+            }
             if let id = session.selectedMCPSourceID {
                 HStack {
                     Button(L("List resources")) { store.browseMCPResources(id) }.disabled(store.mcpBusy || store.mcpCapabilities[id]?.contains("resources") != true)

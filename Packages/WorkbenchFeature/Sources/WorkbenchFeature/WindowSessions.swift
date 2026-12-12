@@ -225,7 +225,11 @@ private struct LauncherCatalogProvider: CommandProviding {
 
 @MainActor public final class WorkspaceSession: ObservableObject {
     public enum Page: String, CaseIterable { case tasks, retainedTaskContent, ai, clipboard, agent, activity, workflows, tools }
-    @Published public var page: Page = .tasks { didSet { if page != .tools { files.cancel() } } }
+    @Published public var page: Page = .tasks { didSet { if page != .tools { files.cancelPendingSearch() } } }
+    @Published public var selectedTool: WorkspaceTool? {
+        didSet { if oldValue == .files && selectedTool != .files { files.cancelPendingSearch() } }
+    }
+    @Published var toolQuery = ""
     @Published public var selectedTaskID: UUID? { didSet { updateVisibleReferences() } }
     @Published public var draft: AIDraftDocument? { didSet { updateVisibleReferences() } }
     @Published public var agentInput = ""
@@ -321,7 +325,7 @@ private struct LauncherCatalogProvider: CommandProviding {
     public func setVisible(_ value: Bool, in store: WorkbenchModel) {
         self.store = store; visible = value
         if !value {
-            files.cancel(); invalidateSourceRemoval(); invalidateAttemptPreparation()
+            files.cancelPendingSearch(); invalidateSourceRemoval(); invalidateAttemptPreparation()
             invalidateTaskMaterialPresentation()
             if let launch = workflowLaunch { cancelWorkflowLaunch(launch.id) }
             if let removal = savedToolRemoval { cancelToolRemoval(removal.id) }
@@ -355,8 +359,8 @@ private struct LauncherCatalogProvider: CommandProviding {
         case .workflows: page = .workflows
         case .workflowInput(let id): prepareWorkflowLaunch(id, in: store)
         case .tools: page = .tools
-        case .web(let id): page = .tools; selectedWebActionID = id
-        case .collection(let id): page = .tools; selectedCollectionID = id
+        case .web(let id): page = .tools; selectedTool = .urls; selectedWebActionID = id
+        case .collection(let id): page = .tools; selectedTool = .collections; selectedCollectionID = id
         }
     }
     public func createDraft(in store: WorkbenchModel) {

@@ -169,9 +169,11 @@ import MCPAdapters
         try await storeEventually { !store.mcpBusy }
         let retained = store.createDraft(input:"Synthetic idle draft"), previous = session.toolsInput, previousGeneration = session.contextGeneration
         for invalid in ["{",String(repeating:"A",count:65_537),"{}","{\"unexpected\":\"value\"}"] {
+            store.workspaceNoticeMessage = .none; store.settingsNoticeMessage = .none
             store.readMCPPrompt(source.id,name:"synthetic",arguments:invalid,session:session)
             #expect(!store.mcpBusy && store.mcpConnectionTask == nil && session.contextGeneration == previousGeneration)
             #expect(store.ownsDraft(retained) && session.toolsInput.revision == previous.revision && session.toolsInput.provenance == previous.provenance && session.toolsText == previous.text)
+            #expect(!store.workspaceNotice.isEmpty && store.workspaceNoticeMessage == store.settingsNoticeMessage)
         }
         store.readMCPPrompt(source.id,name:"synthetic",arguments:"{\"text\":\"Synthetic prompt body\"}",session:session)
         try await storeEventually { !store.mcpBusy }

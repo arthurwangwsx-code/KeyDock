@@ -1,7 +1,7 @@
 import SwiftUI
 import CommandCore
 
-struct WebAndCollectionsPanel: View {
+struct URLActionsPanel: View {
     @ObservedObject var store: WorkbenchModel
     @ObservedObject var session: WorkspaceSession
     var body: some View {
@@ -29,7 +29,6 @@ struct WebAndCollectionsPanel: View {
                 Button(L("New URL action")) { session.newWebAction() }
             }
         }
-        CollectionPanel(store: store, session: session) { session.prepareToolRemoval(.collection($0), in: store) }
     }
     private func open(_ item:WebActionDefinition) { store.openWebAction(item.id,query:item.requiresQuery ? session.webQuery:nil) }
 }
