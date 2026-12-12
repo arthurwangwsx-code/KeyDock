@@ -154,6 +154,8 @@ public struct SettingsRootView: View {
             if showAIRates { AIRateSettingsSection(store: store, session: session) }
         case .aiActions:
             Section(L("Reusable AI actions")) {
+                Button { session.beginNewAction() } label: { Label(L("New action"), systemImage: "plus") }
+                    .disabled(!session.canBeginSavedItemEditor)
                 ForEach(store.configuration.aiActions) { action in
                     HStack(spacing: 12) {
                         Image(systemName: "sparkles").foregroundStyle(.tint)
@@ -174,9 +176,9 @@ public struct SettingsRootView: View {
             Section(L("Saved commands")) {
                 if store.configuration.savedCommands.isEmpty {
                     Text(L("Create a reusable command")).foregroundStyle(.secondary)
-                    Button { session.beginNewCommand() } label: { Label(L("New command"), systemImage: "plus") }
-                        .disabled(!session.canBeginSavedItemEditor)
                 }
+                Button { session.beginNewCommand() } label: { Label(L("New command"), systemImage: "plus") }
+                    .disabled(!session.canBeginSavedItemEditor)
                 ForEach(store.configuration.savedCommands) { command in
                     HStack(spacing: 12) {
                         Image(systemName: "terminal").foregroundStyle(.secondary)

@@ -1,0 +1,50 @@
+Window: "AI动作 — KeyDock", App: KeyDock Preview.
+0 标准窗口 AI动作 — KeyDock, Secondary Actions: Raise
+	1 分离组
+		2 滚动区
+			3 列表 边栏
+				4 row (selectable) 通用
+				5 row (selectable) 快捷键
+				6 row (selectable) 内置工具
+				7 row (selectable) 应用动作
+				8 row (selectable) 桌面工作区
+				9 row (selectable) AI服务
+				10 row (selected) AI动作
+				11 row (selectable) 命令
+				12 row (selectable) MCP 服务器
+				13 row (selectable) 剪贴板
+				14 row (selectable) 隐私与权限
+				15 row (selectable) 关于
+		16 分离器 (disabled, settable, float) 219
+		17 滚动区
+			18 标题 可复用的AI动作
+			19 container
+				20 图像 Description: 闪光, ID: sparkles
+				21 text 翻译成中文 翻译 · 尚未配置模型
+				22 按钮 编辑 翻译成中文
+				23 按钮 移除 翻译成中文
+				24 图像 Description: 闪光, ID: sparkles
+				25 text 总结 文本总结 · 尚未配置模型
+				26 按钮 编辑 总结
+				27 按钮 移除 总结
+				28 图像 Description: 闪光, ID: sparkles
+				29 text 解释命令输出 命令解释 · 尚未配置模型
+				30 按钮 编辑 解释命令输出
+				31 按钮 移除 解释命令输出
+			32 文本 创建翻译、总结或自定义提示词，并设置独立快捷键。
+	33 工具栏
+		34 按钮 Description: 新建动作, Secondary Actions: 移到上一项, 从工具栏移除
+	35 关闭按钮
+	36 文本 AI动作 — KeyDock
+37 menu bar
+	38 KeyDockPreview
+	39 文件
+	40 编辑
+	41 显示
+	42 预览
+	43 帮助
+
+Selected:
+	10 row (selected)
+
+Note: Pay special attention to the content selected by the user. If the user asks a question or refers to the content they are looking at on-screen, they might be referring to the selected content (but they might be referring to something else that's visible, too).

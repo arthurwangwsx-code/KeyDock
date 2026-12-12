@@ -1,0 +1,39 @@
+Window: "命令 — KeyDock", App: KeyDock Preview.
+0 标准窗口 命令 — KeyDock, Secondary Actions: Raise
+	1 分离组
+		2 滚动区
+			3 列表 边栏
+				4 row (selectable) 通用
+				5 row (selectable) 快捷键
+				6 row (selectable) 内置工具
+				7 row (selectable) 应用动作
+				8 row (selectable) 桌面工作区
+				9 row (selectable) AI服务
+				10 row (selectable) AI动作
+				11 row (selected) 命令
+				12 row (selectable) MCP 服务器
+				13 row (selectable) 剪贴板
+				14 row (selectable) 隐私与权限
+				15 row (selectable) 关于
+		16 分离器 (disabled, settable, float) 219
+		17 滚动区
+			18 标题 已保存的命令
+			19 container
+				20 文本 创建可复用命令
+				21 按钮 新建命令
+	22 工具栏
+		23 按钮 Description: 新建命令, Secondary Actions: 移到上一项, 从工具栏移除
+	24 关闭按钮
+	25 文本 命令 — KeyDock
+26 menu bar
+	27 KeyDockPreview
+	28 文件
+	29 编辑
+	30 显示
+	31 预览
+	32 帮助
+
+Selected:
+	11 row (selected)
+
+Note: Pay special attention to the content selected by the user. If the user asks a question or refers to the content they are looking at on-screen, they might be referring to the selected content (but they might be referring to something else that's visible, too).

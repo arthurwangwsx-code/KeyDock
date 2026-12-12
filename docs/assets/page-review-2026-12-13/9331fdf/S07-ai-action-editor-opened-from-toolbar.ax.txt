@@ -1,0 +1,28 @@
+Window: "", App: KeyDock Preview.
+0 表单 Secondary Actions: Raise
+	1 container
+		2 文本 AI 动作
+		3 滚动区
+			4 文本栏 (settable) 名称
+			5 弹出式按钮 输入来源, Value: 选中文本
+			6 弹出式按钮 输出, Value: 显示结果
+			7 弹出式按钮 AI 场景, Value: 普通文本动作
+			8 显示三角形 Description: 单独设置模型与思考参数, Value: off
+			9 文本 提示词
+			10 滚动区 Secondary Actions: Scroll Up, Scroll Down
+				11 文本输入区 (settable) 提示词
+				12 滚动条 (disabled, settable, float) 0
+			13 文本 快捷键
+			14 按钮 录制快捷键
+			15 文本 此快捷键仅将配置的输入发送至所选 API。替换选区需单独操作。
+		16 按钮 取消
+		17 按钮 (disabled) 保存动作
+18 menu bar
+	19 KeyDockPreview
+	20 文件
+	21 编辑
+	22 显示
+	23 预览
+	24 帮助
+
+The focused UI element is 4 文本栏 (settable) 名称

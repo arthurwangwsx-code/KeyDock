@@ -91,3 +91,25 @@ P0与P1的最小修复已开始串行实现，当前本报告基线图片仍绑�
 59.2–59.3仍缺深链、全部保稿／取消及MCP错误原生闭环；59.5仍缺双语明暗、最小尺寸与键盘矩阵。60仍缺长流程、来源失效及保存／运行完整状态。61仍缺四入口和历史恢复的原生验收，以及61.4自动化绑定实现。62.2等待修复后实际三窗口复验；62.3的VoiceOver及安装／升级／回退继续开放。63.2–63.5的统一能力投影及窄TaskRuntime仍是工程待办。
 
 真实模型质量、准确插入／选区替换、权限撤销、IME／VoiceOver、多屏、最低系统、至少8小时含睡眠唤醒与正式签名发行均不由本轮截图替代。全部八项产品建设目标持续保留，实际状态只更新原iSpec账本。
+
+## 第一轮修复复验：9331fdf
+
+干净`9331fdf0004657b74ced5150447e775b6930c089`优化Preview构建PASS，测量`f2466c1f-3841-4ddb-9d6d-f2cc43b099a3`，receipt `run-80b4e6426fdc42d585a738d516aed2f6`，日志`.local/pipeline/20261212T222404427571Z/`。Bundle SHA-256为`25e06cc6bbca8540ff28a60e07ce2c601de2958af0b49cf46722ad780c123d9a`。同一合成根的新观察`8895bbd9-d9d0-433c-ae36-483259121c59`、进程78895正常退出0；测量`f7d10eed-a97c-4345-b1ad-39c01d4f9529`、receipt `run-1569c4cd54704ca1927a1f450ba8552f`。以下9张后续图不改写首轮38张失败证据。
+
+用户在此阶段要求控制成本、改为单Agent，三个子Agent已停止；后续由主Agent独立复验。9张图的[索引](../assets/page-review-2026-12-13/9331fdf/index.json)及[运行身份](../assets/page-review-2026-12-13/9331fdf/run.json)分别绑定本次包。
+
+| 后续证据 | 实际结果 |
+|---|---|
+| [Help初开](../assets/page-review-2026-12-13/9331fdf/S12-help-zh-light-fixed-first-open.jpg) | PASS：截图680×632，未用Zoom，标题、正文与固定关闭栏可读 |
+| [Help底部](../assets/page-review-2026-12-13/9331fdf/S12-help-zh-light-fixed-bottom.jpg) | PASS：真实滚动至底，准确9331fdf来源、profile、版本和支持邮箱可见 |
+| [Privacy初开](../assets/page-review-2026-12-13/9331fdf/S12-privacy-zh-light-fixed-first-open.jpg) | PASS：680×632，正文可读，⌘W正常关闭 |
+| [License初开](../assets/page-review-2026-12-13/9331fdf/S12-license-zh-light-fixed-first-open.jpg) | PASS：680×632，MIT原文完整可见，Esc关闭回About |
+| [Help重开](../assets/page-review-2026-12-13/9331fdf/S12-help-zh-light-fixed-reopened.jpg) | PASS：关闭重开仍680×632，可继续阅读；用户手动resize／跨屏复用尚未测试 |
+| [AI动作创建入口](../assets/page-review-2026-12-13/9331fdf/S07-ai-actions-zh-light-fixed-create.jpg) | FAIL：NSButton候选将圆变为宽胶囊，文字及图标仍不可辨；不能宣布工具栏修复成功 |
+| [AI编辑器](../assets/page-review-2026-12-13/9331fdf/S07-ai-action-editor-opened-from-toolbar.jpg) | 实际点击工具栏打开编辑器，功能入口存在。AX点击取消后侧栏切换一度不响应；重新打开并Esc取消后恢复，原因尚未分离，不把它直接归因为Session或控制工具 |
+| [Commands空态](../assets/page-review-2026-12-13/9331fdf/S08-commands-zh-light-fixed-empty-action.jpg) | PASS：正文新建按钮可辨并能打开编辑器；工具栏胶囊仍FAIL |
+| [Command编辑器](../assets/page-review-2026-12-13/9331fdf/S08-command-editor-fixed-new.jpg) | 新编辑器首屏与固定底栏可见，实际取消后侧栏可切换；六字段／四入口完整矩阵仍未验 |
+
+第二次调整将两个创建动作放入对应页面的正文首段，空库和已有定义时均可发现；复用原Session和互斥预算，移除设置专用工具栏，不继续依赖空胶囊。Workspace工具栏保留。该调整的34项现有编辑／生命周期／信息会话回归实际PASS，测量`74c483a7-ed9c-46c8-84d6-edc7a099e1f9`／receipt `run-014a90a957e94ce6940236fbe116fbf4`，日志`.local/validation/20261213-single-agent-creation-controls.log`；203文档、1331中英UI key通过。新布局仍须准确来源App构建与原生点击复验，不能从定向测试推断视觉成功。
+
+本次正常退出后，控制工具的AX观察曾自动重开一个没有fixture参数的Preview；已单独正常退出该进程1471，不纳入合成域验收。后续退出以原生receipt／准确PID确认，避免退出后再请求AX触发重开。

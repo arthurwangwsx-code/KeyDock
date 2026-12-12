@@ -1,0 +1,42 @@
+Window: "", App: KeyDock Preview.
+0 表单 Secondary Actions: Raise
+	1 container
+		2 text 检查命令 定义可重复使用的命令。保存不会执行命令；运行参数在执行前另行填写。
+		3 滚动区 Secondary Actions: Scroll Up, Scroll Down
+			4 标题 命令
+			5 container
+				6 文本栏 (settable) 名称
+				7 文本栏 (settable) 可执行文件（绝对路径）, Value: /usr/bin/printf
+				8 文本栏 (settable) 工作目录, Value: /Users/ai
+				9 文本栏 (settable) 超时时间（秒）, Value: 60.0
+				10 转换 交互式命令：在 Terminal 中打开, Value: off
+				11 转换 显式 shell 模式, Value: off
+			12 标题 参数
+			13 container
+				14 参数模式
+					15 单选按钮 Description: 固定参数, Value: 1
+					16 单选按钮 Description: 参数表单, Value: 0
+				17 转换 高级 JSON 编辑, Value: off
+				18 文本 每行对应一个参数，空行也算一个参数。行顺序就是执行顺序。
+				19 按钮 添加参数项
+			20 标题 环境变量
+			21 按钮 添加环境变量
+			22 滚动条 (settable, float) 0
+				23 值指示器 (settable, float) 0
+				24 增箭头按钮
+				25 减箭头按钮
+				26 增页面按钮
+				27 减页面按钮
+		28 文本 参数逐项传递。使用 shell 管道时，请明确选择解释器及其参数。环境变量值保存在本机，请勿在此填写密钥等敏感信息。
+		29 按钮 取消
+		30 按钮 预览定义
+		31 按钮 保存命令
+32 menu bar
+	33 KeyDockPreview
+	34 文件
+	35 编辑
+	36 显示
+	37 预览
+	38 帮助
+
+The focused UI element is 6 文本栏 (settable)

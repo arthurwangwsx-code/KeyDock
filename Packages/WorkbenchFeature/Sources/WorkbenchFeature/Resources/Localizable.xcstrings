@@ -1,6 +1,7 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "New action": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"New action"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"新建动作"}}}},
     "New command": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"New command"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"新建命令"}}}},
     "Empty value": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Empty value"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"空值"}}}},
     "Whole number range": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Whole number range"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"整数范围"}}}},

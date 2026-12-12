@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "state": "exited",
+  "bundleSHA256": "25e06cc6bbca8540ff28a60e07ce2c601de2958af0b49cf46722ad780c123d9a",
+  "commit": "9331fdf0004657b74ced5150447e775b6930c089",
+  "sourceDirty": false,
+  "syntheticOnly": true,
+  "pid": 78895,
+  "exitCode": 0,
+  "observationID": "8895bbd9-d9d0-433c-ae36-483259121c59",
+  "fixtureID": "e58803ab-b7fe-4fb6-98c1-b17f53e7bc95",
+  "language": "zh-Hans",
+  "appearance": "light",
+  "imageCount": 9,
+  "measurementID": "f7d10eed-a97c-4345-b1ad-39c01d4f9529"
+}

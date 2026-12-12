@@ -459,7 +459,6 @@ import Combine
             window.toolbarStyle = .unified; window.standardWindowButton(.zoomButton)?.isHidden = true
             installContent(SettingsRootView(store: store, session: settingsSession, openInformation: { [weak self] in self?.openInformation($0) }), in: window)
             window.setFrameAutosaveName("KeyDock.Settings"); settings = window
-            installToolbar("KeyDock.Settings.Toolbar", in: window)
             constrainContentSize(of: window, minimum: NSSize(width: 740, height: 530)); window.center()
         }
         refreshTitles(); NSApp.activate(ignoringOtherApps: true); settings?.makeKeyAndOrderFront(nil)
@@ -585,33 +584,15 @@ import Combine
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] { [.flexibleSpace, .init("KeyDock.Controls")] }
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] { toolbarAllowedItemIdentifiers(toolbar) }
     func toolbar(_ toolbar: NSToolbar, itemForItemIdentifier itemIdentifier: NSToolbarItem.Identifier, willBeInsertedIntoToolbar flag: Bool) -> NSToolbarItem? {
-        guard itemIdentifier.rawValue == "KeyDock.Controls" else { return nil }
+        guard itemIdentifier.rawValue == "KeyDock.Controls", toolbar.identifier == "KeyDock.Workspace.Toolbar" else { return nil }
         let item = NSToolbarItem(itemIdentifier: itemIdentifier)
-        if toolbar.identifier == "KeyDock.Workspace.Toolbar" {
-            item.view = NSHostingView(rootView: KDVisualReviewHost(review: visualReview) { WorkspaceToolbarView(store: store, session: workspaceSession) })
-        } else { configureSettingsToolbarItem(item) }
+        item.view = NSHostingView(rootView: KDVisualReviewHost(review: visualReview) { WorkspaceToolbarView(store: store, session: workspaceSession) })
         return item
-    }
-    private func configureSettingsToolbarItem(_ item: NSToolbarItem) {
-        let command = settingsSession.pane == .commands
-        let title = command ? AppL("New command") : AppL("New action")
-        item.label = title; item.toolTip = title
-        item.target = self; item.action = command ? #selector(newCommandAction) : #selector(newAIAction)
-        // 显式的原生图文按钮使创建入口在图标未绘制时仍有可辨文字。
-        let button = (item.view as? NSButton) ?? NSButton()
-        button.title = title; button.image = NSImage(systemSymbolName: "plus", accessibilityDescription: nil)
-        button.imagePosition = .imageLeading; button.bezelStyle = .texturedRounded
-        button.target = self; button.action = item.action; button.toolTip = title
-        button.setAccessibilityLabel(title); button.sizeToFit(); item.view = button
     }
     private func refreshTitles() {
         informationWindows.refreshLanguage()
         clipboardPanel?.title = AppL("Clipboard history")
         settings?.title = settingsSession.pane.title + " — KeyDock"
-        if let item = settings?.toolbar?.items.first(where: { $0.itemIdentifier.rawValue == "KeyDock.Controls" }) {
-            configureSettingsToolbarItem(item)
-        }
-        settings?.toolbar?.isVisible = settingsSession.pane == .commands || settingsSession.pane == .aiActions
         workspace?.title = AppL("Workspace") + " — KeyDock"
     }
     private var workspaceSheetOwnsKeyboard: Bool {
@@ -873,8 +854,6 @@ import Combine
         guard !blockingReviewOwnsKeyboard, !informationWindows.ownsKeyWindow else { return }
         workspaceSession.createDraft(in: store); openWorkspace()
     }
-    @objc private func newCommandAction() { settingsSession.beginNewCommand() }
-    @objc private func newAIAction() { settingsSession.beginNewAction() }
     @objc private func runCurrentAction() {
         guard store.canCommitCurrentInput, !informationWindows.ownsKeyWindow else { return }
         if workspaceSheetOwnsKeyboard, workspaceSession.hasActiveCommandPreparation { workspaceSession.submitCommandPreparation(in: store); return }

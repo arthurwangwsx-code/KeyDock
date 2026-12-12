@@ -1,0 +1,83 @@
+[
+  {
+    "id": "S12-help-zh-light-fixed-first-open",
+    "time": "2026-12-12T22:27:23.900Z",
+    "file": "S12-help-zh-light-fixed-first-open.jpg",
+    "width": 680,
+    "height": 632,
+    "format": "JPEG",
+    "sha256": "de28ece9a83426849782a455ed6013a4a4cdc915ce692c684ea45fd2eafa1156"
+  },
+  {
+    "id": "S12-help-zh-light-fixed-bottom",
+    "time": "2026-12-12T22:27:35.777Z",
+    "file": "S12-help-zh-light-fixed-bottom.jpg",
+    "width": 680,
+    "height": 632,
+    "format": "JPEG",
+    "sha256": "4fc97e773448dbe5559c74ba78b6482304442cac355d9e01e09bfa2d4f981fa7"
+  },
+  {
+    "id": "S12-privacy-zh-light-fixed-first-open",
+    "time": "2026-12-12T22:27:44.291Z",
+    "file": "S12-privacy-zh-light-fixed-first-open.jpg",
+    "width": 680,
+    "height": 632,
+    "format": "JPEG",
+    "sha256": "01daa24acb1f72acefc40f7b019c260b14828234e3b9134769440f8872bcf003"
+  },
+  {
+    "id": "S12-license-zh-light-fixed-first-open",
+    "time": "2026-12-12T22:27:54.518Z",
+    "file": "S12-license-zh-light-fixed-first-open.jpg",
+    "width": 680,
+    "height": 632,
+    "format": "JPEG",
+    "sha256": "bfb8472213d828649b1b50209494d345fe94b3929a0bec0aaecc626e7a66cdd6"
+  },
+  {
+    "id": "S12-help-zh-light-fixed-reopened",
+    "time": "2026-12-12T22:28:33.226Z",
+    "file": "S12-help-zh-light-fixed-reopened.jpg",
+    "width": 680,
+    "height": 632,
+    "format": "JPEG",
+    "sha256": "fa501f40182f03862958b3324844f6f988330fc154c8600af4a272b2f8ea0bd0"
+  },
+  {
+    "id": "S07-ai-actions-zh-light-fixed-create",
+    "time": "2026-12-12T22:28:48.330Z",
+    "file": "S07-ai-actions-zh-light-fixed-create.jpg",
+    "width": 740,
+    "height": 634,
+    "format": "JPEG",
+    "sha256": "4e3e7e8e829b529848d800a6660c7f981df7fa17d6bc3fb65dc326c88f3abafb"
+  },
+  {
+    "id": "S07-ai-action-editor-opened-from-toolbar",
+    "time": "2026-12-12T22:30:19.726Z",
+    "file": "S07-ai-action-editor-opened-from-toolbar.jpg",
+    "width": 560,
+    "height": 640,
+    "format": "JPEG",
+    "sha256": "a7faec09fe52b20f1e2af7ba7957a45ea20d2241faf29f10e576635abad56a05"
+  },
+  {
+    "id": "S08-commands-zh-light-fixed-empty-action",
+    "time": "2026-12-12T22:33:48.617Z",
+    "file": "S08-commands-zh-light-fixed-empty-action.jpg",
+    "width": 740,
+    "height": 634,
+    "format": "JPEG",
+    "sha256": "1cee964930dfea89e0e6e1e379b1be4f8561f2f98de072639cf18032cb84f0a5"
+  },
+  {
+    "id": "S08-command-editor-fixed-new",
+    "time": "2026-12-12T22:34:06.740Z",
+    "file": "S08-command-editor-fixed-new.jpg",
+    "width": 660,
+    "height": 542,
+    "format": "JPEG",
+    "sha256": "d8e780d6422c8428d3ba9e4766299ff9355a1d0ab103f77178b7d5b36ec578a7"
+  }
+]
