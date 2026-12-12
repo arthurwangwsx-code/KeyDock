@@ -14,7 +14,10 @@ public struct SettingsRootView: View {
     @State private var confirmUsageClear = false
     @State private var confirmMaterialClear = false
     @State private var showAIRates = false
-    public init(store: WorkbenchModel, session: SettingsSession) { self.store = store; self.session = session }
+    private let openInformation: (@MainActor (AppInformationTopic) -> Void)?
+    public init(store: WorkbenchModel, session: SettingsSession, openInformation: (@MainActor (AppInformationTopic) -> Void)? = nil) {
+        self.store = store; self.session = session; self.openInformation = openInformation
+    }
     public var body: some View {
         NavigationSplitView {
             List(SettingsPane.allCases, id: \.self, selection: Binding<SettingsPane?>(get: { session.pane }, set: { if let value = $0 { session.pane = value } })) { pane in Label(pane.title, systemImage: pane.icon).tag(pane) }
@@ -231,6 +234,11 @@ public struct SettingsRootView: View {
                     Text("KeyDock").font(.system(size: 26, weight: .semibold))
                     Text(L("Your keyboard workspace")).font(.subheadline).foregroundStyle(.secondary)
                     Text(appVersionLabel).font(.caption).foregroundStyle(.tertiary)
+                    HStack {
+                        ForEach(AppInformationTopic.allCases) { topic in
+                            Button(topic.title) { openInformation?(topic) }.disabled(openInformation == nil || store.isShuttingDown)
+                        }
+                    }
                     Link("arthur.wang.wsx@gmail.com", destination: URL(string: "mailto:arthur.wang.wsx@gmail.com")!)
                     Text(L("Support, feedback and privacy requests")).font(.caption).foregroundStyle(.secondary)
                 }.frame(maxWidth: .infinity).padding(.vertical, 30)
@@ -241,11 +249,7 @@ public struct SettingsRootView: View {
         session.shortcutItems(in: store.catalog, preferences: store.configuration.preferences)
     }
     private var appVersionLabel: String {
-        if let version = Bundle.main.object(forInfoDictionaryKey: "KeyDockReleaseVersion") as? String {
-            let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
-            return version + (build.isEmpty ? "" : " (" + build + ")")
-        }
-        return (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1.0") + " · " + L("Internal Preview")
+        AppBundleVersion.current.label ?? L("Version unavailable")
     }
     private var unavailableShortcutIDs: [String] {
         let current = Set(store.catalog.filter { $0.kind != .window }.map(\.id))

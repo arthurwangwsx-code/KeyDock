@@ -6,12 +6,14 @@ import Foundation
     private var closed = false
     public var activeCount: Int { tasks.count }
     public init() {}
-    @discardableResult public func start(_ operation: @escaping @MainActor () async -> Void) -> Task<Void, Never>? {
+    @discardableResult public func start(onCompletion: (@MainActor () -> Void)? = nil, _ operation: @escaping @MainActor () async -> Void) -> Task<Void, Never>? {
         guard !closed else { return nil }
         let id = UUID()
         let task = Task<Void, Never> { [weak self] in
             if !Task.isCancelled { await operation() }
             self?.tasks[id] = nil
+            // 即使在调度前取消，也要让槽位owner完成清理；完成回调不能依赖operation已进入。
+            onCompletion?()
         }
         tasks[id] = task
         return task

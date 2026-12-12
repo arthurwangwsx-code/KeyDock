@@ -123,6 +123,7 @@ import Combine
     let workspaceSession = WorkspaceSession()
     let clipboardSession: ClipboardPanelSession
     private let hotkeys = HotkeyCenter()
+    private let informationWindows = AppInformationWindows()
     private let safeSmoke: Bool
     private let visualReview: KDVisualReviewState
     private var launcher: LauncherPanel?
@@ -445,7 +446,7 @@ import Combine
             let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 840, height: 620), styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
             window.isReleasedWhenClosed = false; window.delegate = self
             window.toolbarStyle = .unified; window.standardWindowButton(.zoomButton)?.isHidden = true
-            installContent(SettingsRootView(store: store, session: settingsSession), in: window)
+            installContent(SettingsRootView(store: store, session: settingsSession, openInformation: { [weak self] in self?.openInformation($0) }), in: window)
             window.setFrameAutosaveName("KeyDock.Settings"); settings = window
             installToolbar("KeyDock.Settings.Toolbar", in: window)
             constrainContentSize(of: window, minimum: NSSize(width: 740, height: 530)); window.center()
@@ -588,6 +589,7 @@ import Combine
         item.target = self; item.action = command ? #selector(newCommandAction) : #selector(newAIAction)
     }
     private func refreshTitles() {
+        informationWindows.refreshLanguage()
         clipboardPanel?.title = AppL("Clipboard history")
         settings?.title = settingsSession.pane.title + " — KeyDock"
         if let item = settings?.toolbar?.items.first(where: { $0.itemIdentifier.rawValue == "KeyDock.Controls" }) {
@@ -621,6 +623,8 @@ import Combine
         return store.tasks.first { $0.id == id && $0.canCancel }?.id
     }
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        if informationWindows.ownsKeyWindow, let action = menuItem.action,
+           [#selector(newAITaskAction), #selector(runCurrentAction), #selector(stopCurrentTaskAction)].contains(action) { return false }
         if menuItem.action == #selector(visualPresetAction(_:)) {
             menuItem.state = menuItem.tag == visualReview.preset.rawValue ? .on : .off
             return visualReview.allowsChanges && safeSmoke && !store.isShuttingDown
@@ -711,7 +715,13 @@ import Combine
             }
             let previewItem = NSMenuItem(); previewItem.submenu = previewMenu; main.addItem(previewItem)
         }
-        NSApp.mainMenu = main
+        let helpMenu = NSMenu(title: AppL("Help"))
+        for topic in AppInformationTopic.allCases {
+            let entry = NSMenuItem(title: topic.title, action: #selector(openInformationAction(_:)), keyEquivalent: "")
+            entry.target = self; entry.representedObject = topic.rawValue; helpMenu.addItem(entry)
+        }
+        let helpItem = NSMenuItem(); helpItem.submenu = helpMenu; main.addItem(helpItem)
+        NSApp.mainMenu = main; NSApp.helpMenu = helpMenu
     }
     #if KEYDOCK_PREVIEW
     /// 只绘制当前合成域中本应用自己的工作区内容，不采集屏幕、其他窗口或外部输入。
@@ -840,13 +850,13 @@ import Combine
     @objc private func openSettingsAction() { openSettings(settingsSession.pane) }
     @objc private func openWorkspaceAction() { openWorkspace() }
     @objc private func newAITaskAction() {
-        guard !blockingReviewOwnsKeyboard else { return }
+        guard !blockingReviewOwnsKeyboard, !informationWindows.ownsKeyWindow else { return }
         workspaceSession.createDraft(in: store); openWorkspace()
     }
     @objc private func newCommandAction() { settingsSession.beginNewCommand() }
     @objc private func newAIAction() { settingsSession.beginNewAction() }
     @objc private func runCurrentAction() {
-        guard store.canCommitCurrentInput, !blockingReviewOwnsKeyboard else { return }
+        guard store.canCommitCurrentInput, !blockingReviewOwnsKeyboard, !informationWindows.ownsKeyWindow else { return }
         if NSApp.keyWindow === clipboardPanel { clipboardSession.commitAlternate() }
         else if NSApp.keyWindow === workspace, workspaceSession.page == .agent { runAgentAction() }
         else if NSApp.keyWindow === workspace, workspaceSession.page == .workflows { runWorkflowAction() }
@@ -945,9 +955,21 @@ import Combine
         if sender === settings { settingsSession.apiKey = ""; settingsSession.setVisible(false) }
         return true
     }
-    func beginShutdown() { settingsSession.invalidateSettingsSummaryExport(); settingsSession.invalidateConfigurationExport(); settingsSession.invalidateSourceRemoval(); workspaceSession.invalidateSourceRemoval(); workspaceSession.invalidateAttemptPreparation(); dismissClipboard(restore: false); hotkeys.suspend(); store.shutdown() }
-    func prepareForQuit() async { await store.shutdownAndWait() }
+    private func openInformation(_ topic: AppInformationTopic) {
+        guard !store.isShuttingDown else { return }
+        if launcherSession.ownsDraftCloseReview { _ = focusBlockingReview(); return }
+        let sourceScreen = NSApp.keyWindow?.screen
+        dismissClipboard(restore: false); dismissLauncher(restore: false)
+        informationWindows.open(topic, preferredScreen: sourceScreen)
+    }
+    @objc private func openInformationAction(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String, let topic = AppInformationTopic(rawValue: raw) else { return }
+        openInformation(topic)
+    }
+    func beginShutdown() { informationWindows.beginShutdown(); settingsSession.invalidateSettingsSummaryExport(); settingsSession.invalidateConfigurationExport(); settingsSession.invalidateSourceRemoval(); workspaceSession.invalidateSourceRemoval(); workspaceSession.invalidateAttemptPreparation(); dismissClipboard(restore: false); hotkeys.suspend(); store.shutdown() }
+    func prepareForQuit() async { await informationWindows.shutdownAndWait(); await store.shutdownAndWait() }
     func shutdown() {
+        informationWindows.beginShutdown()
         if let observer = clipboardActivationObserver { NSWorkspace.shared.notificationCenter.removeObserver(observer) }; clipboardActivationObserver = nil
         hotkeys.shutdown(); store.shutdown(); settingsSession.apiKey = ""; settingsSession.invalidateSettingsSummaryExport(); settingsSession.invalidateConfigurationExport(); settingsSession.invalidateSourceRemoval(); workspaceSession.invalidateSourceRemoval()
     }

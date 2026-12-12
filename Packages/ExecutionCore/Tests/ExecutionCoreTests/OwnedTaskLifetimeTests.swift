@@ -24,10 +24,10 @@ import Testing
         #expect(owner.start { lateEffects += 1 } == nil)
     }
     @Test func cancelledBeforeStartNeverRunsTheBody() async throws {
-        let owner = OwnedTaskLifetime(); var effects = 0
-        let task = try #require(owner.start { effects += 1 })
+        let owner = OwnedTaskLifetime(); var effects = 0, completions = 0
+        let task = try #require(owner.start(onCompletion: { completions += 1 }) { effects += 1 })
         task.cancel(); await owner.shutdownAndWait()
-        #expect(effects == 0 && owner.activeCount == 0)
+        #expect(effects == 0 && owner.activeCount == 0 && completions == 1)
     }
     @Test func completedWorkersAreReleasedWithoutGrowingHistory() async throws {
         let owner = OwnedTaskLifetime()

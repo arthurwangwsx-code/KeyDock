@@ -1,5 +1,7 @@
 # 当前状态总账
 
+2026-12-12持续目标第二切片：master基线`c5f46d1`保持；`integration/keydock-product-readiness`从该master创建并合入Tools候选，继续串行实现About／Help的离线帮助、隐私与许可证窗口。正文中英与当前数据事实已审查，固定包资源及请求／退出收口候选已接线；修正预调度取消导致重开永久loading。新4GiB定向测试正常存储门禁退出75、未编译；原生三窗口、22页截图、完整回归和发行仍开放。见[候选实施与证据](implementation/offline-information-2026-12-12.md)。本轮实际代码未晋升master，持续目标不缩减。
+
 2026-12-12完整持续目标已开始：用户授权全部八项建设并推荐多Agent，主Agent从c5f46d1进入`feature/tools-workspace-navigation`串行实现。Tools候选改为八工具目录／独立详情，保留深链、草稿、来源和已完成文件结果；补MCP当前错误可见及取消／迟到错误围栏。原4GiB定向测试在正常存储门禁退出75，未编译；候选不借历史绿测或源码审查获得产品资格，master仍保留已验证基线。见[首切片记录](implementation/tools-directory-2026-12-12.md)及[后续方案](technical/next-capability-slices.md)，原74项待办与22页实查、原生／发布全部义务保留。
 
 2026-12-12产品与master整合：[逐页效果／功能／差距](product/page-targets-and-gaps-2026-12-12.md)、[整体规划](product/release-plan-2026-12-12.md)、[22页截图覆盖](implementation/page-review-2026-12-12.md)、[架构评估](technical/architecture-review-2026-12-12.md)、[master整合](implementation/master-consolidation-2026-12-12.md)。实时68个GitHub分支、69个本地分支及29tag均包含于原master，历史分支无独立遗漏代码；本轮文档主体bd31976已受控fast-forward到master并实核干净，全引用包含、产品输入无差异，随后仅补收口记录。190篇文档／279任务与strict iSpec检查通过，没有push。当前源码已具有原图、费用停止阈值和持久步骤；下文历史“未实现”不当现况。截图流程正常门禁复查退出75、未启动App，用户确认亦未完成；代码整合不补算产品验收，完整产品仍PARTIAL。

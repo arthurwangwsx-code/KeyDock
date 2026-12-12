@@ -82,6 +82,12 @@ Agent／工作流的工作区提交复用既有配置写入与补偿事务，失
 
 保存命令与AI动作的移除采用独立审阅sheet，按类型化UUID图列出工作流／Agent／集合／计划引用；指纹与当前引用在最终确认同步重查，不做级联删除。原生发现刷新身份导致Esc失效后，呈现保持稳定ObservableObject身份，每次审阅另有UUID，取消按呈现、确认按当前快照绑定。定义及准确命令ID的快捷键、收藏、别名、最近项由既有注册／持久化补偿事务一次提交。设置编辑会话固定new／edit意图，被移除目标拒绝旧编辑保存。Agent失效工具需显式移除；AI失效动作以占位保持正文和旧结果身份，不自动选择其他动作或终止在途快照。合同见docs/technical/saved-item-lifecycle.md。
 
+## 2026-12-12 离线说明窗口候选
+
+任务62采用App组合根持有的三个独立原生阅读窗口，不加入设置业务sheet或WorkbenchModel全局状态。WorkbenchFeature的AppInformationSession拥有请求ID、可见状态及OwnedTaskLifetime；每主题至多一个真实读取，隐藏后使请求失效并取消，重新打开等原worker收口。OwnedTaskLifetime新增无条件completion以覆盖operation调度前已取消的情形。退出先封住新读并取消，随后等待实际worker返回。语言更新只刷新显示，不重读。
+
+MacAdapters窄reader仅以固定枚举打开主App的Contents/Resources/LICENSE.txt和BuildInfo.json，逐层no-follow，普通文件、UTF8、48／16KiB预算与前后文件／目录身份复核，无目录创建或写入。构建显示只用schema1白名单，并比对当前Info.plist的releaseVersion／build／commit；缺失不回退到历史版本。信息说明不证明签名、公证或完整验收。用户正文通过String Catalog中英维护，原始MIT原文不翻译；数据事实以当前生产代码为准。候选仍需编译、打包和原生验证，见docs/implementation/offline-information-2026-12-12.md。
+
 ## 2026-11-25 性能采样
 
 统一工程入口提供Release查询原始样本及自有App进程资源采样；严格区分App／runner源码和屏幕呈现资格。进程采样使用公开libproc、准确路径／UID／出生身份前后围栏，不获取任务权限或控制GUI，不自动重附着；失败／中断保留原始数据。30分钟短基线与8小时长期样本分别执行，详见docs/technical/performance-sampling.md。
