@@ -6,7 +6,7 @@ import AICore
 struct AgentWorkspaceView: View {
     @ObservedObject var store: WorkbenchModel
     @ObservedObject var session: WorkspaceSession
-    @State private var confirmRemoval = false
+    @State private var profileToRemove: AgentDefinition?
     private var hasMatchingCostRate: Bool {
         guard session.agentProfile.estimatedCostLimit != nil else { return true }
         guard let settings = try? store.resolveAISettings(scene: .agent, override: session.agentProfile.modelOptions ?? .init(),
@@ -14,105 +14,151 @@ struct AgentWorkspaceView: View {
         return (try? store.freezeAgentRunContract(session.agentProfile, settings: settings)) != nil
     }
     var body: some View {
-        Form {
-            Section(L("Agent workspace")) {
-                Picker(L("Agent profile"),selection:Binding(get:{session.agentProfile.id},set:{ id in if let profile = store.configuration.agents.first(where:{$0.id == id}) { session.agentProfile = profile } })) {
-                    if !store.configuration.agents.contains(where:{$0.id == session.agentProfile.id}) { Text(L("Unsaved profile")).tag(session.agentProfile.id) }
-                    ForEach(store.configuration.agents) { profile in Text(profile.name).tag(profile.id) }
-                }
+        VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    TextField(L("Name"),text:$session.agentProfile.name)
-                    Button(L("New profile")) { session.agentProfile = AgentDefinition() }
-                    Button(L("Save profile")) { session.saveAgentProfile(in: store) }.disabled(!session.hasValidAgentTokenThresholdDraft || !session.hasValidAgentCostThresholdDraft)
-                    if store.configuration.agents.contains(where:{$0.id == session.agentProfile.id}) { Button(L("Remove"),role:.destructive) { confirmRemoval = true } }
+                    Text(L("Agent workspace")).font(.headline).accessibilityAddTraits(.isHeader)
+                    Spacer()
+                    let state = session.agentProfileSaveState(in: store)
+                    Label(state.title, systemImage: state.symbol).font(.caption).foregroundStyle(.secondary)
                 }
-                let saveState = session.agentProfileSaveState(in: store)
-                Label(saveState.title, systemImage: saveState.symbol).font(.caption).foregroundStyle(.secondary)
-                TextEditor(text:$session.agentProfile.instructions).font(.body).frame(minHeight:90).modifier(KDReadingSurface()).accessibilityLabel(L("Agent instructions"))
-                DisclosureGroup(L("Model and reasoning overrides")) {
-                    AIModelSettingsFields(options: Binding(get: { session.agentProfile.modelOptions ?? .init(model: session.agentProfile.modelOverride) }, set: { session.agentProfile.modelOptions = $0; session.agentProfile.modelOverride = "" }),
-                        endpoint: store.configuration.endpoint, globalModel: store.configuration.model, settings: store.configuration.aiModelSettings,
-                        scene: .agent, localHTTP: store.configuration.localHTTP, language: store.configuration.language, requiresTools: true,
-                        inventoryModels: store.savedServiceModels)
-                }
-            }
-            DisclosureGroup(L("Tools and budgets")) {
-                Label(L("Current time · read only"),systemImage:"clock")
-                ForEach(store.configuration.savedCommands) { command in
-                    Toggle(command.name,isOn:Binding(get:{session.agentProfile.allowedCommandIDs.contains(command.id)},set:{ if $0 { session.agentProfile.allowedCommandIDs.insert(command.id) } else { session.agentProfile.allowedCommandIDs.remove(command.id) } })).disabled(command.interactive && !session.agentProfile.allowedCommandIDs.contains(command.id))
-                }
-                ForEach(session.agentProfile.allowedCommandIDs.filter { id in !store.configuration.savedCommands.contains(where: { $0.id == id }) }.sorted(by: { $0.uuidString < $1.uuidString }), id: \.self) { id in
-                    HStack {
-                        Text(L("Unavailable saved command") + ": " + id.uuidString).font(.caption)
-                        Spacer()
-                        Button(L("Remove unavailable tool")) { session.agentProfile.allowedCommandIDs.remove(id) }
+                Picker(L("Agent profile"), selection: Binding(get: { session.agentProfile.id }, set: { id in
+                    if let profile = store.configuration.agents.first(where: { $0.id == id }) { session.agentProfile = profile }
+                })) {
+                    if !store.configuration.agents.contains(where: { $0.id == session.agentProfile.id }) { Text(L("Unsaved profile")).tag(session.agentProfile.id) }
+                    ForEach(store.configuration.agents) { Text($0.name).tag($0.id) }
+                }.disabled(session.hasPendingOrDismissingModal)
+                Picker(L("Agent workspace mode"), selection: Binding(get: { session.agentWorkspaceMode }, set: { mode in
+                    store.performUserInputAction { session.selectAgentWorkspaceMode(mode) }
+                })) {
+                    ForEach(AgentWorkspaceMode.allCases, id: \.self) { Text($0.title).tag($0) }
+                }.pickerStyle(.segmented).disabled(session.hasPendingOrDismissingModal)
+            }.padding(16)
+            Divider()
+            if session.agentWorkspaceMode == .run {
+                Form {
+                    Section(L("Your task")) {
+                        TextEditor(text: $session.agentInput).font(.body).frame(minHeight: 120, maxHeight: 180)
+                            .modifier(KDReadingSurface()).accessibilityLabel(L("Agent task input"))
                     }
-                }
-                ForEach(store.configuration.mcpServers) { source in
-                    Toggle(source.name,isOn:Binding(get:{session.agentProfile.allowedMCPServerIDs.contains(source.id)},set:{ enabled in
-                        if enabled { session.agentProfile.allowedMCPServerIDs.insert(source.id) }
-                        else {
-                            session.agentProfile.allowedMCPServerIDs.remove(source.id)
-                            let prefix = "mcp_"+String(source.id.uuidString.replacingOccurrences(of:"-",with:"").lowercased().prefix(12))+"_"
-                            session.agentProfile.allowedMCPToolNames = session.agentProfile.allowedMCPToolNames.filter{!$0.hasPrefix(prefix)}
+                    AgentRunPreviewView(store: store, session: session)
+                    AutomationLastRunView(store: store, runID: session.latestAgentWorkspaceRunID)
+                }.formStyle(.grouped)
+                Divider()
+                HStack {
+                    Text(L("Review the current draft before running.")).font(.caption).foregroundStyle(.secondary)
+                    Spacer()
+                    Button(L("Run agent")) { store.performUserInputAction { session.runAgentWorkspace(in: store) } }
+                        .buttonStyle(.borderedProminent).disabled(!session.canRunAgentWorkspace(in: store))
+                }.padding(16)
+            } else {
+                Form {
+                    Section(L("Agent profile")) {
+                        TextField(L("Name"), text: $session.agentProfile.name)
+                        HStack {
+                            Button(L("New profile")) { session.agentProfile = AgentDefinition() }
+                            Button(L("Save profile")) { session.saveAgentProfile(in: store) }.disabled(!session.hasValidAgentTokenThresholdDraft || !session.hasValidAgentCostThresholdDraft)
+                            if let saved = store.configuration.agents.first(where: { $0.id == session.agentProfile.id }) {
+                                Button(L("Remove"), role: .destructive) { profileToRemove = saved; session.agentRemovalReviewActive = true }
+                            }
                         }
-                    })).disabled(!source.enabled && !session.agentProfile.allowedMCPServerIDs.contains(source.id))
-                    if session.agentProfile.allowedMCPServerIDs.contains(source.id), let catalog = store.mcpCatalogs[source.id] {
-                        ForEach(catalog.tools) { tool in
-                            Toggle(tool.originalName,isOn:Binding(get:{session.agentProfile.allowedMCPToolNames.contains(tool.definition.name)},set:{if $0 {session.agentProfile.allowedMCPToolNames.insert(tool.definition.name)} else {session.agentProfile.allowedMCPToolNames.remove(tool.definition.name)}})).padding(.leading,16)
+                        TextEditor(text: $session.agentProfile.instructions).font(.body).frame(minHeight: 90)
+                            .modifier(KDReadingSurface()).accessibilityLabel(L("Agent instructions"))
+                        DisclosureGroup(L("Model and reasoning overrides")) {
+                            AIModelSettingsFields(options: Binding(get: { session.agentProfile.modelOptions ?? .init(model: session.agentProfile.modelOverride) }, set: { session.agentProfile.modelOptions = $0; session.agentProfile.modelOverride = "" }),
+                                endpoint: store.configuration.endpoint, globalModel: store.configuration.model, settings: store.configuration.aiModelSettings,
+                                scene: .agent, localHTTP: store.configuration.localHTTP, language: store.configuration.language, requiresTools: true,
+                                inventoryModels: store.savedServiceModels)
                         }
                     }
-                }
-                ForEach(session.agentProfile.allowedMCPServerIDs.filter { id in !store.configuration.mcpServers.contains(where: { $0.id == id }) }.sorted(by: { $0.uuidString < $1.uuidString }), id: \.self) { id in
-                    HStack {
-                        Text(L("Unavailable MCP source") + ": " + id.uuidString).font(.caption)
-                        Spacer()
-                        Button(L("Remove unavailable source")) {
-                            session.agentProfile.allowedMCPServerIDs.remove(id)
-                            session.agentProfile.allowedMCPToolNames = session.agentProfile.allowedMCPToolNames.filter { !MCPToolReference.references($0, sourceID: id) }
+                    DisclosureGroup(L("Tools and budgets")) {
+                        Label(L("Current time · read only"),systemImage:"clock")
+                        ForEach(store.configuration.savedCommands) { command in
+                            Toggle(command.name,isOn:Binding(get:{session.agentProfile.allowedCommandIDs.contains(command.id)},set:{ if $0 { session.agentProfile.allowedCommandIDs.insert(command.id) } else { session.agentProfile.allowedCommandIDs.remove(command.id) } })).disabled(command.interactive && !session.agentProfile.allowedCommandIDs.contains(command.id))
                         }
+                        ForEach(session.agentProfile.allowedCommandIDs.filter { id in !store.configuration.savedCommands.contains(where: { $0.id == id }) }.sorted(by: { $0.uuidString < $1.uuidString }), id: \.self) { id in
+                            HStack {
+                                Text(L("Unavailable saved command") + ": " + id.uuidString).font(.caption)
+                                Spacer()
+                                Button(L("Remove unavailable tool")) { session.agentProfile.allowedCommandIDs.remove(id) }
+                            }
+                        }
+                        ForEach(store.configuration.mcpServers) { source in
+                            Toggle(source.name,isOn:Binding(get:{session.agentProfile.allowedMCPServerIDs.contains(source.id)},set:{ enabled in
+                                if enabled { session.agentProfile.allowedMCPServerIDs.insert(source.id) }
+                                else {
+                                    session.agentProfile.allowedMCPServerIDs.remove(source.id)
+                                    let prefix = "mcp_"+String(source.id.uuidString.replacingOccurrences(of:"-",with:"").lowercased().prefix(12))+"_"
+                                    session.agentProfile.allowedMCPToolNames = session.agentProfile.allowedMCPToolNames.filter{!$0.hasPrefix(prefix)}
+                                }
+                            })).disabled(!source.enabled && !session.agentProfile.allowedMCPServerIDs.contains(source.id))
+                            if session.agentProfile.allowedMCPServerIDs.contains(source.id), let catalog = store.mcpCatalogs[source.id] {
+                                ForEach(catalog.tools) { tool in
+                                    Toggle(tool.originalName,isOn:Binding(get:{session.agentProfile.allowedMCPToolNames.contains(tool.definition.name)},set:{if $0 {session.agentProfile.allowedMCPToolNames.insert(tool.definition.name)} else {session.agentProfile.allowedMCPToolNames.remove(tool.definition.name)}})).padding(.leading,16)
+                                }
+                            }
+                        }
+                        ForEach(session.agentProfile.allowedMCPServerIDs.filter { id in !store.configuration.mcpServers.contains(where: { $0.id == id }) }.sorted(by: { $0.uuidString < $1.uuidString }), id: \.self) { id in
+                            HStack {
+                                Text(L("Unavailable MCP source") + ": " + id.uuidString).font(.caption)
+                                Spacer()
+                                Button(L("Remove unavailable source")) {
+                                    session.agentProfile.allowedMCPServerIDs.remove(id)
+                                    session.agentProfile.allowedMCPToolNames = session.agentProfile.allowedMCPToolNames.filter { !MCPToolReference.references($0, sourceID: id) }
+                                }
+                            }
+                        }
+                        let visibleTools = Set(store.mcpCatalogs.filter { session.agentProfile.allowedMCPServerIDs.contains($0.key) }.values.flatMap { $0.tools.map(\.definition.name) })
+                        ForEach(session.agentProfile.allowedMCPToolNames.subtracting(visibleTools).sorted(), id: \.self) { name in
+                            HStack {
+                                Text(L("Saved MCP tool") + ": " + name).font(.caption).textSelection(.enabled)
+                                Spacer()
+                                Button(L("Remove saved tool")) { session.agentProfile.allowedMCPToolNames.remove(name) }
+                            }
+                        }
+                        Button(L("Manage MCP servers")) { store.onOpenSettings?(.mcp) }
+                        Stepper(L("Tool calls")+": \(session.agentProfile.maxToolCalls)",value:$session.agentProfile.maxToolCalls,in:0...20)
+                        Stepper(L("Model turns")+": \(session.agentProfile.maxTurns)",value:$session.agentProfile.maxTurns,in:1...16)
+                        Stepper(L("Time budget (seconds)")+": \(session.agentProfile.timeoutSeconds)",value:$session.agentProfile.timeoutSeconds,in:15...300,step:15)
+                        Toggle(L("Stop at a reported token threshold"), isOn: Binding(get: { session.agentProfile.maxRunTokens != nil }, set: session.setAgentTokenThresholdEnabled))
+                        if session.agentProfile.maxRunTokens != nil {
+                            TextField(L("Reported token threshold"), text: Binding(get: { session.agentRunTokenText }, set: session.setAgentTokenThresholdText))
+                            if !session.hasValidAgentTokenThresholdDraft { KDInlineNotice(L("Enter a whole number from 1 to 1000000000.")) }
+                            Text(L("Counts include reported input and output tokens. Missing or conflicting usage pauses the run. A request can exceed this threshold before its usage is returned; this is not a billing hard limit.")).font(.caption).foregroundStyle(.secondary)
+                        }
+                        Toggle(L("Stop at an estimated cost threshold"), isOn: Binding(get: { session.agentProfile.estimatedCostLimit != nil }, set: session.setAgentCostThresholdEnabled))
+                        if session.agentProfile.estimatedCostLimit != nil {
+                            TextField(L("Currency code"), text: Binding(get: { session.agentCostCurrencyText }, set: session.setAgentCostCurrencyText))
+                            TextField(L("Estimated cost threshold"), text: Binding(get: { session.agentCostAmountText }, set: session.setAgentCostAmountText))
+                            if !session.hasValidAgentCostThresholdDraft {
+                                KDInlineNotice(L("Enter a three-letter uppercase currency and a positive decimal amount."))
+                            } else if !hasMatchingCostRate {
+                                KDInlineNotice(L("Configure one matching rate and currency for this service and model before running the cost-limited Agent."))
+                            }
+                            Text(L("Uses your saved rate for this exact service and model, frozen for the run. Unknown cost pauses further work. A request can exceed the threshold before usage is returned; this is an estimate, not a billing hard limit."))
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                        Text(L("Budgets are frozen when a run starts. Profile edits affect new runs; pause the current run to stop it.")).font(.caption).foregroundStyle(.secondary)
+                        Text(L("Tool scope is frozen when a run starts. Every command call needs approval; its output is sent to the selected model. Cancelling does not undo effects already completed.")).font(.caption).foregroundStyle(.secondary)
                     }
-                }
-                let visibleTools = Set(store.mcpCatalogs.filter { session.agentProfile.allowedMCPServerIDs.contains($0.key) }.values.flatMap { $0.tools.map(\.definition.name) })
-                ForEach(session.agentProfile.allowedMCPToolNames.subtracting(visibleTools).sorted(), id: \.self) { name in
-                    HStack {
-                        Text(L("Saved MCP tool") + ": " + name).font(.caption).textSelection(.enabled)
-                        Spacer()
-                        Button(L("Remove saved tool")) { session.agentProfile.allowedMCPToolNames.remove(name) }
-                    }
-                }
-                Button(L("Manage MCP servers")) { store.onOpenSettings?(.mcp) }
-                Stepper(L("Tool calls")+": \(session.agentProfile.maxToolCalls)",value:$session.agentProfile.maxToolCalls,in:0...20)
-                Stepper(L("Model turns")+": \(session.agentProfile.maxTurns)",value:$session.agentProfile.maxTurns,in:1...16)
-                Stepper(L("Time budget (seconds)")+": \(session.agentProfile.timeoutSeconds)",value:$session.agentProfile.timeoutSeconds,in:15...300,step:15)
-                Toggle(L("Stop at a reported token threshold"), isOn: Binding(get: { session.agentProfile.maxRunTokens != nil }, set: session.setAgentTokenThresholdEnabled))
-                if session.agentProfile.maxRunTokens != nil {
-                    TextField(L("Reported token threshold"), text: Binding(get: { session.agentRunTokenText }, set: session.setAgentTokenThresholdText))
-                    if !session.hasValidAgentTokenThresholdDraft { KDInlineNotice(L("Enter a whole number from 1 to 1000000000.")) }
-                    Text(L("Counts include reported input and output tokens. Missing or conflicting usage pauses the run. A request can exceed this threshold before its usage is returned; this is not a billing hard limit.")).font(.caption).foregroundStyle(.secondary)
-                }
-                Toggle(L("Stop at an estimated cost threshold"), isOn: Binding(get: { session.agentProfile.estimatedCostLimit != nil }, set: session.setAgentCostThresholdEnabled))
-                if session.agentProfile.estimatedCostLimit != nil {
-                    TextField(L("Currency code"), text: Binding(get: { session.agentCostCurrencyText }, set: session.setAgentCostCurrencyText))
-                    TextField(L("Estimated cost threshold"), text: Binding(get: { session.agentCostAmountText }, set: session.setAgentCostAmountText))
-                    if !session.hasValidAgentCostThresholdDraft {
-                        KDInlineNotice(L("Enter a three-letter uppercase currency and a positive decimal amount."))
-                    } else if !hasMatchingCostRate {
-                        KDInlineNotice(L("Configure one matching rate and currency for this service and model before running the cost-limited Agent."))
-                    }
-                    Text(L("Uses your saved rate for this exact service and model, frozen for the run. Unknown cost pauses further work. A request can exceed the threshold before usage is returned; this is an estimate, not a billing hard limit."))
-                        .font(.caption).foregroundStyle(.secondary)
-                }
-                Text(L("Budgets are frozen when a run starts. Profile edits affect new runs; pause the current run to stop it.")).font(.caption).foregroundStyle(.secondary)
-                Text(L("Tool scope is frozen when a run starts. Every command call needs approval; its output is sent to the selected model. Cancelling does not undo effects already completed.")).font(.caption).foregroundStyle(.secondary)
+                }.formStyle(.grouped)
             }
-            Section(L("Your task")) {
-                TextEditor(text:$session.agentInput).font(.body).frame(minHeight:140).modifier(KDReadingSurface()).accessibilityLabel(L("Agent task input"))
-                Button(L("Run agent")) { store.performUserInputAction { store.runAgent(session.agentProfile,input:session.agentInput) } }.buttonStyle(.borderedProminent).disabled(session.agentInput.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty || !session.hasValidAgentTokenThresholdDraft || !session.hasValidAgentCostThresholdDraft || !hasMatchingCostRate)
+        }.confirmationDialog(L("Remove this Agent profile? Running tasks keep their original snapshot."),
+            isPresented: Binding(get: { profileToRemove != nil }, set: { if !$0 { profileToRemove = nil; session.agentRemovalReviewActive = false } }),
+            presenting: profileToRemove) { reviewed in
+                Button(L("Remove"), role: .destructive) {
+                    guard let current = store.configuration.agents.first(where: { $0.id == reviewed.id }),
+                          let fingerprint = store.objectFingerprint(reviewed), fingerprint == store.objectFingerprint(current) else {
+                        store.workspaceNoticeMessage = noticeKey("This Agent profile changed. Review its current version before removing it."); return
+                    }
+                    if store.removeAgent(reviewed.id), session.agentProfile.id == reviewed.id { session.agentProfile = store.configuration.agents.first ?? AgentDefinition() }
+                }
+            } message: { reviewed in
+                Text(reviewed.name)
             }
-        }.formStyle(.grouped).confirmationDialog(L("Remove this Agent profile? Running tasks keep their original snapshot."),isPresented:$confirmRemoval) { Button(L("Remove"),role:.destructive) { if store.removeAgent(session.agentProfile.id) { session.agentProfile = store.configuration.agents.first ?? AgentDefinition() } } }.onAppear {
-            if !session.agentProfileLoaded { session.agentProfile = store.configuration.agents.first ?? AgentDefinition(); session.agentProfileLoaded = true }
-        }
+            .onAppear {
+                if !session.agentProfileLoaded { session.agentProfile = store.configuration.agents.first ?? AgentDefinition(); session.agentProfileLoaded = true }
+            }.onDisappear { session.agentRemovalReviewActive = false }
     }
 }
 

@@ -3,7 +3,7 @@ import Foundation
 extension WorkspaceSession {
     public var hasPendingOrDismissingModal: Bool {
         attemptPreparation != nil || attemptPreparationDismissing || sourceRemoval != nil || sourceRemovalDismissing ||
-        workflowLaunch != nil || savedToolRemoval != nil || ownsTaskMaterialReview
+        workflowLaunch != nil || savedToolRemoval != nil || ownsTaskMaterialReview || scheduleEditor.review != nil || agentRemovalReviewActive
     }
     public func prepareAttempt(_ taskID: UUID, in store: WorkbenchModel) {
         guard !store.isShuttingDown, !hasPendingOrDismissingModal,

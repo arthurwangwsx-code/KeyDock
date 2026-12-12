@@ -27,10 +27,26 @@ extension WorkbenchModel {
     func scheduleReview(_ workflowID:UUID) -> String {
         guard let workflow = configuration.workflows.first(where:{$0.id == workflowID}) else { return "" }
         var lines = [workflow.name]
-        for step in workflow.steps {
+        for (index, step) in workflow.steps.enumerated() {
+            let operation: String
+            switch step.operation {
+            case .savedCommand(let id): operation = configuration.savedCommands.first(where: { $0.id == id })?.name ?? L("Saved command")
+            case .aiAction(let id): operation = configuration.aiActions.first(where: { $0.id == id })?.displayName ?? L("AI action")
+            case .manualInput: operation = L("Ask for input")
+            case .transform(let transform): operation = switch transform { case .trim: L("Trim text"); case .uppercase: L("Uppercase"); case .lowercase: L("Lowercase") }
+            }
+            lines.append(L("Step") + " \(index + 1) · " + operation)
+            switch step.input {
+            case .workflowInput: lines.append(L("Workflow input"))
+            case .previousOutput: lines.append(L("Previous output"))
+            case .literal(let text): lines.append(L("Fixed text") + "\n" + text)
+            }
             switch step.operation {
             case .savedCommand(let id): if let command = configuration.savedCommands.first(where:{$0.id == id}) { lines.append(command.executable + "\n" + command.arguments.joined(separator:"\n") + "\n" + command.workingDirectory) }
-            case .aiAction(let id): if let action = configuration.aiActions.first(where:{$0.id == id}) { lines.append(action.displayName+"\n"+configuration.endpoint+"\n"+(action.modelOverride.isEmpty ? configuration.model:action.modelOverride)) }
+            case .aiAction(let id):
+                if let action = configuration.aiActions.first(where: { $0.id == id }), let settings = try? resolveAISettings(action: action, scene: .workflow) {
+                    lines.append(action.displayName + "\n" + automationServiceLabel(settings.configuration) + "\n" + settings.configuration.model + "\n" + action.prompt)
+                }
             default: break
             }
         }
@@ -87,20 +103,21 @@ extension WorkbenchModel {
         do { _ = try await scheduleLedger.complete(attemptID:id,outcome:outcome,now:Date()); schedules = await scheduleLedger.snapshots() }
         catch { workspaceNoticeMessage = noticeKey("Schedule completion could not be saved. Check the run before enabling it again.") }
     }
-    func editSchedule(_ value:ScheduleSnapshot,name:String,workflowID:UUID,trigger:ScheduleTrigger) async {
-        guard configuration.workflows.contains(where:{$0.id == workflowID}), let owner = beginScheduleMutation() else { return }
+    @discardableResult func editSchedule(_ value:ScheduleSnapshot,name:String,workflowID:UUID,trigger:ScheduleTrigger) async -> Bool {
+        guard configuration.workflows.contains(where:{$0.id == workflowID}), let owner = beginScheduleMutation() else { return false }
         scheduleSuspended.insert(value.id); defer { finishScheduleMutation(owner) }
         do {
             let changed = try await scheduleLedger.upsert(.init(id:value.id,name:name,workflowID:workflowID,enabled:false,trigger:trigger,revision:value.definition.revision+1),now:Date())
             if let run = changed.invalidatedAttemptID { cancelTask(run) }
             schedules = await scheduleLedger.snapshots()
-        } catch { workspaceNoticeMessage = noticeKey("Schedule could not be changed. It remains paused for this session; check saved settings before restarting.") }
+            return true
+        } catch { workspaceNoticeMessage = noticeKey("Schedule could not be changed. It remains paused for this session; check saved settings before restarting."); return false }
     }
-    func addSchedule(name:String,workflowID:UUID,trigger:ScheduleTrigger) async {
-        guard configuration.workflows.contains(where:{$0.id == workflowID}), let owner = beginScheduleMutation() else { return }
+    @discardableResult func addSchedule(name:String,workflowID:UUID,trigger:ScheduleTrigger) async -> Bool {
+        guard configuration.workflows.contains(where:{$0.id == workflowID}), let owner = beginScheduleMutation() else { return false }
         defer { finishScheduleMutation(owner) }
-        do { _ = try await scheduleLedger.upsert(.init(name:name,workflowID:workflowID,trigger:trigger),now:Date()); schedules = await scheduleLedger.snapshots() }
-        catch { workspaceNoticeMessage = noticeKey("Schedule could not be saved. Check its name, time zone and interval.") }
+        do { _ = try await scheduleLedger.upsert(.init(name:name,workflowID:workflowID,trigger:trigger),now:Date()); schedules = await scheduleLedger.snapshots(); return true }
+        catch { workspaceNoticeMessage = noticeKey("Schedule could not be saved. Check its name, time zone and interval."); return false }
     }
     func setSchedule(_ value:ScheduleSnapshot,enabled:Bool,approvedFingerprint:String? = nil) async {
         guard let owner = beginScheduleMutation() else { return }

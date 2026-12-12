@@ -10,7 +10,7 @@ public struct WorkspaceView: View {
     public init(store: WorkbenchModel, session: WorkspaceSession) { self.store = store; self.session = session }
     public var body: some View {
         NavigationSplitView {
-            List(selection: Binding<WorkspaceSession.Page?>(get: { session.page }, set: { if let value = $0 { session.page = value } })) {
+            List(selection: Binding<WorkspaceSession.Page?>(get: { session.page }, set: { if let value = $0, !session.hasPendingOrDismissingModal { session.page = value } })) {
                 Label(L("Tasks"), systemImage: "rectangle.stack").tag(WorkspaceSession.Page.tasks)
                 Label(L("Saved content"), systemImage: "tray").tag(WorkspaceSession.Page.retainedTaskContent)
                 Label(L("AI workspace"), systemImage: "sparkles").tag(WorkspaceSession.Page.ai)
@@ -38,6 +38,7 @@ public struct WorkspaceView: View {
             }
         }.frame(minWidth: KDTokens.workspaceMinimumSize.width, minHeight: KDTokens.workspaceMinimumSize.height).environment(\.locale, KDLocalizer.locale)
             .background {
+                ScheduleReviewRoot(store: store, editor: session.scheduleEditor)
                 if let presentation = session.taskMaterialPresentation { TaskMaterialSheetHost(store: store, session: session, presentation: presentation).id(presentation.id) }
                 if let launch = session.workflowLaunch { WorkflowLaunchSheetHost(store: store, session: session, launch: launch).id(launch.id) }
                 if let review = session.savedToolRemoval { SavedToolRemovalSheetHost(store: store, session: session, presentation: review).id(review.id) }

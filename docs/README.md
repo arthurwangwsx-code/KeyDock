@@ -4,6 +4,7 @@
 
 | 文档 | 用途 |
 |---|---|
+| [Agent与Workflow工作区模式候选](implementation/automation-workspaces-2026-12-12.md) | 运行／配置／计划职责、真实模型预览、计划稿与审批收口及未编译／未截图边界 |
 | [离线帮助、隐私与许可证候选](implementation/offline-information-2026-12-12.md) | About／Help原生阅读窗口、真实打包资源与版本、取消收口及未编译／未截图边界 |
 | [Tools目录与有状态详情实施](implementation/tools-directory-2026-12-12.md) | 持续目标首切片的真实代码、会话／深链／取消修正与未编译／未截图边界 |
 | [后续纵向切片与迁移协调](technical/next-capability-slices.md) | 参数表单、trim统一能力、TaskRuntime、帮助／法律入口及版本协调，不缩小完整目标 |

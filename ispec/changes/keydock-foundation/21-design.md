@@ -82,6 +82,12 @@ Agent／工作流的工作区提交复用既有配置写入与补偿事务，失
 
 保存命令与AI动作的移除采用独立审阅sheet，按类型化UUID图列出工作流／Agent／集合／计划引用；指纹与当前引用在最终确认同步重查，不做级联删除。原生发现刷新身份导致Esc失效后，呈现保持稳定ObservableObject身份，每次审阅另有UUID，取消按呈现、确认按当前快照绑定。定义及准确命令ID的快捷键、收藏、别名、最近项由既有注册／持久化补偿事务一次提交。设置编辑会话固定new／edit意图，被移除目标拒绝旧编辑保存。Agent失效工具需显式移除；AI失效动作以占位保持正文和旧结果身份，不自动选择其他动作或终止在途快照。合同见docs/technical/saved-item-lifecycle.md。
 
+## 2026-12-12 Agent与Workflow模式候选
+
+任务60使用WorkspaceSession的稳定呈现枚举：Agent Run／Configure，Workflow Run／Edit／Schedules。切模式不改现有profile／workflowDraft／steps／input／原始非法预算文字，固定头部与运行栏使20步编辑不挤走入口。预览只复用执行解析器，Agent为agent场景、逐Workflow AI为workflow场景；纯本地命令contribution与命令有效性一并检查，不创建provider或读凭据／发现来源。真实提交仍走原host冻结合同，两个交互入口共用session helper和IME／模式／模态门禁，反馈只使用返回UUID。
+
+ScheduleEditorSession只拥有表单及暂态审阅，自有异步操作使用OwnedTaskLifetime；ScheduleLedger仍是持久真值。add／edit明确返回成功，失败不清编辑身份。启用／移除／unknown审阅是固定snapshot／revision／fingerprint，host常驻Workspace根，关闭保留呈现owner直到onDismiss；退场期间不接受别的模态。退出先封住新操作并取消，再等待worker。计划预览改用实际workflow模型解析并显示步骤、固定输入与AI提示词，敏感URL query／userInfo不进入目的地标签；授权fingerprint保持原格式。见docs/implementation/automation-workspaces-2026-12-12.md；候选未编译／原生。
+
 ## 2026-12-12 离线说明窗口候选
 
 任务62采用App组合根持有的三个独立原生阅读窗口，不加入设置业务sheet或WorkbenchModel全局状态。WorkbenchFeature的AppInformationSession拥有请求ID、可见状态及OwnedTaskLifetime；每主题至多一个真实读取，隐藏后使请求失效并取消，重新打开等原worker收口。OwnedTaskLifetime新增无条件completion以覆盖operation调度前已取消的情形。退出先封住新读并取消，随后等待实际worker返回。语言更新只刷新显示，不重读。

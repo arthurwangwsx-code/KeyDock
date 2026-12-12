@@ -1,5 +1,7 @@
 # 当前状态总账
 
+2026-12-12持续目标第三切片：集成分支从`6833471`串行推进Agent Run／Configure与Workflow Run／Edit／Schedules，固定运行栏，复用原草稿、模型解析、冻结运行和返回UUID。计划稿迁会话，审批常驻根，修正保存失败清编辑身份及计划模型预览；退出收口和有界长文候选已接线。原4GiB定向测试仍正常门禁75、未编译；静态与原生资格分别记录，master仍`c5f46d1`。见[候选实施记录](implementation/automation-workspaces-2026-12-12.md)，60与原八项完整目标保持开放。
+
 2026-12-12持续目标第二切片：master基线`c5f46d1`保持；`integration/keydock-product-readiness`从该master创建并合入Tools候选，继续串行实现About／Help的离线帮助、隐私与许可证窗口。正文中英与当前数据事实已审查，固定包资源及请求／退出收口候选已接线；修正预调度取消导致重开永久loading。新4GiB定向测试正常存储门禁退出75、未编译；原生三窗口、22页截图、完整回归和发行仍开放。见[候选实施与证据](implementation/offline-information-2026-12-12.md)。本轮实际代码未晋升master，持续目标不缩减。
 
 2026-12-12完整持续目标已开始：用户授权全部八项建设并推荐多Agent，主Agent从c5f46d1进入`feature/tools-workspace-navigation`串行实现。Tools候选改为八工具目录／独立详情，保留深链、草稿、来源和已完成文件结果；补MCP当前错误可见及取消／迟到错误围栏。原4GiB定向测试在正常存储门禁退出75，未编译；候选不借历史绿测或源码审查获得产品资格，master仍保留已验证基线。见[首切片记录](implementation/tools-directory-2026-12-12.md)及[后续方案](technical/next-capability-slices.md)，原74项待办与22页实查、原生／发布全部义务保留。

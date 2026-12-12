@@ -640,11 +640,11 @@ import Combine
             // Return只有一个菜单owner；同一keyEquivalent的禁用项仍可能挡住后续项。
             if NSApp.keyWindow === workspace, workspaceSession.page == .agent {
                 menuItem.title = AppL("Run agent")
-                return !store.isShuttingDown && !workspaceSession.agentInput.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty
+                return workspaceSession.canRunAgentWorkspace(in: store)
             }
             if NSApp.keyWindow === workspace, workspaceSession.page == .workflows {
                 menuItem.title = AppL("Run workflow")
-                return !store.isShuttingDown && !workspaceSession.workflowDraft.name.isEmpty
+                return workspaceSession.canRunWorkflowWorkspace(in: store)
             }
             menuItem.title = AppL("Run AI action")
             return store.canRunAIFromInput(keyboardDraft)
@@ -865,11 +865,11 @@ import Combine
     @objc private func runAIAction() { store.runAIFromInput(keyboardDraft) }
     @objc private func runAgentAction() {
         guard store.canCommitCurrentInput, NSApp.keyWindow === workspace, workspaceSession.page == .agent else { return }
-        store.runAgent(workspaceSession.agentProfile, input: workspaceSession.agentInput)
+        workspaceSession.runAgentWorkspace(in: store)
     }
     @objc private func runWorkflowAction() {
         guard store.canCommitCurrentInput, NSApp.keyWindow === workspace, workspaceSession.page == .workflows else { return }
-        store.runWorkflow(workspaceSession.workflowDraft,input:workspaceSession.workflowInput)
+        workspaceSession.runWorkflowWorkspace(in: store)
     }
     @objc private func stopCurrentTaskAction() { if let id = keyboardCancellationID { store.cancelTask(id) } }
     @objc private func openAboutAction() { openSettings(.about) }
@@ -966,10 +966,11 @@ import Combine
         guard let raw = sender.representedObject as? String, let topic = AppInformationTopic(rawValue: raw) else { return }
         openInformation(topic)
     }
-    func beginShutdown() { informationWindows.beginShutdown(); settingsSession.invalidateSettingsSummaryExport(); settingsSession.invalidateConfigurationExport(); settingsSession.invalidateSourceRemoval(); workspaceSession.invalidateSourceRemoval(); workspaceSession.invalidateAttemptPreparation(); dismissClipboard(restore: false); hotkeys.suspend(); store.shutdown() }
-    func prepareForQuit() async { await informationWindows.shutdownAndWait(); await store.shutdownAndWait() }
+    func beginShutdown() { informationWindows.beginShutdown(); workspaceSession.scheduleEditorBeginShutdown(); settingsSession.invalidateSettingsSummaryExport(); settingsSession.invalidateConfigurationExport(); settingsSession.invalidateSourceRemoval(); workspaceSession.invalidateSourceRemoval(); workspaceSession.invalidateAttemptPreparation(); dismissClipboard(restore: false); hotkeys.suspend(); store.shutdown() }
+    func prepareForQuit() async { await informationWindows.shutdownAndWait(); await workspaceSession.waitForScheduleEditorShutdown(); await store.shutdownAndWait() }
     func shutdown() {
         informationWindows.beginShutdown()
+        workspaceSession.scheduleEditorBeginShutdown()
         if let observer = clipboardActivationObserver { NSWorkspace.shared.notificationCenter.removeObserver(observer) }; clipboardActivationObserver = nil
         hotkeys.shutdown(); store.shutdown(); settingsSession.apiKey = ""; settingsSession.invalidateSettingsSummaryExport(); settingsSession.invalidateConfigurationExport(); settingsSession.invalidateSourceRemoval(); workspaceSession.invalidateSourceRemoval()
     }

@@ -233,6 +233,12 @@ private struct LauncherCatalogProvider: CommandProviding {
     @Published public var selectedTaskID: UUID? { didSet { updateVisibleReferences() } }
     @Published public var draft: AIDraftDocument? { didSet { updateVisibleReferences() } }
     @Published public var agentInput = ""
+    @Published var agentWorkspaceMode: AgentWorkspaceMode = .run
+    @Published var workflowWorkspaceMode: WorkflowWorkspaceMode = .run
+    @Published var latestAgentWorkspaceRunID: UUID?
+    @Published var latestWorkflowWorkspaceRunID: UUID?
+    @Published var agentRemovalReviewActive = false
+    let scheduleEditor = ScheduleEditorSession()
     private var editingAgentTokenThreshold = false
     @Published var agentRunTokenText = "32000"
     private var editingAgentCostThreshold = false
@@ -319,12 +325,15 @@ private struct LauncherCatalogProvider: CommandProviding {
         set { clipboard.query = newValue }
     }
     private var clipboardChanges: AnyCancellable?
+    private var scheduleEditorChanges: AnyCancellable?
     public init() {
         clipboardChanges = clipboard.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
+        scheduleEditorChanges = scheduleEditor.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
     }
     public func setVisible(_ value: Bool, in store: WorkbenchModel) {
         self.store = store; visible = value
         if !value {
+            scheduleEditor.cancelReview()
             files.cancelPendingSearch(); invalidateSourceRemoval(); invalidateAttemptPreparation()
             invalidateTaskMaterialPresentation()
             if let launch = workflowLaunch { cancelWorkflowLaunch(launch.id) }

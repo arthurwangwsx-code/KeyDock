@@ -6,53 +6,99 @@ struct WorkflowWorkspaceView: View {
     @ObservedObject var store: WorkbenchModel
     @ObservedObject var session: WorkspaceSession
     var body: some View {
-        Form {
-            Section(L("Workflows")) {
-                Picker(L("Workflow"),selection:Binding(get:{session.workflowDraft.id},set:{ id in if let value = store.configuration.workflows.first(where:{$0.id == id}) { session.editWorkflow(value, in: store) } })) {
-                    if !store.configuration.workflows.contains(where:{$0.id == session.workflowDraft.id}) { Text(L("Unsaved workflow")).tag(session.workflowDraft.id) }
-                    ForEach(store.configuration.workflows) { item in Text(item.name).tag(item.id) }
-                }
+        VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    TextField(L("Name"),text:$session.workflowDraft.name)
-                    Button(L("New workflow")) { session.newWorkflow() }
-                    Button(L("Save workflow")) { session.saveWorkflow(in: store) }
-                    if store.configuration.workflows.contains(where:{$0.id == session.workflowDraft.id}) { Button(L("Remove"),role:.destructive) { session.prepareSourceRemoval(.workflow(session.workflowDraft.id), in: store) }.disabled(!session.canPresentSourceRemoval) }
-                }
-                let saveState = session.workflowSaveState(in: store)
-                Label(saveState.title, systemImage: saveState.symbol).font(.caption).foregroundStyle(.secondary)
-                Text(L("Steps use a frozen snapshot of saved commands and AI actions. Review commands before starting. Only a whole {{input}} argument passes this step's input; shell-mode commands cannot use that placeholder.")).font(.caption).foregroundStyle(.secondary)
-            }
-            ForEach($session.workflowDraft.steps) { $step in
-                Section {
-                    HStack {
-                        Text(L("Step")+" \((session.workflowDraft.steps.firstIndex(where:{$0.id == step.id}) ?? 0)+1)").font(.headline)
-                        Spacer()
-                        Button { move(step.id,by:-1) } label: { Image(systemName:"arrow.up") }.accessibilityLabel(L("Move step up"))
-                        Button { move(step.id,by:1) } label: { Image(systemName:"arrow.down") }.accessibilityLabel(L("Move step down"))
-                        Button(L("Remove"),role:.destructive) { session.workflowDraft.steps.removeAll{$0.id == step.id} }
+                    Text(L("Workflows")).font(.headline).accessibilityAddTraits(.isHeader)
+                    Spacer()
+                    if session.workflowWorkspaceMode != .schedules {
+                        let state = session.workflowSaveState(in: store)
+                        Label(state.title, systemImage: state.symbol).font(.caption).foregroundStyle(.secondary)
                     }
-                    WorkflowStepEditor(step:$step,store:store)
                 }
+                if session.workflowWorkspaceMode != .schedules {
+                    Picker(L("Workflow"), selection: Binding(get: { session.workflowDraft.id }, set: { id in
+                        if let value = store.configuration.workflows.first(where: { $0.id == id }) { session.editWorkflow(value, in: store) }
+                    })) {
+                        if !store.configuration.workflows.contains(where: { $0.id == session.workflowDraft.id }) { Text(L("Unsaved workflow")).tag(session.workflowDraft.id) }
+                        ForEach(store.configuration.workflows) { Text($0.name).tag($0.id) }
+                    }.disabled(session.hasPendingOrDismissingModal)
+                }
+                Picker(L("Workflow workspace mode"), selection: Binding(get: { session.workflowWorkspaceMode }, set: { mode in
+                    store.performUserInputAction { session.selectWorkflowWorkspaceMode(mode) }
+                })) {
+                    ForEach(WorkflowWorkspaceMode.allCases, id: \.self) { Text($0.title).tag($0) }
+                }.pickerStyle(.segmented).disabled(session.hasPendingOrDismissingModal)
+            }.padding(16)
+            Divider()
+            switch session.workflowWorkspaceMode {
+            case .run:
+                Form {
+                    Section(L("Workflow input")) {
+                        TextEditor(text: $session.workflowInput).font(.body).frame(minHeight: 100, maxHeight: 180)
+                            .modifier(KDReadingSurface()).accessibilityLabel(L("Workflow input"))
+                    }
+                    WorkflowRunPreviewView(store: store, session: session)
+                    AutomationLastRunView(store: store, runID: session.latestWorkflowWorkspaceRunID)
+                }.formStyle(.grouped)
+                Divider()
+                HStack {
+                    Text(L("Review the current draft before running.")).font(.caption).foregroundStyle(.secondary)
+                    Spacer()
+                    Button(L("Run workflow")) { store.performUserInputAction { session.runWorkflowWorkspace(in: store) } }
+                        .buttonStyle(.borderedProminent).disabled(!session.canRunWorkflowWorkspace(in: store))
+                }.padding(16)
+            case .edit:
+                Form {
+                    Section(L("Workflow")) {
+                        TextField(L("Name"), text: $session.workflowDraft.name)
+                        HStack {
+                            Button(L("New workflow")) { session.newWorkflow() }
+                            Button(L("Save workflow")) { session.saveWorkflow(in: store) }
+                            if store.configuration.workflows.contains(where: { $0.id == session.workflowDraft.id }) {
+                                Button(L("Remove"), role: .destructive) { session.prepareSourceRemoval(.workflow(session.workflowDraft.id), in: store) }.disabled(!session.canPresentSourceRemoval)
+                            }
+                        }
+                        Text(L("Steps use a frozen snapshot of saved commands and AI actions. Review commands before starting. Only a whole {{input}} argument passes this step's input; shell-mode commands cannot use that placeholder.")).font(.caption).foregroundStyle(.secondary)
+                    }
+                    ForEach($session.workflowDraft.steps) { $step in
+                        Section {
+                            let position = (session.workflowDraft.steps.firstIndex(where: { $0.id == step.id }) ?? 0) + 1
+                            HStack {
+                                Text(L("Step") + " \(position)").font(.headline).accessibilityAddTraits(.isHeader)
+                                Spacer()
+                                Button { move(step.id, by: -1) } label: { Image(systemName: "arrow.up") }
+                                    .accessibilityLabel(L("Move step up") + " · " + L("Step") + " \(position)").disabled(position == 1)
+                                Button { move(step.id, by: 1) } label: { Image(systemName: "arrow.down") }
+                                    .accessibilityLabel(L("Move step down") + " · " + L("Step") + " \(position)").disabled(position == session.workflowDraft.steps.count)
+                                Button(L("Remove"), role: .destructive) { session.workflowDraft.steps.removeAll { $0.id == step.id } }
+                                    .accessibilityLabel(L("Remove") + " · " + L("Step") + " \(position)")
+                            }
+                            WorkflowStepEditor(step: $step, store: store, position: position)
+                        }
+                    }
+                    Section {
+                        Button(L("Add step")) { if session.workflowDraft.steps.count < 20 { session.workflowDraft.steps.append(.init(operation: .transform(.trim), input: .previousOutput)) } }
+                            .disabled(session.workflowDraft.steps.count >= 20)
+                    }
+                }.formStyle(.grouped)
+            case .schedules:
+                Form { SchedulePanel(store: store, workspace: session, editor: session.scheduleEditor) }.formStyle(.grouped)
             }
-            Section {
-                Button(L("Add step")) { if session.workflowDraft.steps.count < 20 { session.workflowDraft.steps.append(.init(operation:.transform(.trim),input:.previousOutput)) } }.disabled(session.workflowDraft.steps.count >= 20)
-                TextEditor(text:$session.workflowInput).font(.body).frame(minHeight:100).modifier(KDReadingSurface()).accessibilityLabel(L("Workflow input"))
-                Button(L("Run workflow")) { store.performUserInputAction { store.runWorkflow(session.workflowDraft,input:session.workflowInput) } }.buttonStyle(.borderedProminent)
-            }
-            SchedulePanel(store:store)
-        }.formStyle(.grouped).onAppear {
+        }.onAppear {
             if !session.workflowLoaded { if let value = store.configuration.workflows.first { session.editWorkflow(value, in: store) }; session.workflowLoaded = true }
         }
     }
-    private func move(_ id: UUID,by offset:Int) {
-        guard let index = session.workflowDraft.steps.firstIndex(where:{$0.id == id}), session.workflowDraft.steps.indices.contains(index+offset) else { return }
-        session.workflowDraft.steps.swapAt(index,index+offset)
+    private func move(_ id: UUID, by offset: Int) {
+        guard let index = session.workflowDraft.steps.firstIndex(where: { $0.id == id }), session.workflowDraft.steps.indices.contains(index + offset) else { return }
+        session.workflowDraft.steps.swapAt(index, index + offset)
     }
 }
 
 private struct WorkflowStepEditor: View {
     @Binding var step: WorkflowStep
     @ObservedObject var store: WorkbenchModel
+    let position: Int
     var body: some View {
         Picker(L("Action"),selection:Binding(get:{operationKey},set:{setOperation($0)})) {
             Text(L("Trim text")).tag("transform:trim")
@@ -61,11 +107,11 @@ private struct WorkflowStepEditor: View {
             Text(L("Ask for input")).tag("manual")
             ForEach(store.configuration.savedCommands.filter{!$0.interactive}) { item in Text(item.name).tag("command:"+item.id.uuidString) }
             ForEach(store.configuration.aiActions) { item in Text(item.displayName).tag("ai:"+item.id.uuidString) }
-        }
+        }.accessibilityLabel(L("Action") + " · " + L("Step") + " \(position)")
         Picker(L("Input source"),selection:Binding(get:{inputKey},set:{setInput($0)})) {
             Text(L("Workflow input")).tag("input"); Text(L("Previous output")).tag("previous"); Text(L("Fixed text")).tag("literal")
-        }
-        if case .literal(let text) = step.input { TextField(L("Fixed text"),text:Binding(get:{ if case .literal(let current) = step.input { current } else { text } },set:{step.input = .literal($0)})) }
+        }.accessibilityLabel(L("Input source") + " · " + L("Step") + " \(position)")
+        if case .literal(let text) = step.input { TextField(L("Fixed text"),text:Binding(get:{ if case .literal(let current) = step.input { current } else { text } },set:{step.input = .literal($0)})).accessibilityLabel(L("Fixed text") + " · " + L("Step") + " \(position)") }
     }
     private var operationKey: String {
         switch step.operation { case .savedCommand(let id): "command:"+id.uuidString; case .aiAction(let id): "ai:"+id.uuidString; case .manualInput: "manual"; case .transform(let value): "transform:"+value.rawValue }
