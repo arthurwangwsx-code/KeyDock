@@ -15,6 +15,7 @@ extension WorkbenchModel {
     /// 配置在本方法成功返回后才发布；跨 Keychain/文件失败时分别补偿，并验证旧状态。
     func persistAPIConfiguration(_ next: AppConfiguration, apiKey: String) throws {
         try requireGeneralRuntime()
+        let generation = configurationExportGeneration
         let bytes = try JSONEncoder().encode(next)
         let url = directory.appendingPathComponent("configuration.json")
         let previousFile: ConfigurationSnapshot = FileManager.default.fileExists(atPath: url.path)
@@ -32,6 +33,7 @@ extension WorkbenchModel {
             try configurationDirectoryIdentity?.validateCurrent()
             try configurationWriter(bytes, url)
             try validatePreparedApplicationActionConfiguration(next)
+            guard configurationExportGeneration == generation else { throw ConfigurationPublicationError.changed }
         } catch {
             var rollbackIncomplete = false
             if credentialAttempted {

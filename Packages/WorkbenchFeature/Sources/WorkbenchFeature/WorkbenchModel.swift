@@ -17,6 +17,7 @@ enum WorkbenchLifecycleError: Error { case shuttingDown }
     @Published public var shortcutsUnavailable = false
     @Published public var configuration: AppConfiguration {
         didSet {
+            agentProfileRevisions.reconcile(configuration.agents)
             configurationExportGeneration = UUID()
             if (configuration.savedApplicationActions ?? legacyApplicationActions?.actions) != (oldValue.savedApplicationActions ?? legacyApplicationActions?.actions) {
                 applicationActionsEpoch = UUID()
@@ -27,6 +28,9 @@ enum WorkbenchLifecycleError: Error { case shuttingDown }
         }
     }
     var configurationExportGeneration = UUID()
+    var agentProfileRevisions = AgentProfileRevisions()
+    // 必须早于writer和Published通知占位，MainActor本身不能拒绝同步回调重入。
+    var configurationMutationInProgress = false
     @Published public private(set) var contributionEpoch = UUID()
     @Published public private(set) var catalog: [CommandItem] = []
     @Published public private(set) var clipboardRevision: UInt64 = 0
@@ -337,6 +341,7 @@ enum WorkbenchLifecycleError: Error { case shuttingDown }
             bootstrapConfiguration = c
         }
         configuration = bootstrapConfiguration
+        agentProfileRevisions = .init(profiles: bootstrapConfiguration.agents)
         if isReview { desktopWorkspaceStore = nil }
         else {
             if bootstrapConfiguration.savedApplicationActions == nil {
@@ -643,6 +648,8 @@ enum WorkbenchLifecycleError: Error { case shuttingDown }
     public func refreshClipboard() { clipboardRevision &+= 1 }
     public func requestAccessibility() { guard allowContextCapture || desktopReviewAvailable else { settingsNoticeMessage = noticeKey("Context capture is disabled in isolated smoke mode"); return }; desktop.requestAccessibility() }
     public func saveAPIConfiguration(endpoint: String, modelName: String, localHTTP: Bool, tokenParameter: String, apiKey: String, modelSettings: AIModelSettings? = nil, imageSettings: AIImageSettings? = nil) -> Bool {
+        guard !configurationMutationInProgress else { return false }
+        configurationMutationInProgress = true; defer { configurationMutationInProgress = false }
         invalidateModelInventories()
         guard !isDesktopReview else { desktopReviewUnavailable(); return false }
         guard allowContextCapture || apiKey.isEmpty else {

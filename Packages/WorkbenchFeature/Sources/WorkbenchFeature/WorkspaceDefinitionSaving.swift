@@ -1,13 +1,15 @@
 import Foundation
 import AutomationCore
+import AgentCore
 
 enum WorkspaceDefinitionSaveState: Equatable {
-    case notSaved, modified, saved(Int)
+    case notSaved, modified, sourceChanged, saved(Int)
 
     var title: String {
         switch self {
         case .notSaved: L("Not saved")
         case .modified: L("Unsaved changes")
+        case .sourceChanged: L("Saved profile changed")
         case .saved(let version): L("Saved version") + ": \(version)"
         }
     }
@@ -16,12 +18,14 @@ enum WorkspaceDefinitionSaveState: Equatable {
 
 extension WorkspaceSession {
     func agentProfileSaveState(in store: WorkbenchModel) -> WorkspaceDefinitionSaveState {
-        guard let saved = store.configuration.agents.first(where: { $0.id == agentProfile.id }) else { return .notSaved }
-        // Swift的String相等会折叠规范等价序列，保存状态仍应区分真实编辑字节。
-        let exactText = saved.name.utf8.elementsEqual(agentProfile.name.utf8)
-            && saved.instructions.utf8.elementsEqual(agentProfile.instructions.utf8)
-            && saved.modelOverride.utf8.elementsEqual(agentProfile.modelOverride.utf8)
-        return saved == agentProfile && exactText ? .saved(saved.version) : .modified
+        switch agentEditorSource {
+        case .new(let id): return id != agentProfile.id || store.configuration.agents.contains { $0.id == id } ? .sourceChanged : .notSaved
+        case .unavailable: return .sourceChanged
+        case .saved(let origin):
+            guard origin.id == agentProfile.id, store.isCurrentAgentProfileOrigin(origin),
+                  let saved = store.configuration.agents.first(where: { $0.id == origin.id }) else { return .sourceChanged }
+            return RunDefinitionFingerprint.agentEditFingerprint(agentProfile) == origin.fingerprint ? .saved(saved.version) : .modified
+        }
     }
 
     func workflowSaveState(in store: WorkbenchModel) -> WorkspaceDefinitionSaveState {
@@ -35,9 +39,50 @@ extension WorkspaceSession {
     }
 
     @discardableResult func saveAgentProfile(in store: WorkbenchModel) -> Bool {
-        guard store.saveAgent(agentProfile), let saved = store.configuration.agents.first(where: { $0.id == agentProfile.id }) else { return false }
-        agentProfile = saved
+        guard !agentProfileMutationInProgress, !hasPendingOrDismissingModal else { return false }
+        agentProfileMutationInProgress = true; defer { agentProfileMutationInProgress = false }
+        agentProfileLoaded = true
+        let draft = agentProfile, birth = agentEditorBirth, source = agentEditorSource
+        guard store.saveAgentProfile(draft, source: source),
+              let saved = store.configuration.agents.first(where: { $0.id == draft.id }),
+              let origin = store.agentProfileOrigin(for: saved) else { return false }
+        // 保存回调可能改换窗口草稿；提交成功也不能覆盖回调后的新编辑。
+        guard agentEditorBirth == birth, agentProfile.id == draft.id,
+              let fingerprint = RunDefinitionFingerprint.agentEditFingerprint(draft),
+              RunDefinitionFingerprint.agentEditFingerprint(agentProfile) == fingerprint else { return true }
+        agentEditorSource = .saved(origin); agentProfile = saved
         return true
+    }
+
+    func editAgentProfile(_ value: AgentDefinition, in store: WorkbenchModel) {
+        guard !agentProfileMutationInProgress, !hasPendingOrDismissingModal else { return }
+        agentProfileMutationInProgress = true; defer { agentProfileMutationInProgress = false }
+        agentEditorBirth = UUID()
+        agentEditorSource = store.agentProfileOrigin(for: value).map(AgentProfileEditorSource.saved) ?? .unavailable
+        agentProfile = value; agentProfileLoaded = true
+    }
+
+    func newAgentProfile() {
+        guard !agentProfileMutationInProgress, !hasPendingOrDismissingModal else { return }
+        agentProfileMutationInProgress = true; defer { agentProfileMutationInProgress = false }
+        let profile = AgentDefinition()
+        agentEditorBirth = UUID(); agentEditorSource = .new(profile.id)
+        agentProfile = profile; agentProfileLoaded = true
+    }
+
+    func copyAgentDraftToNewProfile() {
+        guard !agentProfileMutationInProgress, !hasPendingOrDismissingModal else { return }
+        agentProfileMutationInProgress = true; defer { agentProfileMutationInProgress = false }
+        var draft = agentProfile; draft.id = UUID(); draft.version = 1
+        let token = agentRunTokenText, currency = agentCostCurrencyText, amount = agentCostAmountText
+        agentEditorBirth = UUID(); agentEditorSource = .new(draft.id); agentProfile = draft; agentProfileLoaded = true
+        agentRunTokenText = token; agentCostCurrencyText = currency; agentCostAmountText = amount
+    }
+
+    func loadInitialAgentProfile(in store: WorkbenchModel) {
+        guard !agentProfileLoaded else { return }
+        if let first = store.configuration.agents.first { editAgentProfile(first, in: store) }
+        else { newAgentProfile() }
     }
 
     @discardableResult func saveWorkflow(in store: WorkbenchModel) -> Bool {

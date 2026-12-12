@@ -77,6 +77,13 @@ enum RunDefinitionFingerprint {
         return try reference(kind: .aiAction, id: value.id, definition: projected)
     }
     static func reference(_ value: AgentDefinition) throws -> RunDefinitionReference {
+        try agentReference(value, validateReference: true)
+    }
+    /// 编辑身份复用准确字段与Set排序；历史非法版本也必须可查看／删除，不改变运行引用的验证。
+    static func agentEditFingerprint(_ value: AgentDefinition) -> String? {
+        try? agentReference(value, validateReference: false).fingerprint
+    }
+    private static func agentReference(_ value: AgentDefinition, validateReference: Bool) throws -> RunDefinitionReference {
         let projected = Agent(id: value.id, version: value.version, name: value.name, instructions: value.instructions, modelOverride: value.modelOverride,
             allowedCommandIDs: value.allowedCommandIDs.sorted { $0.uuidString < $1.uuidString },
             allowedMCPServerIDs: value.allowedMCPServerIDs.sorted { $0.uuidString < $1.uuidString },
@@ -87,28 +94,28 @@ enum RunDefinitionFingerprint {
             return try reference(kind: .agent, id: value.id, version: value.version,
                 definition: AgentV4(legacy: projected, modelOptions: value.modelOptions, maxRunTokens: value.maxRunTokens,
                     tokenBudgetPolicyVersion: RunTokenBudgetSnapshot.currentPolicyVersion, estimatedCostLimit: limit,
-                    costPolicyVersion: RunEstimatedCostBudget.currentPolicyVersion), projectionVersion: 4)
+                    costPolicyVersion: RunEstimatedCostBudget.currentPolicyVersion), projectionVersion: 4, validateReference: validateReference)
         }
         if let threshold = value.maxRunTokens {
             return try reference(kind: .agent, id: value.id, version: value.version,
                 definition: AgentV3(legacy: projected, modelOptions: value.modelOptions, maxRunTokens: threshold,
-                    tokenBudgetPolicyVersion: RunTokenBudgetSnapshot.currentPolicyVersion), projectionVersion: 3)
+                    tokenBudgetPolicyVersion: RunTokenBudgetSnapshot.currentPolicyVersion), projectionVersion: 3, validateReference: validateReference)
         }
         if let options = value.modelOptions {
-            return try reference(kind: .agent, id: value.id, version: value.version, definition: AgentV2(legacy: projected, modelOptions: options), projectionVersion: 2)
+            return try reference(kind: .agent, id: value.id, version: value.version, definition: AgentV2(legacy: projected, modelOptions: options), projectionVersion: 2, validateReference: validateReference)
         }
-        return try reference(kind: .agent, id: value.id, version: value.version, definition: projected)
+        return try reference(kind: .agent, id: value.id, version: value.version, definition: projected, validateReference: validateReference)
     }
     static func reference(_ value: WorkflowDefinition) throws -> RunDefinitionReference {
         try reference(kind: .workflow, id: value.id, version: value.version,
             definition: Workflow(id: value.id, name: value.name, version: value.version, steps: value.steps.map(Workflow.Step.init)))
     }
-    private static func reference<Value: Encodable>(kind: RecoverableRunKind, id: UUID, version: Int? = nil, definition: Value, projectionVersion: Int = 1) throws -> RunDefinitionReference {
+    private static func reference<Value: Encodable>(kind: RecoverableRunKind, id: UUID, version: Int? = nil, definition: Value, projectionVersion: Int = 1, validateReference: Bool = true) throws -> RunDefinitionReference {
         let encoder = JSONEncoder(); encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
         let data = try encoder.encode(Envelope(hashSchemaVersion: projectionVersion, kind: kind.rawValue, definition: definition))
         let fingerprint = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
         let result = RunDefinitionReference(kind: kind, definitionID: id, definitionVersion: version, fingerprint: fingerprint)
-        guard result.isValid else { throw InvocationStoreError.invalidMetadata }
+        guard !validateReference || result.isValid else { throw InvocationStoreError.invalidMetadata }
         return result
     }
     private static func utf8Less(_ left: String, _ right: String) -> Bool { left.utf8.lexicographicallyPrecedes(right.utf8) }

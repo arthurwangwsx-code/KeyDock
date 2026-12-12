@@ -6,7 +6,7 @@ import AICore
 struct AgentWorkspaceView: View {
     @ObservedObject var store: WorkbenchModel
     @ObservedObject var session: WorkspaceSession
-    @State private var profileToRemove: AgentDefinition?
+    @State private var profileToRemove: AgentProfileRemovalReview?
     private var hasMatchingCostRate: Bool {
         guard session.agentProfile.estimatedCostLimit != nil else { return true }
         guard let settings = try? store.resolveAISettings(scene: .agent, override: session.agentProfile.modelOptions ?? .init(),
@@ -23,7 +23,7 @@ struct AgentWorkspaceView: View {
                     Label(state.title, systemImage: state.symbol).font(.caption).foregroundStyle(.secondary)
                 }
                 Picker(L("Agent profile"), selection: Binding(get: { session.agentProfile.id }, set: { id in
-                    if let profile = store.configuration.agents.first(where: { $0.id == id }) { session.agentProfile = profile }
+                    if let profile = store.configuration.agents.first(where: { $0.id == id }) { session.editAgentProfile(profile, in: store) }
                 })) {
                     if !store.configuration.agents.contains(where: { $0.id == session.agentProfile.id }) { Text(L("Unsaved profile")).tag(session.agentProfile.id) }
                     ForEach(store.configuration.agents) { Text($0.name).tag($0.id) }
@@ -56,11 +56,22 @@ struct AgentWorkspaceView: View {
                     Section(L("Agent profile")) {
                         TextField(L("Name"), text: $session.agentProfile.name)
                         HStack {
-                            Button(L("New profile")) { session.agentProfile = AgentDefinition() }
+                            Button(L("New profile")) { session.newAgentProfile() }
                             Button(L("Save profile")) { session.saveAgentProfile(in: store) }.disabled(!session.hasValidAgentTokenThresholdDraft || !session.hasValidAgentCostThresholdDraft)
                             if let saved = store.configuration.agents.first(where: { $0.id == session.agentProfile.id }) {
-                                Button(L("Remove"), role: .destructive) { profileToRemove = saved; session.agentRemovalReviewActive = true }
+                                Button(L("Remove"), role: .destructive) {
+                                    guard let origin = store.agentProfileOrigin(for: saved) else { return }
+                                    profileToRemove = .init(profile: saved, origin: origin); session.agentRemovalReviewActive = true
+                                }
                             }
+                        }
+                        if session.agentProfileSaveState(in: store) == .sourceChanged || session.agentProfile.version <= 0 || session.agentProfile.version == Int.max {
+                            KDInlineNotice(L("The saved source changed or its version cannot be updated. Your draft is kept. Select a current profile or copy this draft to a new profile."))
+                            if session.agentProfileSaveState(in: store) == .sourceChanged,
+                               let current = store.configuration.agents.first(where: { $0.id == session.agentProfile.id }) {
+                                Button(L("Replace draft with current saved profile")) { session.editAgentProfile(current, in: store) }
+                            }
+                            Button(L("Copy draft to new profile")) { session.copyAgentDraftToNewProfile() }
                         }
                         TextEditor(text: $session.agentProfile.instructions).font(.body).frame(minHeight: 90)
                             .modifier(KDReadingSurface()).accessibilityLabel(L("Agent instructions"))
@@ -147,17 +158,14 @@ struct AgentWorkspaceView: View {
             isPresented: Binding(get: { profileToRemove != nil }, set: { if !$0 { profileToRemove = nil; session.agentRemovalReviewActive = false } }),
             presenting: profileToRemove) { reviewed in
                 Button(L("Remove"), role: .destructive) {
-                    guard let current = store.configuration.agents.first(where: { $0.id == reviewed.id }),
-                          let fingerprint = store.objectFingerprint(reviewed), fingerprint == store.objectFingerprint(current) else {
-                        store.workspaceNoticeMessage = noticeKey("This Agent profile changed. Review its current version before removing it."); return
-                    }
-                    if store.removeAgent(reviewed.id), session.agentProfile.id == reviewed.id { session.agentProfile = store.configuration.agents.first ?? AgentDefinition() }
+                    // 确认消失前保持原草稿；删除成功后也不自动覆盖尚未保存的正文。
+                    store.removeAgentProfile(reviewed)
                 }
             } message: { reviewed in
-                Text(reviewed.name)
+                Text(reviewed.profile.name)
             }
             .onAppear {
-                if !session.agentProfileLoaded { session.agentProfile = store.configuration.agents.first ?? AgentDefinition(); session.agentProfileLoaded = true }
+                session.loadInitialAgentProfile(in: store)
             }.onDisappear { session.agentRemovalReviewActive = false }
     }
 }

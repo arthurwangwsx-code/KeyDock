@@ -90,7 +90,7 @@ import MacAdapters
             #expect(session.saveAgentProfile(in: store) && session.saveWorkflow(in: store))
             #expect(session.agentProfileSaveState(in: store) == .saved(2))
             #expect(session.workflowSaveState(in: store) == .saved(2))
-            session.agentProfile = AgentDefinition()
+            session.newAgentProfile()
             session.workflowDraft = WorkflowDefinition(name: "", steps: [])
             #expect(session.agentProfileSaveState(in: store) == .notSaved)
             #expect(session.workflowSaveState(in: store) == .notSaved)

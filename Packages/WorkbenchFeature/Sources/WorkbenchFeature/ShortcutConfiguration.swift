@@ -35,7 +35,10 @@ extension WorkbenchModel {
         return commitShortcutConfiguration(next)
     }
     @discardableResult func commitShortcutConfiguration(_ input: AppConfiguration) -> Bool {
+        guard !configurationMutationInProgress else { return false }
+        configurationMutationInProgress = true; defer { configurationMutationInProgress = false }
         if isDesktopReview { return commitDesktopReviewConfiguration(input) }
+        let generation = configurationExportGeneration
         let next: AppConfiguration
         do { next = try preparedApplicationActionConfiguration(preparedAIConfiguration(input)) }
         catch { settingsNoticeMessage = noticeKey("Application actions changed or remain unconfirmed. Restart and review their source before changing them."); return false }
@@ -64,6 +67,7 @@ extension WorkbenchModel {
             attemptedStorage = true
             try configurationWriter(bytes, url)
             try validatePreparedApplicationActionConfiguration(next)
+            guard configurationExportGeneration == generation else { throw ConfigurationPublicationError.changed }
             configuration = next; applyConfigurationEffects(); settingsNoticeMessage = .none
             return true
         } catch {

@@ -4,6 +4,8 @@
 
 ## 来源、方法与覆盖
 
+Agent页另增加[来源失效、显式替换／复制和删除保稿候选](agent-profile-origin-2026-12-12.md)，五条双语文案已写；尚无编译和新截图，W02及本表状态不因此改变。
+
 - 正式源码基线：`d116f51`；本机正式安装仍为 alpha.28，不以它代表新功能。
 - 可复用的隔离 ReleasePreview：alpha.32／build32，来源 `0c6a32e7db2caa7155d6cd126a17e1d390f3312e`。与 `d116f51` 比较 `Apps/`、`Packages/`、`Package.swift`、`project.yml` 无差异；构建标识没有改写，不称作 alpha.33 正式包。
 - 使用项目原有 `native-review` 合成数据域；不读取正式剪贴板、选区、密钥或个人任务。新构建因共享空间准入等待而取消，未编译。

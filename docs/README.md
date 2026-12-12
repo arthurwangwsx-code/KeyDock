@@ -4,6 +4,7 @@
 
 | 文档 | 用途 |
 |---|---|
+| [Agent配置来源与事务候选](implementation/agent-profile-origin-2026-12-12.md) | 旧草稿／删除重建围栏、显式恢复、版本溢出、同步重入与未编译边界 |
 | [typed文本能力与Workflow候选](implementation/typed-text-capability-2026-12-12.md) | 精确版本／冻结handler、旧trim本地路径与预算兼容、未编译及跨入口待办 |
 | [CLI参数纯Core候选](implementation/command-parameter-core-2026-12-12.md) | typed字段／答案／argv预算与Prepared所有权、旧固定兼容及未接线／未编译边界 |
 | [Agent与Workflow工作区模式候选](implementation/automation-workspaces-2026-12-12.md) | 运行／配置／计划职责、真实模型预览、计划稿与审批收口及未编译／未截图边界 |

@@ -1,17 +1,28 @@
 import Foundation
 import ExecutionCore
 
+enum ConfigurationPublicationError: Error { case changed }
+
 extension WorkbenchModel {
     /// 工作区提交共用设置事务，同时把失败反馈留在发起操作的窗口。
     @discardableResult func commitWorkspaceConfiguration(_ next: AppConfiguration) -> Bool {
-        let saved = commitSettingsConfiguration(next)
+        guard !configurationMutationInProgress else { return false }
+        configurationMutationInProgress = true; defer { configurationMutationInProgress = false }
+        let saved = commitSettingsConfigurationOwned(next)
         workspaceNoticeMessage = saved ? .none : settingsNoticeMessage
         return saved
     }
 
     /// 先持久化候选，成功后才更新界面；写入后抛错也补偿旧文件。
     @discardableResult func commitSettingsConfiguration(_ input: AppConfiguration) -> Bool {
+        guard !configurationMutationInProgress else { return false }
+        configurationMutationInProgress = true; defer { configurationMutationInProgress = false }
+        return commitSettingsConfigurationOwned(input)
+    }
+
+    private func commitSettingsConfigurationOwned(_ input: AppConfiguration) -> Bool {
         if isDesktopReview { return commitDesktopReviewConfiguration(input) }
+        let generation = configurationExportGeneration
         let next: AppConfiguration
         do { next = try preparedApplicationActionConfiguration(preparedAIConfiguration(input)) }
         catch { settingsNoticeMessage = noticeKey("Application actions changed or remain unconfirmed. Restart and review their source before changing them."); return false }
@@ -25,6 +36,7 @@ extension WorkbenchModel {
                 try configurationDirectoryIdentity?.validateCurrent()
                 try configurationWriter(encoder.encode(next), url)
                 try validatePreparedApplicationActionConfiguration(next)
+                guard configurationExportGeneration == generation else { throw ConfigurationPublicationError.changed }
             } catch {
                 do { try restoreConfiguration(snapshot, at: url) }
                 catch { settingsNoticeMessage = noticeKey("Settings could not be saved and the previous file could not be restored. Check settings before restarting."); return false }

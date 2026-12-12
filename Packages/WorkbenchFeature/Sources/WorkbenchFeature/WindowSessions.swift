@@ -238,6 +238,9 @@ private struct LauncherCatalogProvider: CommandProviding {
     @Published var latestAgentWorkspaceRunID: UUID?
     @Published var latestWorkflowWorkspaceRunID: UUID?
     @Published var agentRemovalReviewActive = false
+    var agentEditorSource: AgentProfileEditorSource = .unavailable
+    var agentEditorBirth = UUID()
+    var agentProfileMutationInProgress = false
     let scheduleEditor = ScheduleEditorSession()
     private var editingAgentTokenThreshold = false
     @Published var agentRunTokenText = "32000"
@@ -327,6 +330,7 @@ private struct LauncherCatalogProvider: CommandProviding {
     private var clipboardChanges: AnyCancellable?
     private var scheduleEditorChanges: AnyCancellable?
     public init() {
+        agentEditorSource = .new(agentProfile.id)
         clipboardChanges = clipboard.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
         scheduleEditorChanges = scheduleEditor.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
     }

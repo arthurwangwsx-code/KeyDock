@@ -5,10 +5,12 @@ import ExecutionCore
 
 extension WorkbenchModel {
     @discardableResult public func removeAgent(_ id:UUID) -> Bool {
+        guard !configurationMutationInProgress else { return false }
         var next = configuration; next.agents.removeAll{$0.id == id}; return commitWorkspaceConfiguration(next)
     }
 
     @discardableResult public func saveAgent(_ value: AgentDefinition) -> Bool {
+        guard !configurationMutationInProgress else { return false }
         guard !isShuttingDown else { workspaceNoticeMessage = noticeKey("KeyDock is quitting. No new action was started."); return false }
         do {
             var next = configuration, agent = value
@@ -22,7 +24,12 @@ extension WorkbenchModel {
             }) else {
                 workspaceNoticeMessage = noticeKey("Some MCP sources or saved tools are unavailable. Remove their references in Tools and budgets before saving."); return false
             }
-            agent.version = (next.agents.first { $0.id == agent.id }?.version ?? 0) + 1
+            let matches = next.agents.filter { $0.id == agent.id }
+            guard matches.count <= 1 else { throw AgentToolError.invalidDefinition }
+            let increment = (matches.first?.version ?? 0).addingReportingOverflow(1)
+            guard !increment.overflow, increment.partialValue > 0 else { throw AgentToolError.invalidDefinition }
+            agent.version = increment.partialValue
+            try agent.validate()
             if let index = next.agents.firstIndex(where:{ $0.id == agent.id }) { next.agents[index] = agent }
             else { guard next.agents.count < 32 else { throw AgentToolError.invalidDefinition }; next.agents.append(agent) }
             return commitWorkspaceConfiguration(next)
