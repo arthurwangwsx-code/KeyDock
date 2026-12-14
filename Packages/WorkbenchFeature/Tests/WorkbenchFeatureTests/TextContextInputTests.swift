@@ -3,9 +3,44 @@ import Testing
 import ExecutionCore
 import MacAdapters
 import MCPAdapters
+import Combine
 @testable import WorkbenchFeature
 
+private actor ContextImportProbe {
+    var count = 0
+    func attempted() { count += 1 }
+}
+
 @Suite(.serialized) @MainActor struct TextContextInputTests {
+    @Test(arguments: [false, true])
+    func cancellationBeforeWorkerAttachmentNeverStartsContextImport(quit: Bool) async throws {
+        let fixture = try RetentionFixture(); defer { Task { await fixture.cleanup() } }
+        let store = fixture.store, session = WorkspaceSession(), probe = ContextImportProbe()
+        var intercepted = false
+        let subscription = store.$tasks.sink { incoming in
+            MainActor.assumeIsolated {
+                guard !intercepted, let id = incoming.first?.id,
+                      store.tasks.contains(where: { $0.id == id }), store.taskHandles[id] == nil else { return }
+                intercepted = true
+                if quit { store.shutdown() } else { store.cancelTask(id) }
+            }
+        }
+        defer { subscription.cancel() }
+        store.runContextOperation(resource: fixture.directory.appendingPathComponent("Synthetic.txt").path,
+            operation: .importContext, session: session,
+            work: { await probe.attempted(); throw DocumentContextError.invalidFile },
+            origin: { _ in (.textFile, "Synthetic.txt") })
+        let id = try #require(store.tasks.first?.id)
+        try await storeEventually { store.taskHandles[id] == nil && !store.executionReservations.contains(id) }
+        let attempts = await probe.count
+        #expect(intercepted && attempts == 0)
+        #expect(store.tasks.first(where: { $0.id == id })?.status == .cancelled)
+        #expect(store.tasks.first(where: { $0.id == id })?.output.isEmpty == true)
+        #expect(session.toolsText.isEmpty && session.toolsInput.provenance == nil)
+        #expect(await store.aiInvocationStore.list().first(where: { $0.id == id })?.state == .cancelled)
+        await fixture.cleanup()
+    }
+
     // 空会话还预留最多200个内容标题；边界测试保留同样的单槽／恰好满额约束。
     private let fixedSessionReservation = TaskTextLimits.inputBytes + 1_024 + 200 * 1_024
     @Test(arguments: [TextContextProvenance.Kind.textFile, .pdfText, .imageOCR, .regionOCR, .mcpResource, .mcpPrompt])

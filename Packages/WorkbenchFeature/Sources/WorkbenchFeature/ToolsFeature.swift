@@ -45,7 +45,7 @@ extension WorkbenchModel {
             (.regionOCR,L("Selected screen region"))
         })
     }
-    private func runContextOperation(resource:String,operation:HostOperation,session:WorkspaceSession,work:@escaping @Sendable () async throws -> DocumentText,origin:@escaping @MainActor (DocumentText)->(TextContextProvenance.Kind,String)) {
+    func runContextOperation(resource:String,operation:HostOperation,session:WorkspaceSession,work:@escaping @Sendable () async throws -> DocumentText,origin:@escaping @MainActor (DocumentText)->(TextContextProvenance.Kind,String)) {
         let id = UUID()
         do {
             let authorization = try authorizeHostAction(id:"context.import",operation:operation,resource:resource,availableContext:[.explicitInput],invocation:id)
@@ -59,13 +59,15 @@ extension WorkbenchModel {
                 var started = false
                 do {
                     try await beginAIReceipt(id:id,kind:.context,authorization:authorization); started = true; try Task.checkCancellation()
+                    guard !isShuttingDown, !cancelledTaskIDs.contains(id) else { throw CancellationError() }
                     let result = try await work(); try Task.checkCancellation()
-                    guard !isShuttingDown else { throw CancellationError() }
+                    guard !isShuttingDown, !cancelledTaskIDs.contains(id) else { throw CancellationError() }
                     _ = appendOutput(id,text:result.text)
+                    guard !isShuttingDown, !cancelledTaskIDs.contains(id) else { throw CancellationError() }
                     if let session { let (kind,name) = origin(result); commitTextContext(result.text,kind:kind,name:name,session:session,token:token) }
                     updateTask(id,state:.completed,finished:true)
                 } catch {
-                    let cancelled = Task.isCancelled || error is CancellationError || (error as? DocumentContextError) == .cancelled
+                    let cancelled = Task.isCancelled || isShuttingDown || cancelledTaskIDs.contains(id) || error is CancellationError || (error as? DocumentContextError) == .cancelled
                     updateTask(id,state:cancelled ? .cancelled:.failed,finished:true)
                     if !cancelled { workspaceNoticeMessage = (error as? DocumentContextError) == .screenPermissionRequired ? noticeKey("Screen Recording permission is required. Enable it in macOS Settings, then try again.") : noticeKey("Text could not be imported. Use a readable text, PDF or single image within the size limit.") }
                 }

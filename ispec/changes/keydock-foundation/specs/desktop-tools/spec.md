@@ -445,6 +445,11 @@ The application MUST limit OCR/document input and search only explicitly chosen 
 - **WHEN** an import is pending and the user clears the preview
 - **THEN** late extraction cannot repopulate it and no AI request is made.
 
+#### Scenario: Cancel before the context worker attaches
+
+- **WHEN** a task observer cancels a newly published context task, or the application starts quitting before its worker attaches
+- **THEN** the worker performs no file/OCR read, publishes no context text, records cancellation rather than failure, and releases its execution reservation.
+
 ### Requirement: Optional local activity analysis
 
 Statistics MUST default off, store only bounded metadata, preserve explicit coverage and offer pause, clear and aggregate export independently from AI usage.

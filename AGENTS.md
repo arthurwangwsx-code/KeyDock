@@ -6,7 +6,7 @@
 - 以本轮用户提供的全局Git规范为准：master为唯一长期稳定基线，在从master建立的feature/*、fix/*、chore/*、spike/*或integration/*分支串行提交；经相关检查和审查后受控fast-forward到master。此规范替代此前默认直接master开发的项目约定。旧分支与历史保留，不强推、不自动删除远端；本地提交不自动授权push或公开发布。
 - 禁止 git worktree add、复制/克隆 checkout 绕过写入互斥，禁止 reset --hard、clean -fdx、stash 丢弃他人内容。
 - 主 Agent 独占代码写入、分支、提交、集成和设备操作。仅在用户明确要求或适用指令明确要求时委派，最多三位子 Agent，只做只读研究、评审或独立补丁建议，不修改共享 checkout。
-- 2026-12-13用户最新决定：“接下来切换为单 Agent 的工作，成本有点太高了”。本次后续工作仅由主Agent执行，不再启动或唤醒子Agent；可复用已完成的只读评审，避免重复验证。此决定优先于此前多Agent建议。
+- 2026-12-14用户明确恢复多Agent协作，要求继续完成后续工作、提交代码并打包发布到既有GitHub仓库。主Agent仍是唯一源码、Git、iSpec和设备写入者；最多三位子Agent并行只读审查或提出独立补丁，由主Agent串行集成。此决定覆盖2026-12-13单Agent约定，保留已有有效证据，避免重复验证。
 
 ## 规格工作流
 - 优先本地 iSpec；配置在 ispec/config.yaml。新 change 先产 proposal/specs/design/tasks，按 CLI 返回的 start/update 门禁记录，不手改内部状态。
