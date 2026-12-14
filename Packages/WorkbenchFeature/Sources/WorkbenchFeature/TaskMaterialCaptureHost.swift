@@ -36,14 +36,16 @@ extension WorkbenchModel {
     /// UI接入前保持内部入口；停用落盘失败仍在本会话撤销，其他设置写入不会偷偷恢复许可。
     @discardableResult func setTaskMaterialRetention(_ enabled: Bool) -> Bool {
         guard !isDesktopReview else { desktopReviewUnavailable(); return false }
-        guard !isShuttingDown, !configurationMutationInProgress else { return false }
+        guard !isShuttingDown, let mutation = beginConfigurationMutation() else { return false }
+        defer { endConfigurationMutation(mutation) }
         var next = configuration; next.taskMaterialRetentionEnabled = enabled
         if !enabled {
             taskMaterialPauseNeedsPersistence = true
             revokeTaskMaterialCaptures(disabling: true)
-            updateSessionConfiguration { $0.taskMaterialRetentionEnabled = false }
+            var paused = configuration; paused.taskMaterialRetentionEnabled = false
+            do { try publishConfiguration(paused, mutation: mutation) } catch { return false }
         }
-        guard commitSettingsConfiguration(next) else { return false }
+        guard commitSettingsConfigurationOwned(next, mutation: mutation) else { return false }
         taskMaterialPauseNeedsPersistence = false
         applyTaskMaterialPermission()
         return true

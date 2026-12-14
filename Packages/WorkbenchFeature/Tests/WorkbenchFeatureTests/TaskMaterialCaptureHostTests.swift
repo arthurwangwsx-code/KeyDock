@@ -1,4 +1,5 @@
 import Foundation
+import Combine
 import Dispatch
 import Testing
 import AutomationCore
@@ -30,6 +31,32 @@ private final class MaterialBeginPause: @unchecked Sendable {
 }
 
 @Suite(.serialized) @MainActor struct TaskMaterialCaptureHostTests {
+    @Test func disablingCaptureOwnsConfigurationBeforeRevocationPublishes() async throws {
+        try await withWorkflowIntegrationFixture { fixture in
+            let store = fixture.store
+            #expect(store.setTaskMaterialRetention(true))
+            let language = store.configuration.language
+            var observedRevocation = false, nestedAccepted = false, callbackOwned = false
+            let subscription = store.objectWillChange.sink {
+                guard !observedRevocation else { return }
+                observedRevocation = true
+                callbackOwned = store.configurationMutationInProgress
+                nestedAccepted = store.setLanguage(language == "en" ? "zh-Hans" : "en")
+            }
+            defer { subscription.cancel() }
+            // revoke发布generation/busy早于配置false；外层须在这一通知前拥有事务。
+            #expect(store.setTaskMaterialRetention(false))
+            #expect(observedRevocation && callbackOwned && !nestedAccepted)
+            #expect(!store.configuration.taskMaterialRetentionEnabled && !store.taskMaterialFence.current.enabled)
+            #expect(!store.taskMaterialPauseNeedsPersistence && !store.configurationMutationInProgress)
+            #expect(store.configuration.language == language)
+            let file = fixture.directory.appendingPathComponent("configuration.json")
+            let persisted = try JSONDecoder().decode(AppConfiguration.self, from: Data(contentsOf: file))
+            #expect(persisted.language == language && !persisted.taskMaterialRetentionEnabled)
+            await fixture.assertNoExecution()
+        }
+    }
+
     @Test func legacyConfigurationDefaultsOffAndOnlyThePreferenceIsEncoded() throws {
         let legacy = try JSONDecoder().decode(AppConfiguration.self, from: Data("{}".utf8))
         #expect(!legacy.taskMaterialRetentionEnabled)

@@ -94,7 +94,8 @@ extension WorkbenchModel {
         }
     }
     public func retryShortcuts() {
-        guard !configurationMutationInProgress else { return }
+        guard let mutation = beginConfigurationMutation() else { return }
+        defer { endConfigurationMutation(mutation) }
         guard !isDesktopReview || desktopReviewAvailable else { desktopReviewUnavailable(); return }
         guard !isShuttingDown else { return }
         do {

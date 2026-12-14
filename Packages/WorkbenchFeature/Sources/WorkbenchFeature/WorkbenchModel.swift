@@ -646,21 +646,23 @@ struct ConfigurationMutationToken: Equatable {
         languageApplier(configuration.language); rebuildCatalog()
     }
     @discardableResult public func setClipboardRecording(_ enabled: Bool) -> Bool {
-        guard allowContextCapture, !isShuttingDown, !configurationMutationInProgress else { return false }
+        guard allowContextCapture, !isShuttingDown, let mutation = beginConfigurationMutation() else { return false }
+        defer { endConfigurationMutation(mutation) }
         var next = configuration; next.clipboardEnabled = enabled
-        if !enabled { monitor.enabled = false; updateSessionConfiguration { $0.clipboardEnabled = false } }
-        guard commitSettingsConfiguration(next) else {
-            monitor.enabled = false; updateSessionConfiguration { $0.clipboardEnabled = false }; clipboardPauseNeedsPersistence = true
+        if !enabled { monitor.enabled = false; configuration.clipboardEnabled = false }
+        guard commitSettingsConfigurationOwned(next, mutation: mutation) else {
+            monitor.enabled = false; configuration.clipboardEnabled = false; clipboardPauseNeedsPersistence = true
             return false
         }
         return true
     }
     @discardableResult public func saveClipboardExclusions(_ applications: [String]) -> Bool {
-        guard !isDesktopReview, !isShuttingDown, !configurationMutationInProgress else { return false }
+        guard !isDesktopReview, !isShuttingDown, let mutation = beginConfigurationMutation() else { return false }
+        defer { endConfigurationMutation(mutation) }
         monitor.enabled = false
         var next = configuration; next.clipboardExclusions = applications
-        guard commitSettingsConfiguration(next) else {
-            updateSessionConfiguration { $0.clipboardEnabled = false }; clipboardPauseNeedsPersistence = true
+        guard commitSettingsConfigurationOwned(next, mutation: mutation) else {
+            configuration.clipboardEnabled = false; clipboardPauseNeedsPersistence = true
             return false
         }
         return true

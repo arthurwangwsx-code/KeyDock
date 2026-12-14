@@ -1,4 +1,5 @@
 import Foundation
+import Combine
 import Testing
 import CommandCore
 import MacAdapters
@@ -238,6 +239,42 @@ struct ShortcutConfigurationTests {
             let retried = store.setAlias("  ", for: workspace.commandID)
             #expect(retried && store.configuration.preferences.aliases[workspace.commandID] == nil)
             #expect(store.removeDesktopWorkspace(workspace))
+        }
+    }
+
+    @Test(arguments: [false, true]) func retryOwnsRegistrationCallbackAndFeedbackTail(failsRegistration: Bool) async throws {
+        try await withFixture { fixture in
+            let store = fixture.store
+            #expect(store.setLanguage("system"))
+            let file = fixture.directory.appendingPathComponent("configuration.json")
+            let bytes = try Data(contentsOf: file), writes = fixture.writes
+            let originalRegistration = try #require(store.onShortcutConfigurationChanged)
+            var insideRegistration = false
+            var registrationProbed = false, registrationOwned = false, registrationAccepted = false
+            var feedbackProbed = false, feedbackOwned = false, feedbackAccepted = false
+            store.onShortcutConfigurationChanged = { candidate in
+                insideRegistration = true; defer { insideRegistration = false }
+                registrationProbed = true; registrationOwned = store.configurationMutationInProgress
+                registrationAccepted = store.setLanguage("en")
+                try originalRegistration(candidate)
+                if failsRegistration { throw HotkeyRegistrationError(status: -50) }
+            }
+            let subscription = store.objectWillChange.sink {
+                guard !insideRegistration, !feedbackProbed else { return }
+                feedbackProbed = true; feedbackOwned = store.configurationMutationInProgress
+                let sessionAccepted = store.updateSessionConfiguration { $0.appearance = "dark" }
+                let settingsAccepted = store.setAppearance("dark")
+                feedbackAccepted = sessionAccepted || settingsAccepted
+            }
+            defer { subscription.cancel() }
+            store.retryShortcuts()
+            #expect(registrationProbed && feedbackProbed && registrationOwned && feedbackOwned)
+            #expect(!registrationAccepted && !feedbackAccepted && !store.configurationMutationInProgress)
+            #expect(store.configuration.language == "system" && store.configuration.appearance == "system")
+            let persistedBytes = try Data(contentsOf: file)
+            #expect(fixture.writes == writes && persistedBytes == bytes)
+            #expect(store.shortcutsUnavailable == failsRegistration)
+            #expect(Set(fixture.registry.bindings.values) == Set(store.configuration.launcherShortcut.map { [$0] } ?? []))
         }
     }
 

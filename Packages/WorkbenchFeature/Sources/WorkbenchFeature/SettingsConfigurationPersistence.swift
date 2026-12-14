@@ -20,7 +20,7 @@ extension WorkbenchModel {
         return commitSettingsConfigurationOwned(input, mutation: mutation)
     }
 
-    private func commitSettingsConfigurationOwned(_ input: AppConfiguration, mutation: ConfigurationMutationToken) -> Bool {
+    func commitSettingsConfigurationOwned(_ input: AppConfiguration, mutation: ConfigurationMutationToken) -> Bool {
         if isDesktopReview { return commitDesktopReviewConfiguration(input, mutation: mutation) }
         let generation = configurationExportGeneration
         let next: AppConfiguration
