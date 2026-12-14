@@ -94,13 +94,15 @@ extension WorkbenchModel {
         guard reserveExecution(id) else { return nil }
         guard admissionCheck?() != false else { executionReservations.remove(id); return nil }
         if let preparationID, !claimCommandPreparation(preparationID, execution: id) { executionReservations.remove(id); return nil }
+        let cancellation: TaskRuntime.CancellationPolicy = command.interactive ? .terminal : .process({ [processRunner] in await processRunner.cancel(id) })
+        guard let workerTicket = taskRuntime.register(id: id, cancellation: cancellation) else { finishExecutionReservation(id); return nil }
         var task = RunningTaskItem(id: id, title: command.name, state: .queued)
         let shape: InvocationInputShape? = invocation.form == nil ? nil : .unretainedCommandParameters
         task.inputShape = shape; tasks.insert(task, at: 0)
         // 参数命令的输出可能回显答案；仅本次内存保留，用户仍可明确保存结果。
         let materialCapture = invocation.form == nil ? beginTaskMaterialCapture(id, definition: runDefinition, input: nil) : nil
         registerActivity(id,commandID:"command."+command.id.uuidString,category:.command)
-        taskHandles[id] = Task { [weak self] in
+        taskRuntime.start(workerTicket) { [weak self] in
             guard let self else { return }
             var owner: InvocationWorkerOwnership?
             do {
@@ -116,12 +118,13 @@ extension WorkbenchModel {
                 try Task.checkCancellation()
                 guard !isShuttingDown, !cancelledTaskIDs.contains(id) else { throw CancellationError() }
                 try attempt?.validate(in: self)
+                try taskRuntime.checkCancellation(workerTicket)
                 if command.interactive {
-                    let outcome = try await openInTerminal(invocation, id: id)
+                    let outcome = try await openInTerminal(invocation, id: id, worker: workerTicket)
                     await completeTerminalHandoff(id, outcome: outcome, owner: owner)
                 } else {
                     let events = await processRunner.run(invocation, id: id)
-                    if cancelledTaskIDs.contains(id) || Task.isCancelled { await processRunner.cancel(id) }
+                    if taskRuntime.isCancellationRequested(workerTicket) || Task.isCancelled { await processRunner.cancel(id) }
                     for await event in events {
                         switch event {
                         case .started: updateTask(id, state: .running)
@@ -150,7 +153,7 @@ extension WorkbenchModel {
                     tasks[index].noticeMessage = cancelled ? noticeKey("Cancelled before execution") : noticeKey("Command could not be started or its receipt could not be saved.")
                 }
             }
-            finishExecutionReservation(id, owner: owner)
+            finishExecutionReservation(id, worker: workerTicket, owner: owner)
         }
         if showWorkspace { onOpenWorkspace?(.tasks(id)) }
         return id
@@ -169,14 +172,10 @@ extension WorkbenchModel {
     }
     public func cancelTask(_ id: UUID) {
         guard tasks.first(where: { $0.id == id })?.canCancel == true else { return }
-        // CLI 消费任务继续等待 finished 回执；AI 则通过取消网络任务终止。
+        guard let worker = taskRuntime.ticket(for: id), taskRuntime.cancel(worker) else { return }
         cancelledTaskIDs.insert(id)
         cancelApprovals(runID: id)
         cancelWorkflowInputs(runID: id)
-        if let run = desktopWorkspaceGroups[id] { run.group.revoke(); taskHandles[id]?.cancel() }
-        else if let lease = desktopLeases[id] { lease.revoke(); taskHandles[id]?.cancel() }
-        else if aiTaskIDs.contains(id) { taskHandles[id]?.cancel() }
-        else { Task { await processRunner.cancel(id) } }
     }
     func updateTask(_ id: UUID, state: TaskStatus, output: String? = nil, finished: Bool = false, exitCode: Int32? = nil) {
         guard let i = tasks.firstIndex(where: { $0.id == id }) else { return }
@@ -187,7 +186,7 @@ extension WorkbenchModel {
     func stateLabel(_ state: ExecutionState) -> TaskStatus {
         switch state { case .queued: .queued; case .running: .running; case .succeeded: .completed; case .failed: .failed; case .cancelled: .cancelled; case .timedOut: .timedOut; case .interrupted: .interrupted }
     }
-    private func openInTerminal(_ invocation: PreparedCommandInvocation, id: UUID) async throws -> TerminalHandoffOutcome {
+    private func openInTerminal(_ invocation: PreparedCommandInvocation, id: UUID, worker: TaskRuntime.Ticket) async throws -> TerminalHandoffOutcome {
         let folder = directory.appendingPathComponent("terminal-launches", isDirectory: true)
         let file = folder.appendingPathComponent(UUID().uuidString + ".command")
         let script = try TerminalLaunchScript.make(invocation: invocation, launchFile: file)
@@ -199,8 +198,9 @@ extension WorkbenchModel {
             throw error
         }
         let outcome = await terminalHandoff.open(file: file, beforeSubmission: {
-            !self.isShuttingDown && !self.cancelledTaskIDs.contains(id) && !Task.isCancelled
+            !self.isShuttingDown && !self.taskRuntime.isCancellationRequested(worker) && !Task.isCancelled
         }, onSubmission: {
+            self.taskRuntime.markIrrevocable(worker)
             self.updateTask(id, state: .handoffPending)
             self.setTerminalNotice(id, noticeKey("Terminal handoff requested. Manage execution in Terminal; this request cannot be recalled."))
         })

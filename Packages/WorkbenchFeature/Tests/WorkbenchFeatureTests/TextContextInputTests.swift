@@ -20,7 +20,8 @@ private actor ContextImportProbe {
         let subscription = store.$tasks.sink { incoming in
             MainActor.assumeIsolated {
                 guard !intercepted, let id = incoming.first?.id,
-                      store.tasks.contains(where: { $0.id == id }), store.taskHandles[id] == nil else { return }
+                      store.tasks.contains(where: { $0.id == id }), !store.taskRuntime.isAttached(id) else { return }
+                #expect(store.taskRuntime.contains(id))
                 intercepted = true
                 if quit { store.shutdown() } else { store.cancelTask(id) }
             }
@@ -31,7 +32,7 @@ private actor ContextImportProbe {
             work: { await probe.attempted(); throw DocumentContextError.invalidFile },
             origin: { _ in (.textFile, "Synthetic.txt") })
         let id = try #require(store.tasks.first?.id)
-        try await storeEventually { store.taskHandles[id] == nil && !store.executionReservations.contains(id) }
+        try await storeEventually { !store.taskRuntime.contains(id) && !store.executionReservations.contains(id) }
         let attempts = await probe.count
         #expect(intercepted && attempts == 0)
         #expect(store.tasks.first(where: { $0.id == id })?.status == .cancelled)
@@ -135,7 +136,7 @@ private actor ContextImportProbe {
         }
         let ids = store.tasks.map(\.id), generation = session.contextGeneration, bytes = store.retainedSessionBytes()
         store.importDocument(fixture.directory.appendingPathComponent("Never-read.txt"),session:session)
-        #expect(store.tasks.map(\.id) == ids && store.executionReservations.count == 8 && store.taskHandles.isEmpty)
+        #expect(store.tasks.map(\.id) == ids && store.executionReservations.count == 8 && store.taskRuntime.isEmpty)
         #expect(store.ownsDraft(draft) && draft.input == "Synthetic idle draft" && session.toolsOwner == nil)
         #expect(session.contextGeneration == generation && store.contextSessions.isEmpty && store.retainedSessionBytes() == bytes)
         for id in ids { store.finishExecutionReservation(id) }
@@ -149,7 +150,7 @@ private actor ContextImportProbe {
         let store = fixture.store, session = WorkspaceSession(), draft = store.createDraft(input:"Synthetic retained draft")
         let generation = session.contextGeneration, bytes = store.retainedSessionBytes()
         store.importDocument(fixture.directory.appendingPathComponent("Never-read.txt"),session:session)
-        #expect(store.ownsDraft(draft) && draft.input == "Synthetic retained draft" && store.tasks.isEmpty && store.taskHandles.isEmpty)
+        #expect(store.ownsDraft(draft) && draft.input == "Synthetic retained draft" && store.tasks.isEmpty && store.taskRuntime.isEmpty)
         #expect(session.contextGeneration == generation && session.toolsOwner == nil && store.contextSessions.isEmpty && store.retainedSessionBytes() == bytes)
         await fixture.cleanup()
     }
@@ -243,7 +244,7 @@ private actor ContextImportProbe {
         try Data("Synthetic UTF8 中文 content".utf8).write(to:file)
         let session = WorkspaceSession(), store = fixture.store
         store.importDocument(file,session:session)
-        try await storeEventually { store.taskHandles.isEmpty }
+        try await storeEventually { store.taskRuntime.isEmpty }
         #expect(session.toolsText == "Synthetic UTF8 中文 content" && session.toolsInput.provenance?.kind == .textFile)
         #expect(session.toolsInput.provenance?.displayName == "Synthetic.png")
         let action = try #require(store.configuration.aiActions.first)

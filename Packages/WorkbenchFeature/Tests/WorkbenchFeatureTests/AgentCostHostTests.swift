@@ -100,7 +100,7 @@ import CommandCore
                 clipboardReader: { nil }, credentialReader: { _ in nil }, applicationCatalog: ApplicationCatalog(roots: []))
             try await storeEventually { restarted.tasks.contains { $0.id == id } }
             #expect(restarted.tasks.first { $0.id == id }?.runEstimatedCostBudget?.knownAmount == nil)
-            #expect(restarted.taskHandles.isEmpty && restarted.pendingApprovals.isEmpty)
+            #expect(restarted.taskRuntime.isEmpty && restarted.pendingApprovals.isEmpty)
             await restarted.shutdownAndWait()
             try f.assertNoCommandEffects()
         }

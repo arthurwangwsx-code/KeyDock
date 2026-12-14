@@ -14,7 +14,7 @@
 
 容量满时先逐出最旧终态，保护执行中、当前窗口草稿和选中结果；无法满足预算则拒绝新任务/输入。启动、每日及保存后维护元数据，按JSON recordedAt计时；只处理专用目录内UUID文件，不跟随符号链接。损坏记录计入容量并报告，不能当零消耗。
 
-任务只有在`taskHandles[id] == nil`后才可删除。AI的UI completed早于usage/回执收口，不能只按状态清理。删除联动处理resultTargets、proposalRequests、latestRunID、latestAutoCopyRunID和来源提案；释放窗口强引用，并拒绝旧UI再次提交已删除草稿。历史清除推进generation，拒绝启动时旧快照迟到插入。Terminal unknown交接脚本可能仍被OS打开，保留独立清理语义。
+任务只有在`taskRuntime.contains(id) == false`且原执行／回执保护均已释放后才可删除。runtime在UI发布前登记出生票据，真实worker返回后才释放，取消或UI终态不会提前解除保护。AI的UI completed早于usage/回执收口，不能只按状态清理。删除联动处理resultTargets、proposalRequests、latestRunID、latestAutoCopyRunID和来源提案；释放窗口强引用，并拒绝旧UI再次提交已删除草稿。历史清除推进generation，拒绝启动时旧快照迟到插入。Terminal unknown交接脚本可能仍被OS打开，保留独立清理语义。
 
 设置→隐私提供两个独立确认入口：“清除已结束任务与AI草稿”说明丢弃闲置未保存草稿、保留执行中数据；“清除AI用量记录”说明运行请求结束后仍可能产生新记录。不联动删除配置、命令、AIAction、凭据或剪贴板。任一存储失败明确报告部分完成。
 

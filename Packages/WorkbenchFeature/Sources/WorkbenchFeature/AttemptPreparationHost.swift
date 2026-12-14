@@ -37,7 +37,7 @@ extension WorkbenchModel {
     func isCurrentAttemptReview(_ review: AttemptPreparationReview) -> Bool {
         guard !isDesktopReview else { return false }
         guard !isShuttingDown, !isClearingHistory, attemptReviewStamp == review.stamp,
-              !executionReservations.contains(review.origin.invocationID), taskHandles[review.origin.invocationID] == nil,
+              !executionReservations.contains(review.origin.invocationID), !taskRuntime.contains(review.origin.invocationID),
               let current = SavedRunDefinition.resolve(review.definition, in: configuration),
               (try? current.reference) == review.definition else { return false }
         if let request = review.commandParameters, !commandPreparationIsCurrent(request) { return false }
@@ -60,7 +60,7 @@ extension WorkbenchModel {
     func reviewAttempt(_ origin: AttemptOrigin) async throws -> AttemptPreparationReview {
         try requireGeneralRuntime()
         guard !isShuttingDown, !isClearingHistory else { throw AttemptPreparationError.changed }
-        guard !executionReservations.contains(origin.invocationID), taskHandles[origin.invocationID] == nil else { throw AttemptPreparationError.busy }
+        guard !executionReservations.contains(origin.invocationID), !taskRuntime.contains(origin.invocationID) else { throw AttemptPreparationError.busy }
         let stamp = attemptReviewStamp
         let checked = try await receiptStore(origin.store).inspectRecovery(origin.invocationID)
         guard attemptReviewStamp == stamp, !isShuttingDown, !isClearingHistory, !Task.isCancelled else { throw AttemptPreparationError.changed }

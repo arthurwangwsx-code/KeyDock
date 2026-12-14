@@ -107,6 +107,7 @@ extension WorkbenchModel {
             } else { authorization = try authorizeHostAction(id:"workflow."+definition.id.uuidString,operation:.navigate,resource:definition.id.uuidString+"|"+String(definition.version),invocation:id) }
             let draft = createDraft(input:input)
             guard ownsDraft(draft), reserveExecution(id,draft:draft,aiConversation:actions.values.contains { $0.provider.configuration.requestProtocol == .responses }) else { return nil }
+            guard let workerTicket = taskRuntime.register(id: id, cancellation: .cooperative) else { finishExecutionReservation(id); return nil }
             tasks.insert(RunningTaskItem(id:id,title:definition.name,state:.running,draftID:draft.id),at:0)
             AIInputOrigin(draft).apply(to: &tasks[0])
             if scheduleAuthorization != nil { tasks[0].source = .scheduled }
@@ -118,7 +119,7 @@ extension WorkbenchModel {
                 await self?.recordUsage(id:value.id,endpoint:value.endpoint,model:value.model,purpose:"workflow."+definition.id.uuidString,observations:value.usage,outcome:value.outcome,
                                        recorder:value.recorder,parentRunID:value.parentRunID,workflowStepID:value.stepID)
             },approve:{ [weak self] proposal in guard let self else { return false }; return try await self.requestApproval(proposal) })
-            taskHandles[id] = Task { [weak self] in
+            taskRuntime.start(workerTicket) { [weak self] in
                 guard let self else { return }
                 var started = false
                 var owner: InvocationWorkerOwnership?
@@ -156,7 +157,7 @@ extension WorkbenchModel {
                 }
                 cancelWorkflowInputs(runID:id)
                 await finishWorkflowUsage(id)
-                if started { await finishAIReceipt(id, owner: owner) }; await agentToolStore.releaseParentProtection(for:id); finishExecutionReservation(id, owner: owner)
+                if started { await finishAIReceipt(id, owner: owner) }; await agentToolStore.releaseParentProtection(for:id); finishExecutionReservation(id, worker: workerTicket, owner: owner)
                 if let onFinished { await onFinished(tasks.first(where:{$0.id == id})?.status ?? .interrupted) }
             }
             if interaction { onOpenWorkspace?(.tasks(id)) }; return id

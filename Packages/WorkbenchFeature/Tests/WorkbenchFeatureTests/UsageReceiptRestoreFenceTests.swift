@@ -78,7 +78,7 @@ private final class UsageRestoreWriteGate: @unchecked Sendable {
             #expect(restored.runTokenBudget?.completedTurns == 0 && restored.runTokenBudget?.status == .usageUnavailable)
             #expect(restored.runTokenBudget?.maximumTokens == 100 && restored.runAttempt == old.runAttempt)
             #expect(restored.status == .completed && restored.output.isEmpty && restored.restoredFromReceipt)
-            #expect(store.taskHandles.isEmpty && store.executionReservations.isEmpty && store.pendingApprovals.isEmpty)
+            #expect(store.taskRuntime.isEmpty && store.executionReservations.isEmpty && store.pendingApprovals.isEmpty)
         }
     }
 
@@ -107,7 +107,7 @@ private final class UsageRestoreWriteGate: @unchecked Sendable {
                 #expect(restored.runTokenBudget?.knownTokens == nil && restored.runTokenBudget?.completedTurns == 0)
                 #expect(restored.runTokenBudget?.status == .usageUnavailable)
             }
-            #expect(store.taskHandles.isEmpty && store.executionReservations.isEmpty && store.pendingApprovals.isEmpty)
+            #expect(store.taskRuntime.isEmpty && store.executionReservations.isEmpty && store.pendingApprovals.isEmpty)
         }
     }
 
@@ -176,7 +176,7 @@ private final class UsageRestoreWriteGate: @unchecked Sendable {
                 #expect(restored.runTokenBudget?.status == .usageUnavailable && restored.runTokenBudget?.maximumTokens == 100)
                 #expect(restored.aiUsageSummary == .unknown && restored.status == .completed && gate.failureCount == 1)
                 #expect(try Data(contentsOf: diskFile) == clearedBytes)
-                #expect(!store.settingsNotice.isEmpty && store.taskHandles.isEmpty && store.pendingApprovals.isEmpty)
+                #expect(!store.settingsNotice.isEmpty && store.taskRuntime.isEmpty && store.pendingApprovals.isEmpty)
                 let remaining = await store.aiInvocationStore.list(); #expect(remaining.map(\.id) == [original.id])
                 let cliRows = await store.invocationStore.list(); #expect(cliRows.isEmpty)
             } catch { gate.release(); await clearing.value; throw error }

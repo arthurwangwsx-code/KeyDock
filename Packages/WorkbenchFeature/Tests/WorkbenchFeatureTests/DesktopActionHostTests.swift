@@ -23,7 +23,7 @@ struct DesktopActionHostTests {
             #expect(row.titleKey == "Desktop action" && row.noticeMessage == expected)
             #expect(!row.canCancel && row.restoredFromReceipt && row.output.isEmpty)
         }
-        #expect(fixture.store.taskHandles.isEmpty && fixture.store.desktopLeases.isEmpty)
+        #expect(fixture.store.taskRuntime.isEmpty && fixture.store.desktopLeases.isEmpty)
         await fixture.cleanup()
     }
     @Test func definitionChangesRevokeInFlightLeasesAndKeepTypedEffects() async throws {

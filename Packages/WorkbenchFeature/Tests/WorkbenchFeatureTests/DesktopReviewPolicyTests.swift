@@ -279,7 +279,7 @@ private final class ReviewReadProbe: @unchecked Sendable {
             store.execute(.init(id: "synthetic.app", title: "Synthetic app", kind: .application, payload: f.parent.path))
             store.save()
             #expect(!store.isContributionEnabled(BuiltinContributionID.commands) && !store.isContributionEnabled(BuiltinContributionID.files))
-            #expect(store.tasks.isEmpty && store.taskHandles.isEmpty && f.launches == 0 && f.scope.writes == 0)
+            #expect(store.tasks.isEmpty && store.taskRuntime.isEmpty && f.launches == 0 && f.scope.writes == 0)
             #expect(!FileManager.default.fileExists(atPath: marker.path) && f.credentialReads == 0 && f.genericCopies == 0)
             #expect(try await server.stats()["post_requests"] == 0)
         }
@@ -315,7 +315,7 @@ private final class ReviewReadProbe: @unchecked Sendable {
             #expect(store.beginScheduleMutation() == nil && store.beginMCPSettingsMutation() == nil)
             #expect(!store.setTaskMaterialRetention(true) && !store.setClipboardRecording(true))
             await store.setActivityTracking(true)
-            #expect(reads.count == 0 && store.tasks.isEmpty && store.taskHandles.isEmpty && store.contextSessions.isEmpty)
+            #expect(reads.count == 0 && store.tasks.isEmpty && store.taskRuntime.isEmpty && store.contextSessions.isEmpty)
             #expect(store.scheduleTimer == nil && f.scope.writes == 0 && f.legacyWrites == 0 && !store.configuration.activityEnabled)
         }
     }

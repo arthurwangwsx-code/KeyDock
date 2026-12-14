@@ -29,7 +29,7 @@ import MacAdapters
             try await storeEventually { restarted.tasks.first { $0.id == id }?.aiUsageSummary?.state == .reported }
             let restored = try #require(restarted.tasks.first { $0.id == id })
             #expect(restored.status == .paused && restored.runTokenBudget == task.runTokenBudget)
-            #expect(restored.output.isEmpty && restarted.taskHandles.isEmpty && restarted.pendingApprovals.isEmpty)
+            #expect(restored.output.isEmpty && restarted.taskRuntime.isEmpty && restarted.pendingApprovals.isEmpty)
             stats = try await f.server.stats(); #expect(stats["post_requests"] == 1)
             try f.assertNoCommandEffects()
         }

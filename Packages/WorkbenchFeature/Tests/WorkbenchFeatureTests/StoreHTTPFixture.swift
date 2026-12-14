@@ -195,13 +195,13 @@ final class StoreSSEServer {
         }
     }
     func drain(_ id: UUID) async throws {
-        do { try await storeEventually { self.store.taskHandles[id] == nil } }
+        do { try await storeEventually { !self.store.taskRuntime.contains(id) } }
         catch {
             // 只记录合成任务状态和计数，不把提示词／输出正文写入诊断。
             let task = store.tasks.first { $0.id == id }
             let stats = try? await server.stats()
             let posts = stats?["post_requests"] ?? -1, tools = stats?["agent_tool_messages"] ?? -1
-            Issue.record("Synthetic drain timeout: status=\(String(describing: task?.status)), outputBytes=\(task?.output.utf8.count ?? 0), handles=\(store.taskHandles.count), posts=\(posts), agentTools=\(tools)")
+            Issue.record("Synthetic drain timeout: status=\(String(describing: task?.status)), outputBytes=\(task?.output.utf8.count ?? 0), handles=\(store.taskRuntime.activeCount), posts=\(posts), agentTools=\(tools)")
             throw error
         }
     }
@@ -226,10 +226,10 @@ final class StoreSSEServer {
     }
     func cleanup() async {
         store.shutdown()
-        for id in Array(store.taskHandles.keys) { store.cancelTask(id) }
+        for id in Array(store.taskRuntime.activeIDs) { store.cancelTask(id) }
         server.stop()
         var drained = false
-        do { try await storeEventually { self.store.taskHandles.isEmpty }; drained = true }
+        do { try await storeEventually { self.store.taskRuntime.isEmpty }; drained = true }
         catch { Issue.record("Synthetic Store HTTP tasks did not drain within cleanup deadline") }
         if let previousLanguage { UserDefaults.standard.set(previousLanguage, forKey: languageKey) }
         else { UserDefaults.standard.removeObject(forKey: languageKey) }

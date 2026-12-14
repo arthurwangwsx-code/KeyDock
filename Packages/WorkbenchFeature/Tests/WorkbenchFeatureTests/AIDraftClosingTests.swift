@@ -61,14 +61,15 @@ import Testing
         let fixture = try RetentionFixture(); defer { Task { await fixture.cleanup() } }
         let store = fixture.store, draft = store.createDraft(input:"Synthetic closing input"), gate = DraftDrainGate(), id = UUID()
         #expect(store.reserveExecution(id,draft:draft))
+        let worker = try #require(store.taskRuntime.register(id: id, cancellation: .cooperative))
         store.tasks.insert(.init(id:id,title:"Synthetic real worker",state:.running,draftID:draft.id),at:0)
         store.aiTaskIDs.insert(id)
-        store.taskHandles[id] = Task { await gate.wait(); store.updateTask(id,state:.cancelled,finished:true); store.finishExecutionReservation(id) }
+        store.taskRuntime.start(worker) { await gate.wait(); store.updateTask(id,state:.cancelled,finished:true); store.finishExecutionReservation(id, worker: worker) }
         try await storeEventually { gate.continuation != nil }
         let closing = Task { await store.closeDraftAndWait(draft) }
         try await storeEventually { draft.isClosing }
         closing.cancel()
-        #expect(store.ownsDraft(draft) && !draft.isDiscarded && store.taskHandles[id] != nil && store.executionReservations.contains(id))
+        #expect(store.ownsDraft(draft) && !draft.isDiscarded && store.taskRuntime.contains(id) && store.executionReservations.contains(id))
         let revision = draft.revision
         draft.editInput("Must not replace closing input"); draft.useClipboard("Must not replace closing input"); draft.clearInput(); draft.selectAction(UUID())
         #expect(draft.input == "Synthetic closing input" && draft.revision == revision && store.validatedAIInput(draft) == nil)
@@ -76,7 +77,7 @@ import Testing
         let newer = store.createDraft(input:"Synthetic independent draft")
         gate.release()
         #expect(await closing.value)
-        #expect(draft.isDiscarded && !draft.isClosing && draft.input.isEmpty && !store.ownsDraft(draft) && store.taskHandles[id] == nil && !store.executionReservations.contains(id))
+        #expect(draft.isDiscarded && !draft.isClosing && draft.input.isEmpty && !store.ownsDraft(draft) && !store.taskRuntime.contains(id) && !store.executionReservations.contains(id))
         #expect(store.tasks.first(where:{$0.id == id})?.status == .cancelled && store.ownsDraft(newer))
         await fixture.cleanup()
     }
@@ -89,7 +90,7 @@ import Testing
             let id = try #require(store.runAI(action:action,draft:draft))
             try await storeEventually { try await fixture.server.stats()["slow_open"] == 1 }
             #expect(await store.closeDraftAndWait(draft))
-            #expect(draft.isDiscarded && draft.input.isEmpty && store.taskHandles[id] == nil && !store.executionReservations.contains(id))
+            #expect(draft.isDiscarded && draft.input.isEmpty && !store.taskRuntime.contains(id) && !store.executionReservations.contains(id))
             #expect(store.tasks.first(where:{$0.id == id})?.status == .cancelled && store.latestAutoCopyRunID == nil)
             #expect(await store.aiInvocationStore.list().first(where:{$0.id == id})?.state == .cancelled)
             #expect(copied.isEmpty)

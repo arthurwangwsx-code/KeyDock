@@ -65,7 +65,7 @@ enum WorkflowIntegrationFixtureError: Error { case timedOut, unexpectedCapabilit
         try await eventually { try await self.executionIsDrained(id) }
     }
     func executionIsDrained(_ id: UUID) async throws -> Bool {
-        guard store.taskHandles[id] == nil, !store.executionReservations.contains(id) else { return false }
+        guard !store.taskRuntime.contains(id), !store.executionReservations.contains(id) else { return false }
         guard let task = store.tasks.first(where: { $0.id == id }), let metadata = task.runAttempt else { return true }
         // 活动索引先收口，owner随后释放；fixture不能把前者误当作可恢复资格。
         let snapshot = try await store.receiptStore(task.receiptIsAI ? .ai : .cli).runStoreSnapshot()
@@ -86,7 +86,7 @@ enum WorkflowIntegrationFixtureError: Error { case timedOut, unexpectedCapabilit
         await store.agentToolStore.list().filter { $0.commandID == "keydock.workflow-run." + runID.uuidString }
     }
     func assertNoExecution(markers: [URL] = []) async {
-        #expect(store.tasks.isEmpty && store.taskHandles.isEmpty && store.executionReservations.isEmpty)
+        #expect(store.tasks.isEmpty && store.taskRuntime.isEmpty && store.executionReservations.isEmpty)
         #expect(store.pendingApprovals.isEmpty && store.scheduledRuns.isEmpty)
         let parents = await store.aiInvocationStore.list(), children = await store.agentToolStore.list()
         #expect(parents.isEmpty && children.isEmpty)

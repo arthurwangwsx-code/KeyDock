@@ -23,7 +23,7 @@ import MacAdapters
         #expect(store.tasks.count == 1 && store.tasks.first?.id == parentID && store.tasks.first?.desktopWorkspaceID == workspaceID)
         #expect(store.tasks.first?.desktopWorkspaceResult?.entries[0].layout == .confirmed)
         #expect(store.tasks.first?.desktopWorkspaceResult?.entries[1].layout == .unrecorded)
-        #expect(store.executionReservations.isEmpty && store.taskHandles.isEmpty && store.desktopWorkspaceGroups.isEmpty && store.desktopWorkspaces.isEmpty)
+        #expect(store.executionReservations.isEmpty && store.taskRuntime.isEmpty && store.desktopWorkspaceGroups.isEmpty && store.desktopWorkspaces.isEmpty)
         // 清理取得旧快照后，本进程已经确认完毕；重放快照只能保持当前事实。
         var known = DesktopWorkspaceRunResult(entryIDs: ids, stop: .completed)
         for index in known.entries.indices { known.entries[index].launch = .notRequired; known.entries[index].focus = .confirmed; known.entries[index].layout = .confirmed }

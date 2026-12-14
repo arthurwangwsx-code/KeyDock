@@ -54,6 +54,7 @@ extension WorkbenchModel {
                 availableContext: needsWindow ? [.window] : [], caller: caller, invocation: id)
         } catch { showError(error); return nil }
         guard reserveExecution(id) else { return nil }
+        guard let workerTicket = taskRuntime.register(id: id, cancellation: .desktop({ lease.revoke() })) else { finishExecutionReservation(id); return nil }
         // Capture the window at admission. A refused capture still receives its normal intent and outcome.
         let capturedWindow = Result<DesktopWindowTarget?, Error> {
             guard layout != nil || windowCommand == .minimize else { return nil }
@@ -65,15 +66,15 @@ extension WorkbenchModel {
             guard target.identity.pid == original.pid, target.identity.launchDate == birth else { throw DesktopError.targetExpired }
             return target
         }
-        let previousWorkspaceRuns = desktopWorkspaceGroups.keys.compactMap { taskHandles[$0] }
+        let previousWorkspaceRuns = taskRuntime.tickets(for: Set(desktopWorkspaceGroups.keys))
         cancelDesktopWorkspaceRuns()
         desktopLeases[id] = lease
         tasks.insert(RunningTaskItem(id: id, title: item.title, state: .queued), at: 0)
         registerActivity(id, commandID: item.id, category: needsWindow ? .window : .application)
-        taskHandles[id] = Task { [weak self] in
+        taskRuntime.start(workerTicket) { [weak self] in
             guard let self else { return }
-            defer { desktopLeases[id] = nil; onDesktopActionFinished?(id); finishExecutionReservation(id) }
-            for handle in previousWorkspaceRuns { await handle.value }
+            defer { desktopLeases[id] = nil; onDesktopActionFinished?(id); finishExecutionReservation(id, worker: workerTicket) }
+            await taskRuntime.wait(for: previousWorkspaceRuns)
             var result: DesktopControlOutcome
             var failureReason = "unavailable"
             do {

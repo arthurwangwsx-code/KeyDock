@@ -49,7 +49,7 @@ enum AIEntry: CaseIterable { case text, proposal, agent }
                 case .proposal: store.generateCommandProposal(draft: draft)
                 case .agent: store.runReadOnlyAgent(draft: draft)
                 }
-                #expect(store.tasks.isEmpty && store.taskHandles.isEmpty)
+                #expect(store.tasks.isEmpty && store.taskRuntime.isEmpty)
                 #expect(!draft.notice.isEmpty)
             }
             let stats = try await fixture.server.stats()

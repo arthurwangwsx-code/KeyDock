@@ -29,10 +29,10 @@ extension WorkbenchModel {
         for id in runs { resultTargets[id] = nil }
         pendingCommandReviews.removeAll { runs.contains($0.id) }
         if latestAutoCopyRunID.map(runs.contains) == true { latestAutoCopyRunID = nil }
-        let handles = taskHandles.filter { runs.contains($0.key) }
-        for id in handles.keys { cancelTask(id) }
+        let workers = taskRuntime.tickets(for: runs)
+        for worker in workers { cancelTask(worker.taskID) }
         await draft.imageInput.waitForReads()
-        for handle in handles.values { await handle.value }
+        await taskRuntime.wait(for: workers)
         guard drafts[draft.id] === draft else { return draft.isDiscarded }
         // 结果与已打开的命令编辑稿是独立事实；此动作只释放当前输入文档。
         removeSessionObjects(tasks: [], drafts: [draft.id])

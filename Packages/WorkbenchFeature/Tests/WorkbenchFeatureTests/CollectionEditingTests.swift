@@ -215,7 +215,7 @@ import ExecutionCore
                 #expect(draft.actionID == action.id && draft.input.isEmpty && draft.source == .manual && draft.sourceTarget == nil)
             }
             #expect(opened.count == 3 && reads == 0 && launcherCallbacks == 0)
-            #expect(store.tasks.isEmpty && store.taskHandles.isEmpty)
+            #expect(store.tasks.isEmpty && store.taskRuntime.isEmpty)
             await fixture.cleanup()
         } catch { await fixture.cleanup(); throw error }
     }
@@ -230,7 +230,7 @@ import ExecutionCore
             store.onOpenWorkspace = { if case .tasks(let id) = $0 { openedTask = id } }
             store.runCollectionAction("command." + command.id.uuidString)
             let id = try #require(openedTask)
-            try await storeEventually { store.tasks.first(where: { $0.id == id })?.finishedAt != nil && store.taskHandles[id] == nil }
+            try await storeEventually { store.tasks.first(where: { $0.id == id })?.finishedAt != nil && !store.taskRuntime.contains(id) }
             let task = try #require(store.tasks.first { $0.id == id })
             #expect(task.output == "Synthetic collection output" && task.exitCode == 0)
             await fixture.cleanup()

@@ -237,7 +237,7 @@ struct ConfigurationMutationToken: Equatable {
     let directory: URL
     let configurationDirectoryIdentity: PrivateDirectoryIdentity?
     var inputCommitAllowed: @MainActor () -> Bool = { KDTextInputState.permitsCurrentAction }
-    var taskHandles: [UUID: Task<Void, Never>] = [:]
+    let taskRuntime = TaskRuntime()
     var ownerReleaseTasks: [UUID: Task<Void, Never>] = [:]
     var aiTaskIDs: Set<UUID> = []
     var cancelledTaskIDs: Set<UUID> = []
@@ -467,14 +467,15 @@ struct ConfigurationMutationToken: Equatable {
         receiptMaintenanceTask?.cancel(); receiptMaintenanceTask = nil
         let usage = usageMetadataStore; Task { await usage.stop() }
         // 退出围栏与现有工作的取消同步生效，不能等异步终止回调开始后才取消网络。
-        for id in Array(taskHandles.keys) { cancelTask(id) }
+        for id in taskRuntime.activeIDs { cancelTask(id) }
+        taskRuntime.close()
         for task in contributionActionTasks.values { task.cancel() }
     }
     public func shutdownAndWait() async {
-        shutdown(); let handles = taskHandles
+        shutdown()
         for task in Array(imageReadOperations.values) { await task.value }
         let configurationHandles = Array(configurationOperations.values)
-        for handle in handles.values { await handle.value }
+        await taskRuntime.drain()
         let contributionHandles = Array(contributionActionTasks.values)
         for handle in contributionHandles { await handle.value }
         await scheduleTimer?.value
@@ -554,7 +555,7 @@ struct ConfigurationMutationToken: Equatable {
         }
         if executeContributionItem(item,caller:caller) { return }
         if isDesktopItem(item) { onDesktopAction?(item, caller); return }
-        let previousWorkspaceRuns = desktopWorkspaceGroups.keys.compactMap { taskHandles[$0] }
+        let previousWorkspaceRuns = taskRuntime.tickets(for: Set(desktopWorkspaceGroups.keys))
         cancelDesktopWorkspaceRuns()
         invalidateLauncherReplies()
         var next = configuration; next.preferences.recent[item.id] = Date(); _ = commitSettingsConfiguration(next)
@@ -564,7 +565,7 @@ struct ConfigurationMutationToken: Equatable {
             let replyGeneration = launcherReplyGeneration, actionStarted = Date()
             Task {
                 do {
-                    for handle in previousWorkspaceRuns { await handle.value }
+                    await taskRuntime.wait(for: previousWorkspaceRuns)
                     guard !isShuttingDown, launcherReplyGeneration == replyGeneration else { return }
                     let launch = try await applicationLauncher(item)
                     guard !isShuttingDown, launcherReplyGeneration == replyGeneration else { return }

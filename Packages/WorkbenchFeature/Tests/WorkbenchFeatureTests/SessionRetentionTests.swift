@@ -28,7 +28,7 @@ import CommandCore
             let rejected = fixture.store.createDraft(input: "Synthetic ninth request")
             #expect(fixture.store.runAI(action: fixture.action, draft: rejected) == nil)
             #expect(!rejected.notice.isEmpty && fixture.store.tasks.count == 8)
-            #expect(fixture.store.executionReservations.count == 8 && fixture.store.taskHandles.count == 8)
+            #expect(fixture.store.executionReservations.count == 8 && fixture.store.taskRuntime.activeCount == 8)
             try await storeEventually { try await fixture.server.stats()["post_requests"] == 8 }
             let stats = try await fixture.server.stats()
             #expect(stats["post_requests"] == 8)
@@ -49,7 +49,7 @@ import CommandCore
         }
         fixture.store.runCommand(command)
         #expect(reentered && fixture.store.tasks.count == 1 && fixture.store.executionReservations.count == 1)
-        try await storeEventually { fixture.store.taskHandles.isEmpty }
+        try await storeEventually { fixture.store.taskRuntime.isEmpty }
         #expect(await fixture.store.invocationStore.list().count == 1)
         await fixture.cleanup()
     }
@@ -63,7 +63,7 @@ import CommandCore
         fixture.store.onDismiss = { _ in dismissals += 1 }
         fixture.store.execute(.init(id: "command." + command.id.uuidString, title: command.name, kind: .command, payload: command.id.uuidString))
         #expect(dismissals == 0 && fixture.store.tasks.count == 1 && !fixture.store.launcherNotice.isEmpty)
-        try await storeEventually { fixture.store.taskHandles.isEmpty }
+        try await storeEventually { fixture.store.taskRuntime.isEmpty }
         await fixture.cleanup()
     }
 

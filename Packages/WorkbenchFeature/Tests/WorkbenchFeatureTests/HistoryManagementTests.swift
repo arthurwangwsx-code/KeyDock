@@ -92,7 +92,7 @@ import ExecutionCore
         fixture.store.useClipboardInput(draft)
         #expect(fixture.store.runAI(action: .init(name: "Synthetic", prompt: "Synthetic"), draft: draft) == nil)
         fixture.store.generateCommandProposal(draft: draft); fixture.store.runReadOnlyAgent(draft: draft)
-        #expect(reads == 1 && draft.input.isEmpty && fixture.store.tasks.isEmpty && fixture.store.taskHandles.isEmpty)
+        #expect(reads == 1 && draft.input.isEmpty && fixture.store.tasks.isEmpty && fixture.store.taskRuntime.isEmpty)
         await fixture.cleanup()
     }
 

@@ -44,7 +44,7 @@ struct TerminalLifecycleTests {
             store.runCommand(command(), showWorkspace: false)
             let id = try #require(store.tasks.first?.id)
             await store.shutdownAndWait()
-            #expect(opens == 0 && store.taskHandles.isEmpty)
+            #expect(opens == 0 && store.taskRuntime.isEmpty)
             #expect(store.tasks.first { $0.id == id }?.status == .cancelled)
             #expect(await store.invocationStore.list().first { $0.id == id }?.state == .cancelled)
             #expect(!FileManager.default.fileExists(atPath: directory.appendingPathComponent("terminal-launches").path))
@@ -83,7 +83,7 @@ struct TerminalLifecycleTests {
         try await withStore(adapter: adapter) { store, _ in
             store.runCommand(command(), showWorkspace: false)
             let id = try #require(store.tasks.first?.id)
-            try await storeEventually { store.taskHandles[id] == nil }
+            try await storeEventually { !store.taskRuntime.contains(id) }
             await store.shutdownAndWait()
             #expect(store.tasks.first { $0.id == id }?.status == .handedOff)
             let receipt = try #require(await store.invocationStore.list().first { $0.id == id })
@@ -101,7 +101,7 @@ struct TerminalLifecycleTests {
         try await withStore(adapter: adapter) { store, _ in
             store.runCommand(command(), showWorkspace: false)
             let id = try #require(store.tasks.first?.id)
-            try await storeEventually { store.taskHandles[id] == nil }
+            try await storeEventually { !store.taskRuntime.contains(id) }
             #expect(store.tasks.first { $0.id == id }?.status == .failed)
             #expect(await store.invocationStore.list().first { $0.id == id }?.message == "terminal.handoffFailed")
             #expect(!FileManager.default.fileExists(atPath: try #require(file).path))

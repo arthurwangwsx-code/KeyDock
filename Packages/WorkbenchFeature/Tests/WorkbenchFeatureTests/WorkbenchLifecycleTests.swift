@@ -21,7 +21,8 @@ import Combine
             let subscription = store.$tasks.sink { incoming in
                 MainActor.assumeIsolated {
                     guard !intercepted, let id = incoming.first?.id,
-                          store.tasks.contains(where: { $0.id == id }), store.taskHandles[id] == nil else { return }
+                          store.tasks.contains(where: { $0.id == id }), !store.taskRuntime.isAttached(id) else { return }
+                    #expect(store.taskRuntime.contains(id))
                     intercepted = true
                     if quit { store.shutdown() } else { store.cancelTask(id) }
                 }
@@ -104,7 +105,7 @@ import Combine
             store.runReadOnlyAgent(draft: draft)
             store.runCommand(.init(name: "Synthetic stopped command", executable: "/usr/bin/printf", arguments: ["must not run"]))
             store.execute(.init(id: "utility.settings", title: "Synthetic Settings", kind: .utility, payload: "settings"))
-            #expect(store.isShuttingDown && store.tasks.isEmpty && store.taskHandles.isEmpty)
+            #expect(store.isShuttingDown && store.tasks.isEmpty && store.taskRuntime.isEmpty)
             #expect(store.configuration.preferences.recent.isEmpty && navigation == 0)
             #expect(!draft.notice.isEmpty)
             try fixture.assertNoCommandEffects()

@@ -33,11 +33,11 @@ extension WorkbenchModel {
     var protectedDraftIDs: Set<UUID> {
         // 未审阅提案的原输入也保留；不能因逐出任务而静默丢失待审内容。
         let reviewRuns = Set(pendingCommandReviews.map(\.id)).union(activeCommandReviews.keys)
-        return Set(visibleDraftReferences.values).union(tasks.filter { executionReservations.contains($0.id) || reviewRuns.contains($0.id) }.compactMap(\.draftID))
+        return Set(visibleDraftReferences.values).union(tasks.filter { executionReservations.contains($0.id) || taskRuntime.contains($0.id) || reviewRuns.contains($0.id) }.compactMap(\.draftID))
     }
     var protectedTaskIDs: Set<UUID> {
         let visibleRuns = visibleDraftReferences.values.compactMap { drafts[$0]?.latestRunID }
-        return Set(visibleTaskReferences.values).union(visibleRuns).union(executionReservations)
+        return Set(visibleTaskReferences.values).union(visibleRuns).union(executionReservations).union(taskRuntime.activeIDs)
             .union(pendingCommandReviews.map(\.id)).union(activeCommandReviews.keys)
             .union(taskMaterialBuffers.values.filter { !$0.invalidated }.map { $0.key.invocationID })
     }
@@ -46,6 +46,7 @@ extension WorkbenchModel {
     func reserveExecution(_ id: UUID, draft: AIDraftDocument? = nil, additionalBytes: Int = 0, aiConversation: Bool = false) -> Bool {
         guard !isDesktopReview else { desktopReviewUnavailable(); draft?.noticeMessage = workspaceNoticeMessage; return false }
         guard !isShuttingDown, !isClearingHistory, !mutatingSession,
+              !executionReservations.contains(id), !taskRuntime.contains(id),
               executionReservations.count < sessionLimits.activeTasks else { admissionNotice(draft); return false }
         executionReservations.insert(id)
         if aiConversation { aiConversationReservations.insert(id) }
@@ -54,15 +55,20 @@ extension WorkbenchModel {
         }
         return true
     }
-    func finishExecutionReservation(_ id: UUID, owner: InvocationWorkerOwnership? = nil) {
+    func finishExecutionReservation(_ id: UUID, worker: TaskRuntime.Ticket? = nil, owner: InvocationWorkerOwnership? = nil) {
+        // 旧worker或重复收尾不能删除同UUID新birth的预算、捕获与owner。
+        if let worker { guard worker.taskID == id, taskRuntime.isCurrent(worker) else { return } }
+        else { guard !taskRuntime.contains(id) else { return } }
+        let releasedReservation = executionReservations.remove(id) != nil
+        // 已终态的精确持久owner可能没有UI预算；仍按原合同释放其保护。
+        guard releasedReservation || (worker == nil && owner != nil) else { return }
         taskMaterialCaptures[id]?.finish()
-        taskHandles[id] = nil; executionReservations.remove(id)
         aiConversationReservations.remove(id)
         aiTaskIDs.remove(id); cancelledTaskIDs.remove(id)
         timedOutTaskIDs.remove(id); pausedAgentIDs.remove(id)
         let cli = invocationStore, ai = aiInvocationStore
         let releaseID = UUID()
-        ownerReleaseTasks[releaseID] = Task { [weak self] in
+        let release = Task { [weak self] in
             if let owner { await owner.release() }
             else { await cli.releaseProtection(for: id); await ai.releaseProtection(for: id) }
             self?.ownerReleaseTasks[releaseID] = nil
@@ -70,6 +76,8 @@ extension WorkbenchModel {
             await self.usageMetadataStore.retryDeferredMaintenance()
             await self.maintainTaskHistory()
         }
+        ownerReleaseTasks[releaseID] = release
+        if let worker { taskRuntime.join(worker, cleanup: release) }
         releaseCommandPreparationExecution(id)
     }
     func admissionNotice(_ draft: AIDraftDocument? = nil) {

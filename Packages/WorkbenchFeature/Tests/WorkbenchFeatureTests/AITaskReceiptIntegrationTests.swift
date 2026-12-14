@@ -92,7 +92,7 @@ enum AIReceiptProbeMode: String, CaseIterable { case text, proposal, agent }
             let task = try #require(restarted.tasks.first { $0.id == id })
             #expect(task.status == (mode == .proposal ? .draftReady : .completed))
             #expect(task.output.isEmpty && task.draftID == nil && task.finishedAt != nil)
-            #expect(restarted.taskHandles.isEmpty && restarted.drafts.isEmpty && restarted.resultTargets.isEmpty)
+            #expect(restarted.taskRuntime.isEmpty && restarted.drafts.isEmpty && restarted.resultTargets.isEmpty)
             #expect(copies == 0 && reviews == 0)
             let after = try await fixture.server.stats()
             #expect(after["post_requests"] == before["post_requests"])
@@ -123,7 +123,7 @@ enum AIReceiptProbeMode: String, CaseIterable { case text, proposal, agent }
         let restored = try #require(restarted.tasks.first { $0.id == id })
         #expect(restored.status == .interrupted && restored.outputIsIncomplete && restored.output.isEmpty && !restored.notice.isEmpty)
         #expect(restored.finishedAt != nil && restored.draftID == nil)
-        #expect(restarted.taskHandles.isEmpty && restarted.aiTaskIDs.isEmpty && restarted.drafts.isEmpty)
+        #expect(restarted.taskRuntime.isEmpty && restarted.aiTaskIDs.isEmpty && restarted.drafts.isEmpty)
         #expect(restarted.resultTargets.isEmpty && restarted.latestAutoCopyRunID == nil)
         // interrupted 是终态；模拟迟到的成功也不能复活或重新派发。
         if mode == .text {

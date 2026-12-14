@@ -12,7 +12,7 @@ if [[ "$branch" == master ]]; then
 elif [[ "$branch" =~ ^(feature|fix|chore|spike|integration)/[a-z0-9][a-z0-9._/-]*$ ]]; then
   printf 'PASS: %s\n' "$branch"
 else
-  printf 'FAIL: use master by default, or an explicitly requested named branch from master; current=%s\n' "${branch:-detached}" >&2
+  printf 'FAIL: use a named integration branch from master; reserve master for reviewed fast-forward integration and release; current=%s\n' "${branch:-detached}" >&2
   exit 1
 fi
 count=$(git worktree list --porcelain | awk '/^worktree / {n++} END {print n+0}')

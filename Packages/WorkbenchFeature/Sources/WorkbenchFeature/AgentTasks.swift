@@ -66,6 +66,7 @@ extension WorkbenchModel {
             let frozenTools = initialTools
             let draft = createDraft(input:input)
             guard ownsDraft(draft), reserveExecution(id,draft:draft,aiConversation:service.configuration.requestProtocol == .responses) else { return nil }
+            guard let workerTicket = taskRuntime.register(id: id, cancellation: .cooperative) else { finishExecutionReservation(id); return nil }
             draft.latestRunID = id; agentRunDefinitions[id] = definition
             tasks.insert(RunningTaskItem(id:id,title:definition.name,state:.running,draftID:draft.id,modelName:service.configuration.model),at:0)
             AIInputOrigin(draft).apply(to: &tasks[0])
@@ -74,7 +75,7 @@ extension WorkbenchModel {
             tasks[0].runTokenBudget = contract.initialBudget; tasks[0].agentRunContractFingerprint = contract.fingerprint
             let materialCapture = beginTaskMaterialCapture(id, definition: runDefinition, input: input)
             registerActivity(id,commandID:"agent."+definition.id.uuidString,category:.agent)
-            taskHandles[id] = Task { [weak self] in
+            taskRuntime.start(workerTicket) { [weak self] in
                 guard let self else { return }
                 let deadline = Task { @MainActor [weak self] in
                     do { try await Task.sleep(for:.seconds(definition.timeoutSeconds)) } catch { return }
@@ -138,7 +139,7 @@ extension WorkbenchModel {
                 cancelApprovals(runID:id)
                 await recordUsage(id:id,endpoint:service.configuration.endpoint,model:service.configuration.model,purpose:"agent."+definition.id.uuidString,observations:usage,outcome:outcome,recorder:service.usageRecorder)
                 finalizeRunTokenBudget(id); finalizeRunEstimatedCostBudget(id)
-                if started { await finishAIReceipt(id, owner: owner) }; await agentToolStore.releaseParentProtection(for:id); finishExecutionReservation(id, owner: owner)
+                if started { await finishAIReceipt(id, owner: owner) }; await agentToolStore.releaseParentProtection(for:id); finishExecutionReservation(id, worker: workerTicket, owner: owner)
             }
             onOpenWorkspace?(.tasks(id)); return id
         } catch { workspaceNoticeMessage = aiErrorNotice(error); return nil }

@@ -121,7 +121,7 @@ private final class MaterialDeleteFault: @unchecked Sendable {
                 clipboardCaptureSource: MaterialHostClipboardSource(), taskMaterialReadObserver: reads.observe, languageApplier: { _ in })
             await reopened.maintainTaskMaterials()
             #expect(reads.total == 0 && reopened.taskMaterialHandles[key]?.version == handle.version)
-            #expect(reopened.executionReservations.isEmpty && reopened.taskHandles.isEmpty)
+            #expect(reopened.executionReservations.isEmpty && reopened.taskRuntime.isEmpty)
             let viewer = TaskMaterialPresentation(key: key, mode: .view, title: "Synthetic retained", store: reopened)
             await viewer.refresh(in: reopened)?.value
             #expect(viewer.phase == .ready && viewer.buffer?.material?.input?.utf8.elementsEqual(" e\u{301} synthetic ".utf8) == true)

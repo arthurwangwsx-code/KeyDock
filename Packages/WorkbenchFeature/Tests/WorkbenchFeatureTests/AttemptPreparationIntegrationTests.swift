@@ -112,7 +112,7 @@ private final class AttemptTestIO: @unchecked Sendable {
             try await journal.finish(id: id, result: .init(state: .succeeded), expectedRunStamp: begun.runStamp)
             let receipt = try #require(await journal.list().first { $0.id == id })
             if isAI { f.store.restoreAIReceipt(receipt) } else { f.store.restoreReceipt(receipt) }
-            #expect(f.store.taskHandles[id] == nil && !f.store.executionReservations.contains(id))
+            #expect(!f.store.taskRuntime.contains(id) && !f.store.executionReservations.contains(id))
             let early = try await f.executionIsDrained(id); #expect(!early)
             let presentation = AttemptPreparationPresentation(.init(store: isAI ? .ai : .cli, invocationID: id))
             await presentation.refresh(in: f.store)?.value
@@ -313,7 +313,7 @@ private final class AttemptTestIO: @unchecked Sendable {
             let oldBytes = try Data(contentsOf: f.directory.appendingPathComponent("invocations/invocations.json"))
             io.fail(point)
             do { _ = try await f.store.admitAttempt(review, input: "", isCurrent: { true }); Issue.record("Failed intent was admitted") } catch {}
-            try await f.eventually { f.store.taskHandles.isEmpty && f.store.executionReservations.isEmpty }
+            try await f.eventually { f.store.taskRuntime.isEmpty && f.store.executionReservations.isEmpty }
             #expect(!FileManager.default.fileExists(atPath: marker.path))
             if point != .afterRename { #expect(try Data(contentsOf: f.directory.appendingPathComponent("invocations/invocations.json")) == oldBytes) }
             io.fail(nil); await f.store.maintainTaskHistory()
@@ -330,7 +330,7 @@ private final class AttemptTestIO: @unchecked Sendable {
             f.store.updateSessionConfiguration { $0.language = "en" }; f.store.updateSessionConfiguration { $0.language = language }
             io.release()
             do { _ = try await submission.value; Issue.record("Stale submission was admitted") } catch {}
-            try await f.eventually { f.store.taskHandles.isEmpty }
+            try await f.eventually { f.store.taskRuntime.isEmpty }
             #expect(!FileManager.default.fileExists(atPath: marker.path))
         }
     }
@@ -520,7 +520,7 @@ private final class AttemptTestIO: @unchecked Sendable {
             draft.edit("value", mode: .custom, text: marker.path); draft.makeReview(in: f.store)
             let oldBytes = try Data(contentsOf: f.directory.appendingPathComponent("invocations/invocations.json"))
             io.fail(point); await parent.confirm(review.id, in: f.store)?.value
-            try await f.eventually { f.store.taskHandles.isEmpty && f.store.executionReservations.isEmpty }
+            try await f.eventually { f.store.taskRuntime.isEmpty && f.store.executionReservations.isEmpty }
             #expect(parent.admittedTaskID == nil && parent.phase == .needsReview && draft.inputs["value"]?.text == marker.path)
             #expect(!FileManager.default.fileExists(atPath: marker.path) && f.store.configuration.preferences.recent["command." + value.id.uuidString] == nil)
             if point != .afterRename { #expect(try Data(contentsOf: f.directory.appendingPathComponent("invocations/invocations.json")) == oldBytes) }
@@ -540,7 +540,7 @@ private final class AttemptTestIO: @unchecked Sendable {
             if close { session.invalidateAttemptPreparation() }
             else { draft.edit("value", mode: .custom, text: f.directory.appendingPathComponent("Synthetic-changed").path) }
             io.release(); await operation.value
-            try await f.eventually { f.store.taskHandles.isEmpty && f.store.executionReservations.isEmpty }
+            try await f.eventually { f.store.taskRuntime.isEmpty && f.store.executionReservations.isEmpty }
             #expect(parent.admittedTaskID == nil && !FileManager.default.fileExists(atPath: marker.path))
             #expect(f.store.configuration.preferences.recent["command." + value.id.uuidString] == nil)
             if !close { session.invalidateAttemptPreparation() }

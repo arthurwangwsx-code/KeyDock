@@ -52,7 +52,7 @@ import Testing
         session.navigate(.tasks(nil), store: fixture.store)
         session.navigate(.tools, store: fixture.store)
         #expect(session.selectedTool == .collections && session.webActionDraft == web && session.collectionDraft == collection)
-        #expect(fixture.store.tasks.isEmpty && fixture.store.taskHandles.isEmpty && fixture.store.drafts.isEmpty)
+        #expect(fixture.store.tasks.isEmpty && fixture.store.taskRuntime.isEmpty && fixture.store.drafts.isEmpty)
         await fixture.cleanup()
     }
 

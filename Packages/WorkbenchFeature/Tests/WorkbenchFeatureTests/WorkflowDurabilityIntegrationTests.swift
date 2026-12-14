@@ -43,7 +43,7 @@ private final class WorkflowParentWriteFault: @unchecked Sendable {
             store.restoreAIReceipt(receipt)
             #expect(store.workflowRuns[id]?.recordedSteps(parentID: id, active: false).map(\.state) == [.succeeded, .failed, .notStarted])
             #expect(try fixture.task(id).restoredFromReceipt && fixture.task(id).output.isEmpty)
-            #expect(store.taskHandles.isEmpty && store.executionReservations.isEmpty && store.pendingApprovals.isEmpty)
+            #expect(store.taskRuntime.isEmpty && store.executionReservations.isEmpty && store.pendingApprovals.isEmpty)
             #expect(!FileManager.default.fileExists(atPath: marker.path))
             #expect(await fixture.childReceipts(id).count == 2)
         }

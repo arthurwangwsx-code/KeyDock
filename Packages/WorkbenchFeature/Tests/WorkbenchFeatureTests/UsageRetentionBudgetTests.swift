@@ -33,7 +33,7 @@ import ExecutionCore
             let restored = try #require(store.tasks.first { $0.id == id })
             #expect(restored.runTokenBudget?.knownTokens == nil && restored.runTokenBudget?.completedTurns == 0)
             #expect(restored.runTokenBudget?.maximumTokens == 100 && restored.runAttempt == old.runAttempt)
-            #expect(store.taskHandles.isEmpty && store.executionReservations.isEmpty && store.pendingApprovals.isEmpty)
+            #expect(store.taskRuntime.isEmpty && store.executionReservations.isEmpty && store.pendingApprovals.isEmpty)
         }
     }
 }

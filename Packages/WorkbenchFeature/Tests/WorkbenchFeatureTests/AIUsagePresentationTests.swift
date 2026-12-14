@@ -105,7 +105,7 @@ import MacAdapters
             try await storeEventually { restarted.tasks.first { $0.id == id }?.aiUsageSummary?.state == .partial }
             let restored = try #require(restarted.tasks.first { $0.id == id })
             #expect(restored.aiUsageSummary == live && restored.restoredFromReceipt)
-            #expect(restored.output.isEmpty && restarted.taskHandles.isEmpty && copies == 0)
+            #expect(restored.output.isEmpty && restarted.taskRuntime.isEmpty && copies == 0)
             let stats = try await fixture.server.stats()
             #expect(stats["post_requests"] == 2 && stats["agent_requests"] == 2 && stats["agent_tool_messages"] == 1)
             try fixture.assertNoCommandEffects()
@@ -126,7 +126,7 @@ import MacAdapters
             try await storeEventually { restarted.tasks.first { $0.id == id }?.aiUsageSummary?.state == .reported }
             let restored = try #require(restarted.tasks.first { $0.id == id })
             #expect(restored.aiUsageSummary == live && restored.restoredFromReceipt)
-            #expect(restored.output.isEmpty && restarted.taskHandles.isEmpty && copies == 0)
+            #expect(restored.output.isEmpty && restarted.taskRuntime.isEmpty && copies == 0)
             let stats = try await fixture.server.stats()
             #expect(stats["post_requests"] == 1)
         }

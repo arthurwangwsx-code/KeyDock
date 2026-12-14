@@ -73,6 +73,7 @@ extension WorkbenchModel {
                 availableContext: [.explicitInput], modelOverride: action.modelOverride, caller: caller, invocation: id, aiSettings: settings)
         } catch { draft.noticeMessage = aiErrorNotice(error); return nil }
         guard reserveExecution(id, draft: draft, aiConversation: service.configuration.requestProtocol == .responses) else { return nil }
+        guard let workerTicket = taskRuntime.register(id: id, cancellation: .cooperative) else { finishExecutionReservation(id); return nil }
         draft.noticeMessage = .none
         draft.latestRunID = id; let revision = draft.revision
         if copiesAutomatically { latestAutoCopyRunID = id }
@@ -85,7 +86,7 @@ extension WorkbenchModel {
         let materialCapture = beginTaskMaterialCapture(id, definition: runDefinition, input: input)
         aiTaskIDs.insert(id)
         registerActivity(id,commandID:"ai.run",category:.ai)
-        taskHandles[id] = Task { [weak self] in
+        taskRuntime.start(workerTicket) { [weak self] in
             // recorder.closeAndSnapshot等待真实HTTP worker；ARC不能在最后一次使用后提前归还槽位。
             defer { withExtendedLifetime((request, frozenImage, imageRequestLease)) {} }
             guard let self else { return }
@@ -139,7 +140,7 @@ extension WorkbenchModel {
             }
             await recordUsage(id: id, endpoint: service.configuration.endpoint, model: service.configuration.model, purpose: action.id.uuidString, observations: observations, outcome: outcome, recorder: service.usageRecorder)
             if receiptStarted { await finishAIReceipt(id, owner: owner) }
-            finishExecutionReservation(id, owner: owner)
+            finishExecutionReservation(id, worker: workerTicket, owner: owner)
         }
         return id
     }
@@ -153,13 +154,14 @@ extension WorkbenchModel {
         let id = UUID()
         do { settings = try resolveAISettings(scene: .commandProposal); service = try provider(settings: settings); authorization = try authorizeHostAction(id: "ai.manual", operation: .proposeCommand, resource: settings.fingerprint + "|" + prompt + "|" + input, availableContext: [.explicitInput], invocation: id, aiSettings: settings) } catch { draft.noticeMessage = aiErrorNotice(error); return }
         guard reserveExecution(id, draft: draft, aiConversation: service.configuration.requestProtocol == .responses) else { return }
+        guard let workerTicket = taskRuntime.register(id: id, cancellation: .cooperative) else { finishExecutionReservation(id); return }
         let revision = draft.revision; proposalRequests[draft.id] = id
         tasks.insert(RunningTaskItem(id: id, title: L("Command proposal"), state: .running, draftID: draft.id, titleKey: "Command proposal", modelName: service.configuration.model), at: 0)
         frozenOrigin.apply(to: &tasks[0])
         tasks[0].aiUsageSummary = .pending
         aiTaskIDs.insert(id)
         registerActivity(id,commandID:"ai.run",category:.ai)
-        taskHandles[id] = Task { [weak self] in
+        taskRuntime.start(workerTicket) { [weak self] in
             guard let self else { return }
             var observations = AIUsageAccumulator(), outcome = "failed", receiptStarted = false
             do {
@@ -195,7 +197,7 @@ extension WorkbenchModel {
             }
             await recordUsage(id: id, endpoint: service.configuration.endpoint, model: service.configuration.model, purpose: "command-proposal", observations: observations, outcome: outcome, recorder: service.usageRecorder)
             if receiptStarted { await finishAIReceipt(id) }
-            finishExecutionReservation(id)
+            finishExecutionReservation(id, worker: workerTicket)
         }
     }
     public func runReadOnlyAgent(draft: AIDraftDocument) {
@@ -212,13 +214,14 @@ extension WorkbenchModel {
             authorization = try authorizeHostAction(id: "ai.manual", operation: .runReadOnlyAgent, resource: contract.fingerprint + "|" + input, availableContext: [.explicitInput], invocation: id, aiSettings: settings)
         } catch { draft.noticeMessage = aiErrorNotice(error); return }
         guard reserveExecution(id, draft: draft, aiConversation: service.configuration.requestProtocol == .responses) else { return }
+        guard let workerTicket = taskRuntime.register(id: id, cancellation: .cooperative) else { finishExecutionReservation(id); return }
         tasks.insert(RunningTaskItem(id: id, title: L("Read-only agent"), state: .running, draftID: draft.id, titleKey: "Read-only agent", modelName: service.configuration.model), at: 0)
         frozenOrigin.apply(to: &tasks[0])
         tasks[0].aiUsageSummary = .pending
         tasks[0].runTokenBudget = contract.initialBudget; tasks[0].agentRunContractFingerprint = contract.fingerprint
         aiTaskIDs.insert(id)
         registerActivity(id,commandID:"ai.run",category:.ai)
-        taskHandles[id] = Task { [weak self] in
+        taskRuntime.start(workerTicket) { [weak self] in
             guard let self else { return }
             var usage = AIUsageAccumulator(), outcome = "failed", receiptStarted = false
             do {
@@ -261,7 +264,7 @@ extension WorkbenchModel {
             await recordUsage(id: id, endpoint: service.configuration.endpoint, model: service.configuration.model, purpose: "readonly-agent", observations: usage, outcome: outcome, recorder: service.usageRecorder)
             finalizeRunTokenBudget(id)
             if receiptStarted { await finishAIReceipt(id) }
-            finishExecutionReservation(id)
+            finishExecutionReservation(id, worker: workerTicket)
         }
         onOpenWorkspace?(.tasks(id))
     }

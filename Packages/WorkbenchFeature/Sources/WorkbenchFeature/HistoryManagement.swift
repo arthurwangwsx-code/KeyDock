@@ -49,10 +49,10 @@ extension WorkbenchModel {
     func maintainTaskHistory() async {
         guard !isDesktopReview else { return }
         guard !isShuttingDown, !isClearingHistory else { return }
-        let protected = executionReservations.union(taskHandles.keys)
+        let protected = executionReservations.union(taskRuntime.activeIDs)
         let cli = await invocationStore.maintain(protecting: protected)
         let ai = await aiInvocationStore.maintain(protecting: protected)
-        let currentParents = executionReservations.union(taskHandles.keys)
+        let currentParents = executionReservations.union(taskRuntime.activeIDs)
         let tools = await agentToolStore.maintain(protectingParents:currentParents)
         guard !isShuttingDown, !isClearingHistory else { return }
         let removed = cli.removedIDs.union(ai.removedIDs)
@@ -71,7 +71,7 @@ extension WorkbenchModel {
         onAttemptHistoryChanged?([])
         clearTextContextInputs()
         let generation = historyGeneration
-        let protected = executionReservations.union(taskHandles.keys)
+        let protected = executionReservations.union(taskRuntime.activeIDs)
         let candidates = tasks.filter { $0.finishedAt != nil && !protected.contains($0.id) }
         let memoryCLI = Set(candidates.filter { $0.aiUsageSummary == nil && !$0.receiptIsAI }.map(\.id))
         let memoryAI = Set(candidates.filter { $0.aiUsageSummary != nil || $0.receiptIsAI }.map(\.id))
@@ -97,7 +97,7 @@ extension WorkbenchModel {
         let cli = await invocationStore.clearFinished(onlyIDs: cliIDs, excluding: protected)
         let ai = await aiInvocationStore.clearFinished(onlyIDs: aiIDs, excluding: protected)
         await agentToolStore.acknowledgeRecovery()
-        let tools = await agentToolStore.clearFinished(protectingParents:executionReservations.union(taskHandles.keys))
+        let tools = await agentToolStore.clearFinished(protectingParents:executionReservations.union(taskRuntime.activeIDs))
         guard !isShuttingDown, historyGeneration == generation else { return }
         var removed: Set<UUID> = []
         if cli.failure == nil { removed.formUnion(cliIDs.subtracting(cli.remainingIDs)) }

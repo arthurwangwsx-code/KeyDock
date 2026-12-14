@@ -514,7 +514,7 @@
 - [x] 63.1 建立typed text→text registry及trim v1冻结handler，错版／重复拒绝；保持旧Workflow trim字节／fingerprint／child回执和原预算。2026-12-13完整检查实际PASS，包含精确版本／替换／Unicode／1MiB／持久屏障／child／材料／取消及RunDefinitionFingerprintTests的v1 golden；Tools／Launcher／Agent投影与TaskRuntime仍由63.2–63.5承担。见[实际验证](../../../docs/implementation/authorized-validation-2026-12-13.md)。
 - [ ] 63.2 由同一合同投影Tools／Launcher／shortcut／Workflow；导航不隐式取上下文或执行，停用与在途冻结按既有caller分别校验。
 - [ ] 63.3 Agent增加默认空、精确版本的独立内置allowlist及Broker投影；配置／导出／reader和fingerprint明确迁移，不自动扩大固定只读Agent。
-- [ ] 63.4 先提取worker Ticket／取消策略／drain；同步迁移所有taskHandles写入与保护读取，保留UI唯一任务集合与现有InvocationStore真值。
+- [x] 63.4 先提取worker Ticket／取消策略／drain；同步迁移所有taskHandles写入与保护读取，保留UI唯一任务集合与现有InvocationStore真值。2026-12-14迁移九处创建入口，取消、真实结束和异步owner清理绑定同一birth；9组68项生命周期、历史、预算及Terminal回归PASS，见[本轮实施](../../../docs/implementation/readiness-delivery-2026-12-14.md)。不包含63.5完整系统性能矩阵。
 - [ ] 63.5 验证跨入口相同UTF8结果、独立授权、journal失败零效果、取消重入／late attach／同UUID新birth、清除保护与退出等待；完成实际纵向样例和性能测量后再扩域。
 
 ## 64. 2026-12-14继续实施与准确源预发行

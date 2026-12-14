@@ -18,12 +18,12 @@ extension WorkbenchModel {
         }
         onDesktopAction?(item, .shortcut)
     }
-    /// 同步撤销，真实worker仍由handle等待；新调用只能在它们收口后开始。
+    /// 同步撤销，真实worker仍由准确ticket等待；新调用只能在它们收口后开始。
     public func cancelDesktopWorkspaceRuns() {
-        for (id, run) in desktopWorkspaceGroups { run.group.revoke(); taskHandles[id]?.cancel() }
+        for (id, run) in desktopWorkspaceGroups { if !taskRuntime.cancel(id) { run.group.revoke() } }
     }
     func cancelDesktopWorkspaceRuns(definitionID: UUID) {
-        for (id, run) in desktopWorkspaceGroups where run.definitionID == definitionID { run.group.revoke(); taskHandles[id]?.cancel() }
+        for (id, run) in desktopWorkspaceGroups where run.definitionID == definitionID { if !taskRuntime.cancel(id) { run.group.revoke() } }
     }
     @discardableResult public func runDesktopWorkspace(_ item: CommandItem, source: TargetIdentity?, invocationDisplayID: String?, caller: ExecutionCaller,
                                                       didFocus: @escaping @MainActor () -> Void = {}) -> UUID? {
@@ -44,8 +44,9 @@ extension WorkbenchModel {
         let group = DesktopOperationGroup(), focusSession: DesktopWorkspaceFocusSession, displays: WindowDisplaySnapshot
         do { displays = try windowLayouts.captureDisplaySnapshot(); focusSession = try DesktopWorkspaceFocusSession(source: source, operations: group) }
         catch { group.revoke(); finishExecutionReservation(id); showError(error); settingsNoticeMessage = launcherNoticeMessage; return nil }
-        let previous = desktopLeases.keys.compactMap { taskHandles[$0] } + desktopWorkspaceGroups.keys.compactMap { taskHandles[$0] }
-        for (oldID, lease) in desktopLeases { lease.revoke(); taskHandles[oldID]?.cancel() }
+        guard let workerTicket = taskRuntime.register(id: id, cancellation: .desktop({ group.revoke() })) else { focusSession.close(); finishExecutionReservation(id); return nil }
+        let previous = taskRuntime.tickets(for: Set(desktopLeases.keys).union(desktopWorkspaceGroups.keys))
+        for (oldID, lease) in desktopLeases { if !taskRuntime.cancel(oldID) { lease.revoke() } }
         cancelDesktopWorkspaceRuns()
         desktopWorkspaceGroups[id] = (definition.id, group)
         tasks.insert(RunningTaskItem(id: id, title: definition.name, state: .queued), at: 0)
@@ -57,9 +58,9 @@ extension WorkbenchModel {
             applications.first(where: { $0.id == entry.applicationID }).map { (entry.id, TaskTextLimits.prefix($0.title, maximumBytes: 256)) }
         })
         registerActivity(id, commandID: item.id, category: .window)
-        taskHandles[id] = Task { [weak self] in
+        taskRuntime.start(workerTicket) { [weak self] in
             guard let self else { return }
-            defer { focusSession.close(); desktopWorkspaceGroups[id] = nil; onDesktopActionFinished?(id); finishExecutionReservation(id) }
+            defer { focusSession.close(); desktopWorkspaceGroups[id] = nil; onDesktopActionFinished?(id); finishExecutionReservation(id, worker: workerTicket) }
             var frozenInvocationDisplay = invocationDisplayID
             var preparationError: (any Error)?
             do {
@@ -71,7 +72,7 @@ extension WorkbenchModel {
                 }
             } catch { preparationError = error; group.revoke() }
             // 原调用仍真实排水；捕获后的源屏幕和拓扑在等待期间不重新选择。
-            for worker in previous { await worker.value }
+            await taskRuntime.wait(for: previous)
             let report: DesktopWorkspaceRunResult
             if let preparationError {
                 report = .init(entryIDs: definition.entries.map(\.id), stop: preparationError is CancellationError ? .cancelled : .failed)

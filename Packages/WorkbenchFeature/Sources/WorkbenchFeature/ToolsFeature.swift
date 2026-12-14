@@ -50,11 +50,12 @@ extension WorkbenchModel {
         do {
             let authorization = try authorizeHostAction(id:"context.import",operation:operation,resource:resource,availableContext:[.explicitInput],invocation:id)
             guard let bytes = textContextAdmissionBytes(session), reserveExecution(id,additionalBytes:bytes) else { return }
+            guard let workerTicket = taskRuntime.register(id: id, cancellation: .cooperative) else { finishExecutionReservation(id); return }
             let token = claimTextContext(session)
             if operation == .captureScreen { onDismiss?(true) }
             tasks.insert(RunningTaskItem(id:id,title:L("Text import"),state:.running,titleKey:"Text import"),at:0); tasks[0].receiptIsAI = true
             aiTaskIDs.insert(id); registerActivity(id,commandID:"context.import",category:.utility)
-            taskHandles[id] = Task { [weak self, weak session] in
+            taskRuntime.start(workerTicket) { [weak self, weak session] in
                 guard let self else { return }
                 var started = false
                 do {
@@ -71,7 +72,7 @@ extension WorkbenchModel {
                     updateTask(id,state:cancelled ? .cancelled:.failed,finished:true)
                     if !cancelled { workspaceNoticeMessage = (error as? DocumentContextError) == .screenPermissionRequired ? noticeKey("Screen Recording permission is required. Enable it in macOS Settings, then try again.") : noticeKey("Text could not be imported. Use a readable text, PDF or single image within the size limit.") }
                 }
-                if started { await finishAIReceipt(id) }; finishExecutionReservation(id)
+                if started { await finishAIReceipt(id) }; finishExecutionReservation(id, worker: workerTicket)
             }
         } catch { workspaceNoticeMessage = noticeKey("Text could not be imported. Use a readable text, PDF or single image within the size limit.") }
     }
