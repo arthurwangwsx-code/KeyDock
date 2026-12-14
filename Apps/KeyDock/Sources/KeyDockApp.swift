@@ -62,9 +62,12 @@ import Combine
             let windows = WindowCoordinator(store: store, safeSmoke: smoke)
             coordinator = windows; windows.start()
             #if KEYDOCK_PREVIEW
-            if smoke, ProcessInfo.processInfo.arguments.contains("--review-fixture-root"),
-               ProcessInfo.processInfo.arguments.contains("--review-task-views") {
-                windows.reviewTaskViews(in: directory)
+            if smoke, ProcessInfo.processInfo.arguments.contains("--review-fixture-root") {
+                // 自有窗口验收从普通工作区开始，避免仅有会随失焦隐藏的非激活LauncherPanel。
+                windows.openWorkspace()
+                if ProcessInfo.processInfo.arguments.contains("--review-task-views") {
+                    windows.reviewTaskViews(in: directory)
+                }
             }
             #endif
             // 仅隔离Preview可用：使用明确的合成夹具做界面验收，不启用系统采集。

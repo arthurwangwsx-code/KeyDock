@@ -52,7 +52,7 @@ Workflow逐步骤保存literal／stepInput／promptAtRun／omit绑定，缺省�
 
 候选`2279a6c5cbbb262d5dcbf92811b0e60b0ca60319`的alpha.34／build34优化Preview构建PASS，iSpec测量`ec70c04a-a064-43d0-ad9c-6b13902f6c34`，共享收据`run-c73b310c506b46b1a1c69fdc6c18a601`。首次owned native进程实际完成启动并正常退出，但桌面控制器未枚举该App，因此没有将进程exit0作为UI验收通过。
 
-只读诊断确认实际App已finishedLaunching，阻塞来自控制器只列出regular App而本产品采用accessory策略；没有改动共享桌面服务或权限。验收入口仅在Preview编译、SafeSmoke、显式owned fixture及既有目录校验／lease通过后切换为regular，保留真实子进程退出收据。此入口用于窗口、表单和内容观察，正式accessory模式的焦点、实体热键及目标还原继续单列。
+只读诊断确认实际App已finishedLaunching，阻塞来自控制器只列出regular App而本产品采用accessory策略；没有改动共享桌面服务或权限。验收入口仅在Preview编译、SafeSmoke、显式owned fixture及既有目录校验／lease通过后切换为regular，并从普通工作区开始，避免仅有随失焦隐藏的非激活LauncherPanel。保留真实子进程退出收据。此入口用于窗口、表单和内容观察，正式accessory模式的焦点、实体热键及目标还原继续单列。
 
 ## 发行准备审查
 
