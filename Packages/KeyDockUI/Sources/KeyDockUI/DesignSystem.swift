@@ -147,13 +147,16 @@ public struct KDEmptyState: View {
     let symbol: String
     let title: String
     let detail: String
-    public init(symbol: String, title: String, detail: String) { self.symbol = symbol; self.title = title; self.detail = detail }
+    let fillsAvailableSpace: Bool
+    public init(symbol: String, title: String, detail: String, fillsAvailableSpace: Bool = true) {
+        self.symbol = symbol; self.title = title; self.detail = detail; self.fillsAvailableSpace = fillsAvailableSpace
+    }
     public var body: some View {
         VStack(spacing: 10) {
             Image(systemName: symbol).font(.system(size: 28, weight: .light)).foregroundStyle(.tertiary)
             Text(title).font(.system(size: 15, weight: .semibold))
             Text(detail).font(.system(size: 12)).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 320).fixedSize(horizontal: false, vertical: true)
-        }.frame(maxWidth: .infinity, maxHeight: .infinity).padding(24)
+        }.frame(maxWidth: .infinity, maxHeight: fillsAvailableSpace ? .infinity : nil).padding(24)
     }
 }
 

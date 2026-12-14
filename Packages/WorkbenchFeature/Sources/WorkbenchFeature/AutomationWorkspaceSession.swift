@@ -84,11 +84,11 @@ extension WorkspaceSession {
     public func canRunAgentWorkspace(in store: WorkbenchModel) -> Bool {
         isAgentWorkspaceRunMode && !hasPendingOrDismissingModal && store.canCommitCurrentInput &&
         !agentInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && agentInput.utf8.count <= TaskTextLimits.inputBytes &&
-        hasValidAgentTokenThresholdDraft && hasValidAgentCostThresholdDraft && (try? store.agentWorkspacePreview(agentProfile)) != nil
+        hasValidAgentTokenThresholdDraft && hasValidAgentCostThresholdDraft && store.agentWorkspaceReadiness(agentProfile).isReady
     }
     public func canRunWorkflowWorkspace(in store: WorkbenchModel) -> Bool {
         isWorkflowWorkspaceRunMode && !hasPendingOrDismissingModal && store.canCommitCurrentInput &&
-        workflowInput.utf8.count <= TaskTextLimits.inputBytes && (try? store.workflowWorkspacePreview(workflowDraft)) != nil
+        workflowInput.utf8.count <= TaskTextLimits.inputBytes && store.workflowWorkspaceReadiness(workflowDraft).isReady
     }
     @discardableResult public func runAgentWorkspace(in store: WorkbenchModel) -> UUID? {
         guard canRunAgentWorkspace(in: store) else { return nil }

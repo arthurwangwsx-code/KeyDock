@@ -32,7 +32,12 @@ struct TaskMaterialLibraryView: View {
                 case .idle: Text(L("Refresh to load saved content.")).foregroundStyle(.secondary)
                 case .loading: EmptyView()
                 case .failed: KDEmptyState(symbol: "exclamationmark.triangle", title: L("Saved content could not be read"), detail: L("Refresh to try again. Existing files have been kept."))
-                case .ready: KDEmptyState(symbol: "tray", title: L("Nothing available to view"), detail: L("Review and save chosen text from Tasks. Existing saved content stays available when new capture is off."))
+                case .ready:
+                    VStack(spacing: 8) {
+                        KDEmptyState(symbol: "tray", title: L("Nothing available to view"), detail: L("Review and save chosen text from Tasks. Existing saved content stays available when new capture is off."), fillsAvailableSpace: false)
+                        Button(L("Open Tasks")) { session.navigate(.tasks(nil), store: store) }
+                            .disabled(session.hasPendingOrDismissingModal || store.isShuttingDown)
+                    }.frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             } else {
                 ScrollView {

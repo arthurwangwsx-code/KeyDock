@@ -49,7 +49,10 @@ public struct WorkspaceView: View {
                 }
             }
     }
-    private func newAI() { session.createDraft(in: store) }
+    private func newAI() {
+        guard !session.hasPendingOrDismissingModal else { return }
+        store.performUserInputAction { session.createDraft(in: store) }
+    }
     private var aiContent: some View {
         // 草稿与空态共享有限视口；正文由AIContentView滚动，避免外层再按自然高度测量整页。
         GeometryReader { viewport in
@@ -57,10 +60,11 @@ public struct WorkspaceView: View {
                 if let draft = session.draft {
                     AIContentView(store: store, draft: draft)
                 } else {
-                    VStack {
-                        KDEmptyState(symbol: "sparkles", title: L("Ready when you are"), detail: L("Choose an action and add text. Only this input is sent to your model."))
-                        Button(L("New AI task"), action: newAI).buttonStyle(.borderedProminent).padding(.bottom, 60)
-                    }
+                    VStack(spacing: 8) {
+                        KDEmptyState(symbol: "sparkles", title: L("Ready when you are"), detail: L("Choose an action and add text. Only this input is sent to your model."), fillsAvailableSpace: false)
+                        Button(L("New AI task"), action: newAI).buttonStyle(.borderedProminent)
+                            .disabled(session.hasPendingOrDismissingModal || !store.canCommitCurrentInput)
+                    }.frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }.frame(width: viewport.size.width, height: viewport.size.height, alignment: .topLeading)
         }
@@ -145,7 +149,15 @@ public struct WorkspaceView: View {
                         Spacer()
                         Text(task.startedAt, style: .time).font(.caption).foregroundStyle(.tertiary)
                     }
-                } else { KDEmptyState(symbol: "rectangle.stack", title: L("Your tasks stay here"), detail: L("Closing the launcher does not stop running tasks.")) }
+                } else {
+                    VStack(spacing: 8) {
+                        KDEmptyState(symbol: "rectangle.stack", title: L("Your tasks stay here"), detail: L("Closing the launcher does not stop running tasks."), fillsAvailableSpace: false)
+                        HStack {
+                            Button(L("New AI task"), action: newAI).buttonStyle(.borderedProminent)
+                            Button(L("Commands")) { store.onOpenSettings?(.commands) }
+                        }.disabled(session.hasPendingOrDismissingModal || !store.canCommitCurrentInput)
+                    }.frame(maxWidth: .infinity)
+                }
             }.padding(24).frame(maxWidth: .infinity, minHeight: max(0, viewport.size.height), alignment: .topLeading).id("task-detail-top")
             }.onChange(of: session.selectedTaskID) { _, _ in detailScroll.scrollTo("task-detail-top", anchor: .top) }
             }
@@ -166,7 +178,14 @@ public struct WorkspaceView: View {
             if session.clipboard.queryOutcome == .failed {
                 Button(L("Refresh")) { session.clipboard.refresh() }
             } else if let outcome = session.clipboard.queryOutcome, outcome.isEmpty {
-                ClipboardEmptyQueryView(outcome: outcome)
+                VStack(spacing: 8) {
+                    ClipboardEmptyQueryView(outcome: outcome, fillsAvailableSpace: false)
+                    if outcome == .emptyHistory {
+                        Button(L("Clipboard privacy")) { store.onOpenSettings?(.clipboard) }
+                    } else {
+                        Button(L("Clear search")) { session.clipboardQuery = "" }
+                    }
+                }.frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ScrollView {
                     LazyVStack(spacing: 0) {

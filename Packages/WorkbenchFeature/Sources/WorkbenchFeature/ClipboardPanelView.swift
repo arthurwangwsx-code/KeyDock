@@ -6,10 +6,12 @@ import CommandCore
 
 struct ClipboardEmptyQueryView: View {
     let outcome: ClipboardQueryOutcome
+    var fillsAvailableSpace = true
     var body: some View {
         KDEmptyState(symbol: "clipboard",
             title: outcome == .emptyHistory ? L("No clipboard items") : L("No matching clipboard items"),
-            detail: outcome == .emptyHistory ? L("Recording is optional. Sensitive marked content is skipped.") : L("Try another word or clear the search."))
+            detail: outcome == .emptyHistory ? L("Recording is optional. Sensitive marked content is skipped.") : L("Try another word or clear the search."),
+            fillsAvailableSpace: fillsAvailableSpace)
     }
 }
 

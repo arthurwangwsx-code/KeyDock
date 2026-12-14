@@ -1,4 +1,5 @@
 import SwiftUI
+import Foundation
 import AICore
 import KeyDockUI
 
@@ -36,9 +37,10 @@ struct AgentRunPreviewView: View {
     @ObservedObject var session: WorkspaceSession
     var body: some View {
         Section(L("Next run · current draft")) {
-            Text(session.agentProfile.name).font(.headline).textSelection(.enabled)
+            Text(session.agentProfile.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? L("Unsaved profile") : session.agentProfile.name).font(.headline).textSelection(.enabled)
             Text(L("Runs the current draft, including unsaved changes. Starting a run freezes its configuration; later edits affect new runs.")).font(.caption).foregroundStyle(.secondary)
-            if let preview = try? store.agentWorkspacePreview(session.agentProfile) {
+            switch store.agentWorkspaceReadiness(session.agentProfile) {
+            case .ready(let preview):
                 AutomationModelPreview(settings: preview.settings)
                 DisclosureGroup(L("Selected tool scope")) {
                     Label(L("Current time · read only"), systemImage: "clock")
@@ -53,10 +55,12 @@ struct AgentRunPreviewView: View {
                 if let cost = preview.contract.estimatedCostLimit { Text(L("Estimated cost threshold") + ": " + cost.currency + " " + cost.maximumAmount).font(.caption) }
                 Text(L("Thresholds can be exceeded before a request returns usage. They are not provider billing hard limits.")).font(.caption).foregroundStyle(.secondary)
                 Text(L("Tool scope is frozen when a run starts. Every command call needs approval; its output is sent to the selected model. Cancelling does not undo effects already completed.")).font(.caption).foregroundStyle(.secondary)
-            } else {
-                KDInlineNotice(L("Review the profile name, model settings, selected tools and budgets before running."))
+            case .blocked(let issue):
+                KDInlineNotice(issue.message)
                 Button(L("Configure profile")) { session.selectAgentWorkspaceMode(.configure) }
+                if issue.opensAISettings { Button(L("Open AI settings")) { store.onOpenSettings?(.aiService) } }
             }
+            if session.agentInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { KDInlineNotice(L("Add the task you want the agent to perform.")) }
             if !session.hasValidAgentTokenThresholdDraft { KDInlineNotice(L("Enter a whole number from 1 to 1000000000.")) }
             if !session.hasValidAgentCostThresholdDraft { KDInlineNotice(L("Enter a three-letter uppercase currency and a positive decimal amount.")) }
             if session.agentInput.utf8.count > TaskTextLimits.inputBytes { KDInlineNotice(L("Input is too long. Split it into smaller parts; nothing was sent.")) }
@@ -69,9 +73,10 @@ struct WorkflowRunPreviewView: View {
     @ObservedObject var session: WorkspaceSession
     var body: some View {
         Section(L("Next run · current draft")) {
-            Text(session.workflowDraft.name).font(.headline).textSelection(.enabled)
+            Text(session.workflowDraft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? L("Unsaved workflow") : session.workflowDraft.name).font(.headline).textSelection(.enabled)
             Text(L("Runs the current draft, including unsaved changes. Starting a run freezes its configuration; later edits affect new runs.")).font(.caption).foregroundStyle(.secondary)
-            if let preview = try? store.workflowWorkspacePreview(session.workflowDraft) {
+            switch store.workflowWorkspaceReadiness(session.workflowDraft) {
+            case .ready(let preview):
                 Text(L("Steps") + ": \(preview.steps.count) · " + L("Time budget (seconds)") + ": \(Int(preview.plan.limits.wallTimeout))").font(.caption)
                 Text(L("Input byte limit") + ": \(preview.plan.limits.maxInputBytes) · " + L("Total output byte limit") + ": \(preview.plan.limits.maxOutputBytes)").font(.caption)
                 DisclosureGroup(L("Review ordered steps")) {
@@ -88,9 +93,10 @@ struct WorkflowRunPreviewView: View {
                     }
                 }
                 Text(L("Approvals, manual input, progress and results appear in Tasks. This preview does not verify credentials or contact a service.")).font(.caption).foregroundStyle(.secondary)
-            } else {
-                KDInlineNotice(L("Workflow could not start. Check its steps and AI configuration."))
+            case .blocked(let issue):
+                KDInlineNotice(issue.message)
                 Button(L("Edit workflow")) { session.selectWorkflowWorkspaceMode(.edit) }
+                if issue.opensAISettings { Button(L("Open AI settings")) { store.onOpenSettings?(.aiService) } }
             }
             if session.workflowInput.utf8.count > TaskTextLimits.inputBytes { KDInlineNotice(L("Input is too long. Split it into smaller parts; nothing was sent.")) }
         }
