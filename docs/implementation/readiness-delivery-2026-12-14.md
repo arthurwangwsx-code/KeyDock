@@ -48,6 +48,12 @@ Workflow逐步骤保存literal／stepInput／promptAtRun／omit绑定，缺省�
 
 实际联合验证29组182项PASS（Workbench141、Execution11、Command5、Automation13、AI12），iSpec测量`9948b26a-ae96-4e99-8081-2ed90fb8c7f8`，共享收据`run-e79df6f9a6204ed9a5c9cb828820dffd`。测试覆盖真实printf argv、loopback模型往返、NFD／NUL／空结果、默认空授权、未授权工具零intent、故障intent零handler、首次Published通知取消／退出、准确出生stamp、答案哨兵不落盘以及既有迁移／fingerprint回归。先前失败包括测试宏、旧stamp及Broker追加空对象合同的夹具遗漏；保留失败记录并补强断言，没有放宽生产约束。中英1387个UI键检查PASS。后续完整检查、准确源App原生观察及发行资格独立记录。
 
+## 准确源App与原生验收入口
+
+候选`2279a6c5cbbb262d5dcbf92811b0e60b0ca60319`的alpha.34／build34优化Preview构建PASS，iSpec测量`ec70c04a-a064-43d0-ad9c-6b13902f6c34`，共享收据`run-c73b310c506b46b1a1c69fdc6c18a601`。首次owned native进程实际完成启动并正常退出，但桌面控制器未枚举该App，因此没有将进程exit0作为UI验收通过。
+
+只读诊断确认实际App已finishedLaunching，阻塞来自控制器只列出regular App而本产品采用accessory策略；没有改动共享桌面服务或权限。验收入口仅在Preview编译、SafeSmoke、显式owned fixture及既有目录校验／lease通过后切换为regular，保留真实子进程退出收据。此入口用于窗口、表单和内容观察，正式accessory模式的焦点、实体热键及目标还原继续单列。
+
 ## 发行准备审查
 
 新增公开历史`d116f51..908da1a`共14个提交，233个最终变更文件、346个新增历史blob。审查实际覆盖47/47张新增窗口截图及图片元数据、文本新增内容和AX证据；未发现真实凭据或个人正文。当前范围只覆盖该增量，本轮后续提交和媒体还要复核。
