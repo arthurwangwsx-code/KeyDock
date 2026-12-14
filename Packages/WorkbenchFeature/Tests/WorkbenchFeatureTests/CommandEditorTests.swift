@@ -145,7 +145,7 @@ import MacAdapters
         try await withFixture { fixture in
             let store = fixture.store
             let invalid = SavedCommand(name: "Synthetic invalid", executable: "/usr/bin/printf", timeout: 0)
-            store.configuration.savedCommands.append(invalid)
+            store.updateSessionConfiguration { $0.savedCommands.append(invalid) }
             #expect((try? RunDefinitionFingerprint.reference(invalid)) == nil)
             let session = SettingsSession(store: store); session.editCommand(invalid)
             let draft = try #require(session.commandEditor)

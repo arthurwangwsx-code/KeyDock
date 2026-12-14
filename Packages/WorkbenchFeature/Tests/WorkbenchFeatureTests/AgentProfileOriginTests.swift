@@ -210,19 +210,48 @@ import MacAdapters
         }
     }
 
-    @Test func directWriterConfigurationMutationRejectsPublicationAndRestoresFile() throws {
+    @Test func directWriterConfigurationMutationIsRejectedBeforePublication() throws {
         try withStore { store, writer, file in
             let editor = WorkspaceSession(); #expect(editor.saveAgentProfile(in: store))
-            let bytes = try Data(contentsOf: file), origin = try #require(store.agentProfileOrigin(for: editor.agentProfile))
+            var nestedAccepted = false
             writer.callback = {
                 writer.callback = nil
-                store.configuration.agents[0].instructions = "Synthetic synchronous external change"
+                nestedAccepted = store.updateSessionConfiguration { $0.agents[0].instructions = "Synthetic synchronous external change" }
             }
-            editor.agentProfile.instructions = "Synthetic submitted stale edit"
-            #expect(!editor.saveAgentProfile(in: store))
-            #expect(editor.agentProfile.instructions == "Synthetic submitted stale edit")
-            #expect(store.configuration.agents.first?.instructions == "Synthetic synchronous external change")
-            #expect((try Data(contentsOf: file)) == bytes && !store.isCurrentAgentProfileOrigin(origin))
+            editor.agentProfile.instructions = "Synthetic submitted edit"
+            #expect(editor.saveAgentProfile(in: store) && !nestedAccepted)
+            #expect(store.configuration.agents.first?.instructions == "Synthetic submitted edit")
+            let persisted = try JSONDecoder().decode(AppConfiguration.self, from: Data(contentsOf: file))
+            #expect(persisted.agents == store.configuration.agents)
+            #expect(editor.agentProfileSaveState(in: store) == .saved(2))
+        }
+    }
+
+    @Test(arguments: ["settings", "workspace", "api", "shortcut"])
+    func configurationPublisherRejectsReentrantMutationThroughFeedback(path: String) throws {
+        try withStore { store, writer, file in
+            var attempts = 0, nestedAccepted = false
+            let attempt = {
+                attempts += 1
+                nestedAccepted = store.updateSessionConfiguration { $0.language = "zh-Hans" } || nestedAccepted
+                nestedAccepted = store.setLanguage("zh-Hans") || nestedAccepted
+            }
+            writer.callback = attempt
+            let subscription = store.objectWillChange.sink { attempt() }
+            defer { subscription.cancel(); writer.callback = nil }
+            var candidate = store.configuration; candidate.language = "en"
+            let accepted: Bool
+            switch path {
+            case "settings": accepted = store.commitSettingsConfiguration(candidate)
+            case "workspace": accepted = store.commitWorkspaceConfiguration(candidate)
+            case "shortcut": accepted = store.commitShortcutConfiguration(candidate)
+            default: accepted = store.saveAPIConfiguration(endpoint: "https://synthetic.invalid/v1", modelName: "synthetic-model", localHTTP: false, tokenParameter: "max_tokens", apiKey: "")
+            }
+            #expect(accepted && attempts >= 2 && !nestedAccepted)
+            let persisted = try JSONDecoder().decode(AppConfiguration.self, from: Data(contentsOf: file))
+            #expect(persisted.language == store.configuration.language && persisted.endpoint == store.configuration.endpoint)
+            #expect(store.configuration.language == (path == "api" ? "system" : "en"))
+            #expect(!store.configurationMutationInProgress)
         }
     }
 }

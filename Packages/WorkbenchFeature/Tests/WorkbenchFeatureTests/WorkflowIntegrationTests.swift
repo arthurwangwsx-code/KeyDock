@@ -9,7 +9,7 @@ import ExecutionCore
         try await withWorkflowIntegrationFixture { fixture in
             let store = fixture.store
             let command = SavedCommand(name: "Synthetic printf", executable: "/usr/bin/printf", arguments: ["%s", "  hello 世界\n"], workingDirectory: fixture.directory.path)
-            store.configuration.savedCommands = [command]
+            store.updateSessionConfiguration { $0.savedCommands = [command] }
             let definition = WorkflowDefinition(name: "Synthetic text pipeline", steps: [
                 .init(operation: .savedCommand(command.id)),
                 .init(operation: .transform(.trim), input: .previousOutput),
@@ -35,7 +35,7 @@ import ExecutionCore
             let store = fixture.store, marker = fixture.directory.appendingPathComponent("must-never-be-created")
             let input = "$(/usr/bin/touch '" + marker.path + "') ; $HOME * 'single' \"double\"\n中文🙂"
             let command = SavedCommand(name: "Synthetic bound printf", executable: "/usr/bin/printf", arguments: ["%s", "{{input}}"], workingDirectory: fixture.directory.path)
-            store.configuration.savedCommands = [command]
+            store.updateSessionConfiguration { $0.savedCommands = [command] }
             let definition = WorkflowDefinition(name: "Synthetic bound input", steps: [.init(operation: .savedCommand(command.id))])
             let runID = try #require(store.runWorkflow(definition, input: input))
             try await fixture.eventually { store.pendingApprovals.contains { $0.runID == runID } }
@@ -60,7 +60,7 @@ import ExecutionCore
         try await withWorkflowIntegrationFixture { fixture in
             let store = fixture.store, marker = fixture.directory.appendingPathComponent("denied-command-marker")
             let command = SavedCommand(name: "Synthetic denied touch", executable: "/usr/bin/touch", arguments: ["{{input}}"], workingDirectory: fixture.directory.path)
-            store.configuration.savedCommands = [command]
+            store.updateSessionConfiguration { $0.savedCommands = [command] }
             let definition = WorkflowDefinition(name: "Synthetic denied workflow", steps: [.init(operation: .savedCommand(command.id))])
             let runID = try #require(store.runWorkflow(definition, input: marker.path))
             try await fixture.eventually { store.pendingApprovals.contains { $0.runID == runID } }
@@ -83,7 +83,7 @@ import ExecutionCore
             let definition = WorkflowDefinition(name: "Synthetic frozen workflow", steps: [
                 .init(operation: .savedCommand(original.id)), .init(operation: .transform(.uppercase), input: .previousOutput)
             ])
-            store.configuration.savedCommands = [original]; store.configuration.workflows = [definition]
+            store.updateSessionConfiguration { $0.savedCommands = [original] }; store.updateSessionConfiguration { $0.workflows = [definition] }
             let firstID = try #require(store.runWorkflow(definition, input: "Original Mixed"))
             try await fixture.eventually { store.pendingApprovals.contains { $0.runID == firstID } }
             let pending = try #require(store.pendingApprovals.first { $0.runID == firstID })
@@ -112,7 +112,7 @@ import ExecutionCore
         try await withWorkflowIntegrationFixture { fixture in
             let store = fixture.store, marker = fixture.directory.appendingPathComponent("unattended-must-not-run")
             let command = SavedCommand(name: "Synthetic unattended rejection", executable: "/usr/bin/touch", arguments: ["{{input}}"], workingDirectory: fixture.directory.path)
-            store.configuration.savedCommands = [command]
+            store.updateSessionConfiguration { $0.savedCommands = [command] }
             let definition = WorkflowDefinition(name: "Synthetic unattended workflow", steps: [.init(operation: .savedCommand(command.id))])
             #expect(throws: WorkflowCompileError.self) { _ = try store.compileWorkflow(definition, interaction: false) }
             #expect(store.runWorkflow(definition, input: marker.path, interaction: false) == nil)
@@ -124,7 +124,7 @@ import ExecutionCore
         try await withWorkflowIntegrationFixture { fixture in
             let store = fixture.store
             let command = SavedCommand(name: "Synthetic invalid bound input", executable: "/usr/bin/printf", arguments: ["%s", "{{input}}"], workingDirectory: fixture.directory.path)
-            store.configuration.savedCommands = [command]
+            store.updateSessionConfiguration { $0.savedCommands = [command] }
             let definition = WorkflowDefinition(name: "Synthetic invalid binding", steps: [.init(operation: .savedCommand(command.id))])
             let runID = try #require(store.runWorkflow(definition, input: "synthetic\0suffix"))
             try await fixture.drain(runID)

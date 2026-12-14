@@ -22,7 +22,7 @@ private actor ExportCaptureGate {
             switch owner {
             case "configuration":
                 let old = fixture.store.configuration.language
-                fixture.store.configuration.language = "en"; fixture.store.configuration.language = old
+                fixture.store.updateSessionConfiguration { $0.language = "en" }; fixture.store.updateSessionConfiguration { $0.language = old }
             case "clipboard":
                 let old = fixture.store.clipboardPreferences.separator
                 fixture.store.clipboardPreferences.separator = .newline; fixture.store.clipboardPreferences.separator = old
@@ -42,7 +42,7 @@ private actor ExportCaptureGate {
             let ledgerBefore = await fixture.store.scheduleLedger.snapshots()
             let source = try await fixture.store.captureConfigurationExport(sections: Set(ConfigurationExportSection.allCases), sourceVersion: "synthetic")
             let frozen = try ConfigurationExportProjection.make(source: source, sections: Set(ConfigurationExportSection.allCases))
-            fixture.store.configuration.language = "zh-Hans"
+            fixture.store.updateSessionConfiguration { $0.language = "zh-Hans" }
             #expect(frozen.data == (try ConfigurationExportProjection.make(source: source, sections: Set(ConfigurationExportSection.allCases))).data)
             #expect(try Data(contentsOf: path) == before)
             #expect(await fixture.store.scheduleLedger.snapshots() == ledgerBefore)

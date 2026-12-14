@@ -59,7 +59,7 @@ import MacAdapters
             let disabled = try f.store.freezeAgentRunContract(off, settings: settings)
             let rate = AIRateDefinition(endpointFingerprint: AIServiceIdentity.fingerprint(settings.configuration.serviceIdentityEndpoint),
                 model: settings.configuration.model, currency: "USD", inputPerMillion: "1", outputPerMillion: "2")
-            f.store.configuration.aiRates = [rate]
+            f.store.updateSessionConfiguration { $0.aiRates = [rate] }
             #expect(try f.store.freezeAgentRunContract(off, settings: settings).fingerprint == disabled.fingerprint)
             var enabled = off; enabled.estimatedCostLimit = .init(currency: "USD", maximumAmount: "0.001")
             let contract = try f.store.freezeAgentRunContract(enabled, settings: settings)
@@ -70,7 +70,7 @@ import MacAdapters
             #expect(try RunDefinitionFingerprint.reference(enabled) != legacy)
             let repeated = try f.store.freezeAgentRunContract(enabled, settings: settings)
             #expect(repeated.fingerprint == contract.fingerprint)
-            f.store.configuration.aiRates[0].revision = UUID()
+            f.store.updateSessionConfiguration { $0.aiRates[0].revision = UUID() }
             #expect(try f.store.freezeAgentRunContract(enabled, settings: settings).fingerprint != contract.fingerprint)
             #expect(service.usageRecorder?.frozenRate?.rate == rate)
             enabled.estimatedCostLimit = nil

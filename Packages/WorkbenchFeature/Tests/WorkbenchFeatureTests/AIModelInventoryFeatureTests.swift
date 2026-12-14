@@ -30,7 +30,7 @@ private actor ControlledInventoryTransport: AIHTTPTransport {
 @Suite(.serialized) @MainActor struct AIModelInventoryFeatureTests {
     @Test func refreshIsExplicitAndDoesNotChangeModelsConfigurationOrUsage() async throws {
         let f = try RetentionFixture(); defer { Task { await f.cleanup() } }
-        f.store.configuration.endpoint = "https://synthetic.invalid/v1/chat/completions"; f.store.configuration.model = "synthetic-selected-missing-from-list"
+        f.store.updateSessionConfiguration { $0.endpoint = "https://synthetic.invalid/v1/chat/completions" }; f.store.updateSessionConfiguration { $0.model = "synthetic-selected-missing-from-list" }
         let session = SettingsSession(store:f.store), transport = ControlledInventoryTransport()
         session.pane = .aiService; session.setVisible(true)
         let before = f.store.configuration, generation = f.store.configurationExportGeneration
@@ -51,7 +51,7 @@ private actor ControlledInventoryTransport: AIHTTPTransport {
         var reads = 0
         let store = try WorkbenchModel(dataDirectory:directory,allowContextCapture:true,clipboardReader:{nil},credentialReader:{ _ in reads += 1; return "synthetic-stored-key" },credentialWriter:{_,_ in },applicationCatalog:ApplicationCatalog(roots:[]))
         defer { Task { await store.shutdownAndWait(); try? FileManager.default.removeItem(at:directory) } }
-        store.configuration.endpoint = "https://synthetic.invalid/v1/chat/completions"; store.configuration.model = "synthetic-model"
+        store.updateSessionConfiguration { $0.endpoint = "https://synthetic.invalid/v1/chat/completions" }; store.updateSessionConfiguration { $0.model = "synthetic-model" }
         let session = SettingsSession(store:store), transport = ControlledInventoryTransport()
         session.pane = .aiService; session.setVisible(true)
         let readsBefore = reads
@@ -82,7 +82,7 @@ private actor ControlledInventoryTransport: AIHTTPTransport {
         var reads = 0
         let store = try WorkbenchModel(dataDirectory:directory,allowContextCapture:true,clipboardReader:{nil},credentialReader:{ _ in reads += 1; return "synthetic-old-key" },applicationCatalog:ApplicationCatalog(roots:[]))
         defer { Task { await store.shutdownAndWait(); try? FileManager.default.removeItem(at:directory) } }
-        store.configuration.endpoint = "https://old.invalid/v1/chat/completions"
+        store.updateSessionConfiguration { $0.endpoint = "https://old.invalid/v1/chat/completions" }
         let session = SettingsSession(store:store); session.pane = .aiService; session.setVisible(true)
         session.apiKey = "synthetic-draft-key-for-old-service"
         session.endpoint = "https://new.invalid/v1/responses"
@@ -107,7 +107,7 @@ private actor ControlledInventoryTransport: AIHTTPTransport {
     }
     @Test func metadataBudgetRejectsBeforeNetworkWithoutEvictingHistory() async throws {
         let f = try RetentionFixture(limits:.init(textBytes:2_000_000)); defer { Task { await f.cleanup() } }
-        f.store.configuration.endpoint = "https://synthetic.invalid/responses"
+        f.store.updateSessionConfiguration { $0.endpoint = "https://synthetic.invalid/responses" }
         let session = SettingsSession(store:f.store), transport = ControlledInventoryTransport()
         session.pane = .aiService; session.setVisible(true)
         session.refreshModelInventory(in:f.store,client:.init(transport:transport))

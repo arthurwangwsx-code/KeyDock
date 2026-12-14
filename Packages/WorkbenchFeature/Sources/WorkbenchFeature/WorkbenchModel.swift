@@ -11,11 +11,16 @@ import MCPAdapters
 
 enum WorkbenchLifecycleError: Error { case shuttingDown }
 
+struct ConfigurationMutationToken: Equatable {
+    fileprivate let id: UUID
+    fileprivate init() { id = UUID() }
+}
+
 /// 唯一业务 Store：共享服务、配置、任务与文档；窗口导航、搜索和编辑状态由各 Session 拥有。
 @MainActor public final class WorkbenchModel: ObservableObject {
     @Published public private(set) var isShuttingDown = false
     @Published public var shortcutsUnavailable = false
-    @Published public var configuration: AppConfiguration {
+    @Published public private(set) var configuration: AppConfiguration {
         didSet {
             agentProfileRevisions.reconcile(configuration.agents)
             commandDefinitionRevisions.reconcile(configuration.savedCommands)
@@ -35,7 +40,28 @@ enum WorkbenchLifecycleError: Error { case shuttingDown }
     var commandPreparationBudgets: [UUID: CommandPreparationBudget] = [:]
     var commandEditorBudgets: [UUID: Int] = [:]
     // 必须早于writer和Published通知占位，MainActor本身不能拒绝同步回调重入。
-    var configurationMutationInProgress = false
+    private var configurationMutationOwner: ConfigurationMutationToken?
+    var configurationMutationInProgress: Bool { configurationMutationOwner != nil }
+    func beginConfigurationMutation() -> ConfigurationMutationToken? {
+        guard configurationMutationOwner == nil else { return nil }
+        let token = ConfigurationMutationToken(); configurationMutationOwner = token
+        return token
+    }
+    func endConfigurationMutation(_ token: ConfigurationMutationToken) {
+        if configurationMutationOwner == token { configurationMutationOwner = nil }
+    }
+    func publishConfiguration(_ next: AppConfiguration, mutation: ConfigurationMutationToken) throws {
+        guard configurationMutationOwner == mutation else { throw ConfigurationPublicationError.changed }
+        configuration = next
+    }
+    /// 仅用于本会话的暂停/隔离状态；持久化候选必须走设置事务。通知回调不能重入。
+    @discardableResult func updateSessionConfiguration(_ update: (inout AppConfiguration) throws -> Void) rethrows -> Bool {
+        guard let mutation = beginConfigurationMutation() else { return false }
+        defer { endConfigurationMutation(mutation) }
+        var next = configuration; try update(&next)
+        configuration = next
+        return true
+    }
     @Published public private(set) var contributionEpoch = UUID()
     @Published public private(set) var catalog: [CommandItem] = []
     @Published public private(set) var clipboardRevision: UInt64 = 0
@@ -531,7 +557,7 @@ enum WorkbenchLifecycleError: Error { case shuttingDown }
         let previousWorkspaceRuns = desktopWorkspaceGroups.keys.compactMap { taskHandles[$0] }
         cancelDesktopWorkspaceRuns()
         invalidateLauncherReplies()
-        configuration.preferences.recent[item.id] = Date(); save()
+        var next = configuration; next.preferences.recent[item.id] = Date(); _ = commitSettingsConfiguration(next)
         switch item.kind {
         case .application:
             do { try authorizeHostItem(item, caller: caller) } catch { showError(error); return }
@@ -620,21 +646,21 @@ enum WorkbenchLifecycleError: Error { case shuttingDown }
         languageApplier(configuration.language); rebuildCatalog()
     }
     @discardableResult public func setClipboardRecording(_ enabled: Bool) -> Bool {
-        guard allowContextCapture, !isShuttingDown else { return false }
+        guard allowContextCapture, !isShuttingDown, !configurationMutationInProgress else { return false }
         var next = configuration; next.clipboardEnabled = enabled
-        if !enabled { monitor.enabled = false; configuration.clipboardEnabled = false }
+        if !enabled { monitor.enabled = false; updateSessionConfiguration { $0.clipboardEnabled = false } }
         guard commitSettingsConfiguration(next) else {
-            monitor.enabled = false; configuration.clipboardEnabled = false; clipboardPauseNeedsPersistence = true
+            monitor.enabled = false; updateSessionConfiguration { $0.clipboardEnabled = false }; clipboardPauseNeedsPersistence = true
             return false
         }
         return true
     }
     @discardableResult public func saveClipboardExclusions(_ applications: [String]) -> Bool {
-        guard !isDesktopReview, !isShuttingDown else { return false }
+        guard !isDesktopReview, !isShuttingDown, !configurationMutationInProgress else { return false }
         monitor.enabled = false
         var next = configuration; next.clipboardExclusions = applications
         guard commitSettingsConfiguration(next) else {
-            configuration.clipboardEnabled = false; clipboardPauseNeedsPersistence = true
+            updateSessionConfiguration { $0.clipboardEnabled = false }; clipboardPauseNeedsPersistence = true
             return false
         }
         return true
@@ -655,8 +681,8 @@ enum WorkbenchLifecycleError: Error { case shuttingDown }
     public func refreshClipboard() { clipboardRevision &+= 1 }
     public func requestAccessibility() { guard allowContextCapture || desktopReviewAvailable else { settingsNoticeMessage = noticeKey("Context capture is disabled in isolated smoke mode"); return }; desktop.requestAccessibility() }
     public func saveAPIConfiguration(endpoint: String, modelName: String, localHTTP: Bool, tokenParameter: String, apiKey: String, modelSettings: AIModelSettings? = nil, imageSettings: AIImageSettings? = nil) -> Bool {
-        guard !configurationMutationInProgress else { return false }
-        configurationMutationInProgress = true; defer { configurationMutationInProgress = false }
+        guard let mutation = beginConfigurationMutation() else { return false }
+        defer { endConfigurationMutation(mutation) }
         invalidateModelInventories()
         guard !isDesktopReview else { desktopReviewUnavailable(); return false }
         guard allowContextCapture || apiKey.isEmpty else {
@@ -672,14 +698,20 @@ enum WorkbenchLifecycleError: Error { case shuttingDown }
             if let imageSettings { try imageSettings.validate(); next.aiImageSettings = imageSettings }
             next = try preparedApplicationActionConfiguration(preparedAIConfiguration(next))
             try persistAPIConfiguration(next, apiKey: apiKey)
-            configuration = next; applyConfigurationEffects(); settingsNoticeMessage = noticeKey("API configuration saved"); return true
+            try publishConfiguration(next, mutation: mutation); applyConfigurationEffects(); settingsNoticeMessage = noticeKey("API configuration saved"); return true
         } catch AIProviderError.invalidConfiguration { settingsNoticeMessage = noticeKey("Configure a valid API endpoint and model in Settings") }
         catch APIConfigurationPersistenceError.rollbackIncomplete { settingsNoticeMessage = noticeKey("API configuration could not be saved and rollback was incomplete. Check the saved endpoint and API key before retrying.") }
         catch { settingsNoticeMessage = noticeKey("API configuration could not be saved; active settings were preserved") }
         return false
     }
     public func credentialExists() -> Bool { guard allowContextCapture else { return false }; return (try? credentialReader(configuration.endpoint)) != nil }
-    public func removeCredential() { guard allowContextCapture else { return }; invalidateModelInventories(); do { try credentialWriter("", configuration.endpoint) } catch { settingsNoticeMessage = noticeKey("Keychain operation failed") } }
+    public func removeCredential() {
+        guard allowContextCapture, let mutation = beginConfigurationMutation() else { return }
+        defer { endConfigurationMutation(mutation) }
+        invalidateModelInventories()
+        do { try credentialWriter("", configuration.endpoint) }
+        catch { settingsNoticeMessage = noticeKey("Keychain operation failed") }
+    }
     @discardableResult public func saveCommand(_ command: SavedCommand) -> Bool {
         guard !configurationMutationInProgress else { return false }
         do { try command.validate() }

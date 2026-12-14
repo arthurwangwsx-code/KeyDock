@@ -70,7 +70,7 @@ import MacAdapters
             credentialReader: { _ in credentialReads += 1; throw CocoaError(.fileReadUnknown) }, credentialWriter: { _, _ in },
             applicationCatalog: ApplicationCatalog(roots: []), languageApplier: { _ in })
         defer { store.shutdown(); try? FileManager.default.removeItem(at: directory) }
-        store.configuration.endpoint = "https://synthetic.invalid/v1"; store.configuration.model = "synthetic-model"
+        store.updateSessionConfiguration { $0.endpoint = "https://synthetic.invalid/v1" }; store.updateSessionConfiguration { $0.model = "synthetic-model" }
         let settings = try store.resolveAISettings(scene: .agent, override: .init(), requiresTools: true)
         #expect(throws: (any Error).self) { try store.provider(settings: settings) }
         #expect(credentialReads == 1); credentialReads = 0

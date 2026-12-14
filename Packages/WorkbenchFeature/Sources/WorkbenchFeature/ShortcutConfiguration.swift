@@ -35,9 +35,9 @@ extension WorkbenchModel {
         return commitShortcutConfiguration(next)
     }
     @discardableResult func commitShortcutConfiguration(_ input: AppConfiguration) -> Bool {
-        guard !configurationMutationInProgress else { return false }
-        configurationMutationInProgress = true; defer { configurationMutationInProgress = false }
-        if isDesktopReview { return commitDesktopReviewConfiguration(input) }
+        guard let mutation = beginConfigurationMutation() else { return false }
+        defer { endConfigurationMutation(mutation) }
+        if isDesktopReview { return commitDesktopReviewConfiguration(input, mutation: mutation) }
         let generation = configurationExportGeneration
         let next: AppConfiguration
         do { next = try preparedApplicationActionConfiguration(preparedAIConfiguration(input)) }
@@ -68,7 +68,7 @@ extension WorkbenchModel {
             try configurationWriter(bytes, url)
             try validatePreparedApplicationActionConfiguration(next)
             guard configurationExportGeneration == generation else { throw ConfigurationPublicationError.changed }
-            configuration = next; applyConfigurationEffects(); settingsNoticeMessage = .none
+            try publishConfiguration(next, mutation: mutation); applyConfigurationEffects(); settingsNoticeMessage = .none
             return true
         } catch {
             var rollbackIncomplete = (error as? HotkeyRegistrationError)?.restorationFailed == true
@@ -94,6 +94,7 @@ extension WorkbenchModel {
         }
     }
     public func retryShortcuts() {
+        guard !configurationMutationInProgress else { return }
         guard !isDesktopReview || desktopReviewAvailable else { desktopReviewUnavailable(); return }
         guard !isShuttingDown else { return }
         do {

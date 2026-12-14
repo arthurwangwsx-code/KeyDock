@@ -51,7 +51,7 @@ import MCPAdapters
             var agent = AgentDefinition(); agent.name = "Synthetic referencing agent"
             if toolOnly { agent.allowedMCPToolNames = [MCPToolReference.prefix(source.id) + "0123456789abcdef"] }
             else { agent.allowedMCPServerIDs = [source.id] }
-            f.store.configuration.agents = [agent]
+            f.store.updateSessionConfiguration { $0.agents = [agent] }
             let writes = relay.writes, review = try await f.store.reviewSourceRemoval(.mcpServer(source.id))
             #expect(review.dependencies.map(\.objectID) == [agent.id])
             do { try await f.store.removeSource(review, isCurrent: { true }); Issue.record("Referenced source was removed") }
@@ -83,7 +83,7 @@ import MCPAdapters
             let token = try #require(f.store.beginTextContextImport(session))
             #expect(f.store.commitTextContext("Synthetic imported text", kind: .mcpResource, name: "Synthetic resource", session: session, token: token, mcpSourceID: source.id))
             let captured = session.toolsInput
-            f.store.configuration.aiActions = [.init(name: "Synthetic summary", prompt: "Synthetic prompt")]
+            f.store.updateSessionConfiguration { $0.aiActions = [.init(name: "Synthetic summary", prompt: "Synthetic prompt")] }
             let action = try #require(f.store.configuration.aiActions.first)
             let draft = try #require(f.store.createToolsDraft(actionID: action.id, session: session)), revision = draft.revision
             var history = RunningTaskItem(id: UUID(), title: "Synthetic retained history", state: .completed)

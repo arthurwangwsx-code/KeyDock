@@ -75,11 +75,11 @@ import AutomationCore
                 reasoning: .low, maxOutputTokens: 2048), allowsUnverifiedReasoning: true,
                 reasoningServiceFingerprint: AIServiceIdentity.fingerprint(URL(string: f.store.configuration.endpoint)!))
             settings.scenes[AIScene.summary.rawValue] = .init(model: "synthetic-summary-model", reasoning: .high, maxOutputTokens: 4096)
-            f.store.configuration.aiModelSettings = settings
+            f.store.updateSessionConfiguration { $0.aiModelSettings = settings }
             let draft = f.store.createDraft(input: "Synthetic frozen input")
             let id = try #require(f.store.runAI(action: action, draft: draft))
-            f.store.configuration.model = "changed-after-admission"
-            f.store.configuration.aiModelSettings.scenes[AIScene.summary.rawValue] = .init(model: "changed-after-admission", reasoning: .none)
+            f.store.updateSessionConfiguration { $0.model = "changed-after-admission" }
+            f.store.updateSessionConfiguration { $0.aiModelSettings.scenes[AIScene.summary.rawValue] = .init(model: "changed-after-admission", reasoning: .none) }
             try await f.drain(id)
             let task = try #require(f.store.tasks.first { $0.id == id })
             #expect(task.status == .completed && task.modelName == "synthetic-summary-model")
@@ -100,7 +100,7 @@ import AutomationCore
     }
     @Test func unsupportedReasoningRejectsBeforeReceiptsAndNetwork() async throws {
         try await withStoreHTTPFixture(path: "request-settings") { f in
-            f.store.configuration.aiModelSettings.defaults.reasoning = .high
+            f.store.updateSessionConfiguration { $0.aiModelSettings.defaults.reasoning = .high }
             let draft = f.store.createDraft(input: "Synthetic rejected input")
             #expect(f.store.runAI(action: f.action, draft: draft) == nil)
             let stats = try await f.server.stats()
@@ -112,11 +112,11 @@ import AutomationCore
         let f = try RetentionFixture()
         do {
             let store = f.store
-            store.configuration.endpoint = "https://synthetic.invalid/chat/completions"; store.configuration.model = "synthetic-A"
+            store.updateSessionConfiguration { $0.endpoint = "https://synthetic.invalid/chat/completions" }; store.updateSessionConfiguration { $0.model = "synthetic-A" }
             let action = AIActionPreset(name: "Synthetic", prompt: "Synthetic")
-            store.configuration.aiActions = [action]
+            store.updateSessionConfiguration { $0.aiActions = [action] }
             let workflow = WorkflowDefinition(name: "Synthetic workflow", steps: [.init(operation: .aiAction(action.id))])
-            store.configuration.workflows = [workflow]
+            store.updateSessionConfiguration { $0.workflows = [workflow] }
             store.rebuildCatalog()
             let approved = try store.scheduleFingerprint(workflow.id)
             let itemID = "ai." + action.id.uuidString
@@ -166,11 +166,11 @@ import AutomationCore
         try await withStoreHTTPFixture(path: readOnly ? "agent" : "proposal") { f in
             let scene = readOnly ? AIScene.readOnlyAgent : .commandProposal
             let model = readOnly ? "synthetic-readonly-model" : "synthetic-proposal-model"
-            f.store.configuration.aiModelSettings.scenes[scene.rawValue] = .init(model: model)
+            f.store.updateSessionConfiguration { $0.aiModelSettings.scenes[scene.rawValue] = .init(model: model) }
             let draft = f.store.createDraft(input: "Synthetic explicit auxiliary input")
             if readOnly { f.store.runReadOnlyAgent(draft: draft) } else { f.store.generateCommandProposal(draft: draft) }
             let id = try #require(f.store.tasks.first?.id)
-            f.store.configuration.aiModelSettings.scenes[scene.rawValue] = .init(model: "changed-after-start")
+            f.store.updateSessionConfiguration { $0.aiModelSettings.scenes[scene.rawValue] = .init(model: "changed-after-start") }
             try await f.drain(id)
             let task = try #require(f.store.tasks.first { $0.id == id })
             #expect(task.modelName == model && task.status == (readOnly ? .completed : .draftReady))

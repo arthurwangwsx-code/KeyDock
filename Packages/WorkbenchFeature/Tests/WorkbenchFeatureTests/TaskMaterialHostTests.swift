@@ -46,7 +46,7 @@ private final class MaterialDeleteFault: @unchecked Sendable {
         let store = fixture.store
         if !store.taskMaterialFence.current.enabled { #expect(store.setTaskMaterialRetention(true)) }
         let definition = WorkflowDefinition(name: "Synthetic material source", steps: [.init(operation: .transform(.trim))])
-        store.configuration.workflows.append(definition)
+        store.updateSessionConfiguration { $0.workflows.append(definition) }
         let id = try #require(store.runWorkflow(definition, input: input)); try await fixture.drain(id)
         return id
     }
@@ -154,7 +154,7 @@ private final class MaterialDeleteFault: @unchecked Sendable {
         try await withWorkflowIntegrationFixture { fixture in
             let first = try await run(fixture), handle = try await save(fixture, id: first), store = fixture.store
             let definition = WorkflowDefinition(name: "Synthetic running capture", steps: [.init(operation: .manualInput)])
-            store.configuration.workflows.append(definition)
+            store.updateSessionConfiguration { $0.workflows.append(definition) }
             let second = try #require(store.runWorkflow(definition, input: "second exact input"))
             try await fixture.eventually { store.pendingWorkflowInputs.contains { $0.runID == second } }
             let capture = try #require(store.taskMaterialCaptures[second])

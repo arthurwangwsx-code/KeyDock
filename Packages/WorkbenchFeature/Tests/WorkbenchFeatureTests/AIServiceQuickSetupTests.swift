@@ -7,7 +7,7 @@ import MacAdapters
 @Suite(.serialized) @MainActor struct AIServiceQuickSetupTests {
     @Test func emptyConfigurationGetsDraftOnlyOpenAIPreset() async throws {
         let f = try RetentionFixture(); defer { Task { await f.cleanup() } }
-        f.store.configuration.endpoint = ""; f.store.configuration.model = ""
+        f.store.updateSessionConfiguration { $0.endpoint = "" }; f.store.updateSessionConfiguration { $0.model = "" }
         let session = SettingsSession(store: f.store)
         #expect(session.endpoint == AIServicePreset.openAIEndpoint)
         #expect(session.modelName.isEmpty && f.store.configuration.endpoint.isEmpty)
@@ -18,7 +18,7 @@ import MacAdapters
     @Test func existingOfficialResponsesAndCompatibleEndpointsArePreserved() async throws {
         let f = try RetentionFixture(); defer { Task { await f.cleanup() } }
         for endpoint in ["https://api.openai.com/v1/responses", "https://compatible.invalid/v1/chat/completions"] {
-            f.store.configuration.endpoint = endpoint; f.store.configuration.model = "existing-model"
+            f.store.updateSessionConfiguration { $0.endpoint = endpoint }; f.store.updateSessionConfiguration { $0.model = "existing-model" }
             let session = SettingsSession(store: f.store)
             #expect(session.endpoint == endpoint && session.modelName == "existing-model")
         }
@@ -26,8 +26,8 @@ import MacAdapters
 
     @Test func serviceSwitchClearsOldDraftAndPreservesCommittedConfiguration() async throws {
         let f = try RetentionFixture(); defer { Task { await f.cleanup() } }
-        f.store.configuration.endpoint = "https://old.invalid/v1/chat/completions"
-        f.store.configuration.model = "old-model"
+        f.store.updateSessionConfiguration { $0.endpoint = "https://old.invalid/v1/chat/completions" }
+        f.store.updateSessionConfiguration { $0.model = "old-model" }
         let session = SettingsSession(store: f.store)
         session.apiKey = "synthetic-only"
         session.modelInventory = .init(models: [.init("old-model")])
@@ -54,7 +54,7 @@ import MacAdapters
 
     @Test func quickSaveRequiresKeyForOfficialAndSupportsCompatibleAnonymous() async throws {
         let f = try RetentionFixture(); defer { Task { await f.cleanup() } }
-        f.store.configuration.endpoint = ""; f.store.configuration.model = ""
+        f.store.updateSessionConfiguration { $0.endpoint = "" }; f.store.updateSessionConfiguration { $0.model = "" }
         let session = SettingsSession(store: f.store)
         session.modelName = "synthetic-model"
         #expect(!session.canSaveQuickAIConfiguration(in: f.store))
@@ -74,7 +74,7 @@ import MacAdapters
             credentialReader: { credentials[$0] }, credentialWriter: { key, account in credentials[account] = key.isEmpty ? nil : key },
             applicationCatalog: ApplicationCatalog(roots: []))
         defer { Task { await store.shutdownAndWait(); try? FileManager.default.removeItem(at: directory) } }
-        store.configuration.endpoint = ""; store.configuration.model = ""
+        store.updateSessionConfiguration { $0.endpoint = "" }; store.updateSessionConfiguration { $0.model = "" }
         let session = SettingsSession(store: store)
         session.apiKey = "synthetic-openai-key"
         session.modelName = AIModelCatalog.models.first { $0.recommended && !$0.deprecated }!.id

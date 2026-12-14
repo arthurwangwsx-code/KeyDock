@@ -184,7 +184,7 @@ private actor ContextImportProbe {
         }
         let store = fixture.store, session = WorkspaceSession()
         let source = MCPServerConfiguration(name:"Synthetic selected server",stdio:.init(executable:"/usr/bin/python3",arguments:["-I","-S","-u",try #require(script).path],workingDirectory:fixture.directory.path),enabled:true,protocolVersion:version)
-        store.configuration.mcpServers = [source]
+        store.updateSessionConfiguration { $0.mcpServers = [source] }
         store.connectMCP(source.id)
         try await storeEventually { !store.mcpBusy }
         store.browseMCPResources(source.id)

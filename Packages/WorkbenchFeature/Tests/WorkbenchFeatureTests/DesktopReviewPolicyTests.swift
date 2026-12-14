@@ -269,8 +269,8 @@ private final class ReviewReadProbe: @unchecked Sendable {
             let store = try f.open(), marker = f.parent.appendingPathComponent("command-must-not-run")
             let command = SavedCommand(name: "Synthetic forbidden CLI", executable: "/usr/bin/touch", arguments: [marker.path], workingDirectory: f.parent.path)
             let action = AIActionPreset(name: "Synthetic forbidden AI", prompt: "Synthetic prompt")
-            store.configuration.savedCommands = [command]; store.configuration.aiActions = [action]
-            store.configuration.endpoint = server.endpoint("stream"); store.configuration.model = "synthetic"; store.configuration.localHTTP = true
+            store.updateSessionConfiguration { $0.savedCommands = [command] }; store.updateSessionConfiguration { $0.aiActions = [action] }
+            store.updateSessionConfiguration { $0.endpoint = server.endpoint("stream") }; store.updateSessionConfiguration { $0.model = "synthetic" }; store.updateSessionConfiguration { $0.localHTTP = true }
             #expect(throws: DesktopReviewError.unavailable) { try store.provider() }
             #expect(store.runCommand(command) == nil && store.runAgent(AgentDefinition(), input: "Synthetic input") == nil)
             #expect(store.runWorkflow(.init(name: "Synthetic workflow", steps: [.init(operation: .savedCommand(command.id))]), input: "Synthetic") == nil)
@@ -289,7 +289,7 @@ private final class ReviewReadProbe: @unchecked Sendable {
             let store = try f.open(), transport = ReviewTransportProbe()
             let source = MCPServerConfiguration(name: "Synthetic source", endpoint: URL(string: "https://synthetic.invalid/mcp")!, enabled: true)
             let client = try MCPHTTPClient(configuration: source, transport: transport)
-            store.configuration.mcpServers = [source]; store.mcpClients[source.id] = client
+            store.updateSessionConfiguration { $0.mcpServers = [source] }; store.mcpClients[source.id] = client
             #expect(throws: DesktopReviewError.unavailable) { try store.makeMCPClient(source) }
             await #expect(throws: DesktopReviewError.unavailable) { try await store.discoverMCP(client) }
             let session = WorkspaceSession()

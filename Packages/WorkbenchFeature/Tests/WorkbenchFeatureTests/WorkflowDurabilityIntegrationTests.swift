@@ -27,7 +27,7 @@ private final class WorkflowParentWriteFault: @unchecked Sendable {
                 SavedCommand(name: "Synthetic B", executable: "/usr/bin/false", arguments: [], workingDirectory: fixture.directory.path),
                 SavedCommand(name: "Synthetic C", executable: "/usr/bin/touch", arguments: [marker.path], workingDirectory: fixture.directory.path)
             ]
-            store.configuration.savedCommands = commands
+            store.updateSessionConfiguration { $0.savedCommands = commands }
             let definition = WorkflowDefinition(name: "Synthetic durable A B C", steps: commands.map { .init(operation: .savedCommand($0.id)) })
             let id = try #require(store.runWorkflow(definition, input: "Synthetic input"))
             try await fixture.drain(id)
@@ -56,7 +56,7 @@ private final class WorkflowParentWriteFault: @unchecked Sendable {
             let store = fixture.store, first = fixture.directory.appendingPathComponent("synthetic-first"),
                 later = fixture.directory.appendingPathComponent("synthetic-later")
             let commands = [first, later].map { SavedCommand(name: "Synthetic marker", executable: "/usr/bin/touch", arguments: [$0.path], workingDirectory: fixture.directory.path) }
-            store.configuration.savedCommands = commands
+            store.updateSessionConfiguration { $0.savedCommands = commands }
             let definition = WorkflowDefinition(name: "Synthetic EIO", steps: commands.map { .init(operation: .savedCommand($0.id)) })
             fault.arm(failAt)
             let id = try #require(store.runWorkflow(definition, input: "Synthetic"))

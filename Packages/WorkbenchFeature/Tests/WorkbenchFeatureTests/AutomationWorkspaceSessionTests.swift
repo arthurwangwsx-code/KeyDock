@@ -42,11 +42,11 @@ import MacAdapters
         await fixture.stopAutomaticWork()
         do {
             let store = fixture.store
-            store.configuration.endpoint = "https://synthetic.invalid/v1/chat/completions"
-            store.configuration.model = "synthetic-global"
-            store.configuration.aiModelSettings.scenes[AIScene.agent.rawValue] = .init(model: "synthetic-agent-scene", maxOutputTokens: 512)
-            store.configuration.aiModelSettings.scenes[AIScene.translation.rawValue] = .init(model: "synthetic-translation-scene")
-            store.configuration.aiModelSettings.scenes[AIScene.workflow.rawValue] = .init(model: "synthetic-workflow-scene", maxOutputTokens: 3072)
+            store.updateSessionConfiguration { $0.endpoint = "https://synthetic.invalid/v1/chat/completions" }
+            store.updateSessionConfiguration { $0.model = "synthetic-global" }
+            store.updateSessionConfiguration { $0.aiModelSettings.scenes[AIScene.agent.rawValue] = .init(model: "synthetic-agent-scene", maxOutputTokens: 512) }
+            store.updateSessionConfiguration { $0.aiModelSettings.scenes[AIScene.translation.rawValue] = .init(model: "synthetic-translation-scene") }
+            store.updateSessionConfiguration { $0.aiModelSettings.scenes[AIScene.workflow.rawValue] = .init(model: "synthetic-workflow-scene", maxOutputTokens: 3072) }
             var agent = AgentDefinition(); agent.name = "Synthetic preview"
             #expect(try store.agentWorkspacePreview(agent).settings.configuration.model == "synthetic-agent-scene")
             agent.modelOptions = .init(model: "synthetic-agent-override", maxOutputTokens: 1024)
@@ -56,12 +56,12 @@ import MacAdapters
             first.scene = .translation
             var second = AIActionPreset(name: "Synthetic overridden action", prompt: "Second synthetic prompt")
             second.modelOptions = .init(model: "synthetic-step-override", maxOutputTokens: 2048)
-            store.configuration.aiActions = [first, second]
+            store.updateSessionConfiguration { $0.aiActions = [first, second] }
             let workflow = WorkflowDefinition(name: "Synthetic preview workflow", steps: [
                 .init(operation: .aiAction(first.id), input: .literal("Synthetic fixed input")),
                 .init(operation: .aiAction(second.id), input: .previousOutput)
             ])
-            store.configuration.workflows = [workflow]
+            store.updateSessionConfiguration { $0.workflows = [workflow] }
             let preview = try store.workflowWorkspacePreview(workflow)
             #expect(preview.steps.map { $0.settings?.configuration.model } == ["synthetic-workflow-scene", "synthetic-step-override"])
             #expect(preview.steps.map { $0.settings?.configuration.maxOutputTokens } == [3072, 2048])
@@ -105,7 +105,7 @@ import MacAdapters
         try await withWorkflowIntegrationFixture { fixture in
             let store = fixture.store, session = WorkspaceSession(), editor = ScheduleEditorSession()
             let workflow = WorkflowDefinition(name: "Synthetic plan workflow", steps: [.init(operation: .transform(.trim), input: .literal("fixed"))])
-            store.configuration.workflows = [workflow]
+            store.updateSessionConfiguration { $0.workflows = [workflow] }
             #expect(await store.addSchedule(name: "Synthetic plan", workflowID: workflow.id, trigger: .interval(seconds: 3600)))
             let saved = try #require(store.schedules.first)
             editor.edit(saved); editor.name = "Synthetic pending rename"
@@ -146,7 +146,7 @@ import MacAdapters
         try await withWorkflowIntegrationFixture { fixture in
             let editor = ScheduleEditorSession()
             let workflow = WorkflowDefinition(name: "Synthetic never scheduled", steps: [.init(operation: .transform(.trim), input: .literal("fixed"))])
-            fixture.store.configuration.workflows = [workflow]
+            fixture.store.updateSessionConfiguration { $0.workflows = [workflow] }
             editor.name = "Synthetic cancelled plan"; editor.workflowID = workflow.id
             editor.save(in: fixture.store); editor.beginShutdown()
             await editor.shutdownAndWait()
@@ -159,7 +159,7 @@ import MacAdapters
         try await withWorkflowIntegrationFixture { fixture in
             let editor = ScheduleEditorSession()
             let workflow = WorkflowDefinition(name: "Synthetic saved plan workflow", steps: [.init(operation: .transform(.trim), input: .literal("fixed"))])
-            fixture.store.configuration.workflows = [workflow]
+            fixture.store.updateSessionConfiguration { $0.workflows = [workflow] }
             editor.name = "Synthetic accepted plan"; editor.workflowID = workflow.id
             editor.save(in: fixture.store); await editor.waitForOperations()
             let saved = try #require(fixture.store.schedules.first)
@@ -171,9 +171,9 @@ import MacAdapters
     @Test func disabledOrInvalidSavedCommandsBlockPreviewWithoutDispatch() async throws {
         try await withWorkflowIntegrationFixture { fixture in
             let store = fixture.store
-            store.configuration.endpoint = "https://synthetic.invalid/v1/chat/completions"; store.configuration.model = "synthetic-model"
+            store.updateSessionConfiguration { $0.endpoint = "https://synthetic.invalid/v1/chat/completions" }; store.updateSessionConfiguration { $0.model = "synthetic-model" }
             let command = SavedCommand(name: "Synthetic selected command", executable: "/usr/bin/true", workingDirectory: fixture.directory.path)
-            store.configuration.savedCommands = [command]
+            store.updateSessionConfiguration { $0.savedCommands = [command] }
             var agent = AgentDefinition(); agent.allowedCommandIDs = [command.id]
             let workflow = WorkflowDefinition(name: "Synthetic selected command workflow", steps: [.init(operation: .savedCommand(command.id))])
             _ = try store.agentWorkspacePreview(agent); _ = try store.workflowWorkspacePreview(workflow)
@@ -181,7 +181,7 @@ import MacAdapters
             #expect(throws: (any Error).self) { try store.agentWorkspacePreview(agent) }
             #expect(throws: (any Error).self) { try store.workflowWorkspacePreview(workflow) }
             #expect(store.setContributionEnabled(true, id: BuiltinContributionID.commands))
-            store.configuration.savedCommands[0].executable = "relative-command"
+            store.updateSessionConfiguration { $0.savedCommands[0].executable = "relative-command" }
             #expect(throws: (any Error).self) { try store.agentWorkspacePreview(agent) }
             await fixture.assertNoExecution()
         }

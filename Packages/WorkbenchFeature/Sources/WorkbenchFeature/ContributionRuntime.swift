@@ -178,7 +178,7 @@ extension WorkbenchModel {
     }
     private func recordContributionSelection(_ id:String,supersedesDesktop:Bool) {
         if supersedesDesktop { cancelDesktopWorkspaceRuns(); invalidateLauncherReplies() }
-        configuration.preferences.recent[id] = Date(); save()
+        var next = configuration; next.preferences.recent[id] = Date(); _ = commitSettingsConfiguration(next)
     }
     func recordPreparedCommandSelection(_ id: UUID) { recordContributionSelection("command." + id.uuidString, supersedesDesktop: false) }
     func contributionUnavailable() {

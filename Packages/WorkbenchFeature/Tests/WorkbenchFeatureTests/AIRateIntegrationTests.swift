@@ -91,7 +91,7 @@ private actor UsageRestoreReadProbe {
         try await withStoreHTTPFixture(path: "usage") { fixture in
             let store = fixture.store
             var second = AIActionPreset(name: "Synthetic second model", prompt: "Use only synthetic input.")
-            second.modelOverride = "synthetic-other-model"; store.configuration.aiActions.append(second)
+            second.modelOverride = "synthetic-other-model"; store.updateSessionConfiguration { $0.aiActions.append(second) }
             _ = try addRate(store, currency: "USD", input: "2", output: "4")
             _ = try addRate(store, model: second.modelOverride, currency: "EUR", input: "1", output: "1")
             let flow = WorkflowDefinition(name: "Synthetic priced workflow", steps: [.init(operation: .aiAction(fixture.action.id)), .init(operation: .aiAction(second.id), input: .previousOutput)])

@@ -27,7 +27,7 @@ import CommandCore
     }
     @Test func concurrentRunsUseSeparateRecordersAndCostTotals() async throws {
         try await withStoreHTTPFixture(path: "agent") { f in
-            f.store.configuration.aiRates = [try rate(f.store)]
+            try f.store.updateSessionConfiguration { $0.aiRates = [try rate(f.store)] }
             var definition = AgentDefinition(); definition.estimatedCostLimit = .init(currency: "USD", maximumAmount: "0.000014")
             let first = try #require(f.store.runAgent(definition, input: "Synthetic independent first"))
             let second = try #require(f.store.runAgent(definition, input: "Synthetic independent second"))
@@ -42,12 +42,12 @@ import CommandCore
     }
     @Test func pendingApprovalKeepsFrozenCostAndLateApprovalAfterPauseDoesNothing() async throws {
         try await withStoreHTTPFixture(path: "agent-command") { f in
-            let originalRate = try rate(f.store); f.store.configuration.aiRates = [originalRate]
+            let originalRate = try rate(f.store); f.store.updateSessionConfiguration { $0.aiRates = [originalRate] }
             let command = SavedCommand(name: "Synthetic fee approval", executable: "/usr/bin/printf", arguments: ["%s","synthetic"], workingDirectory: f.directory.path)
-            f.store.configuration.savedCommands = [command]
+            f.store.updateSessionConfiguration { $0.savedCommands = [command] }
             var definition = AgentDefinition(); definition.allowedCommandIDs = [command.id]
             definition.estimatedCostLimit = .init(currency: "USD", maximumAmount: "1")
-            f.store.configuration.agents = [definition]
+            f.store.updateSessionConfiguration { $0.agents = [definition] }
             let id = try #require(f.store.runAgent(definition, input: "Synthetic frozen fee approval"))
             try await storeEventually { f.store.pendingApprovals.contains { $0.runID == id } }
             let approval = try #require(f.store.pendingApprovals.first { $0.runID == id })
@@ -67,12 +67,12 @@ import CommandCore
     func unsavedCostLimitStopsBeforeToolAndPersistsWithoutRepricing(_ path: String) async throws {
         try await withStoreHTTPFixture(path: path) { f in
             if path.hasPrefix("responses") {
-                f.store.configuration.aiModelSettings.defaults.requestProtocol = .responses
-                f.store.configuration.aiModelSettings.defaults.reasoning = .low
-                f.store.configuration.aiModelSettings.allowsUnverifiedReasoning = true
-                f.store.configuration.aiModelSettings.reasoningServiceFingerprint = AIServiceIdentity.fingerprint(URL(string: f.store.configuration.endpoint)!)
+                f.store.updateSessionConfiguration { $0.aiModelSettings.defaults.requestProtocol = .responses }
+                f.store.updateSessionConfiguration { $0.aiModelSettings.defaults.reasoning = .low }
+                f.store.updateSessionConfiguration { $0.aiModelSettings.allowsUnverifiedReasoning = true }
+                f.store.updateSessionConfiguration { $0.aiModelSettings.reasoningServiceFingerprint = AIServiceIdentity.fingerprint(URL(string: f.store.configuration.endpoint)!) }
             }
-            let frozenRate = try rate(f.store); f.store.configuration.aiRates = [frozenRate]
+            let frozenRate = try rate(f.store); f.store.updateSessionConfiguration { $0.aiRates = [frozenRate] }
             var definition = AgentDefinition(); definition.estimatedCostLimit = .init(currency: "USD", maximumAmount: "0.000014")
             let id = try #require(f.store.runAgent(definition, input: "Synthetic cost threshold"))
             try await f.drain(id)
@@ -84,7 +84,7 @@ import CommandCore
             #expect(receipt.runAttempt == nil && receipt.runEstimatedCostBudget == task.runEstimatedCostBudget)
             let raw = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: f.directory.appendingPathComponent("ai-invocations/invocations.json"))) as? [String: Any])
             #expect(raw["version"] as? Int == 4)
-            f.store.configuration.aiRates = []
+            f.store.updateSessionConfiguration { $0.aiRates = [] }
             let ticket = f.store.captureUsageRestoreRead()
             f.store.tasks.removeAll { $0.id == id }; f.store.restoreAIReceipt(receipt, usageRead: ticket)
             #expect(f.store.tasks.first { $0.id == id }?.runEstimatedCostBudget == task.runEstimatedCostBudget)
@@ -113,16 +113,16 @@ import CommandCore
             for mode in 0...4 {
                 var changed = valid
                 switch mode {
-                case 0: f.store.configuration.aiRates = []
-                case 1: f.store.configuration.aiRates = [valid, valid]
-                case 2: changed.currency = "EUR"; f.store.configuration.aiRates = [changed]
-                case 3: changed.model += "-other"; f.store.configuration.aiRates = [changed]
-                default: changed.enabled = false; f.store.configuration.aiRates = [changed]
+                case 0: f.store.updateSessionConfiguration { $0.aiRates = [] }
+                case 1: f.store.updateSessionConfiguration { $0.aiRates = [valid, valid] }
+                case 2: changed.currency = "EUR"; f.store.updateSessionConfiguration { $0.aiRates = [changed] }
+                case 3: changed.model += "-other"; f.store.updateSessionConfiguration { $0.aiRates = [changed] }
+                default: changed.enabled = false; f.store.updateSessionConfiguration { $0.aiRates = [changed] }
                 }
                 #expect(f.store.runAgent(definition, input: "Synthetic rejected rate") == nil)
             }
             let before = try await f.server.stats(); #expect(before["post_requests"] == 0 && f.store.tasks.isEmpty)
-            f.store.configuration.aiRates = [valid]
+            f.store.updateSessionConfiguration { $0.aiRates = [valid] }
             let id = try #require(f.store.runAgent(definition, input: "Synthetic missing usage")); try await f.drain(id)
             let task = try #require(f.store.tasks.first { $0.id == id })
             #expect(task.status == .paused && task.runCostPauseReason == .usageUnavailable)
@@ -138,17 +138,17 @@ import CommandCore
             clipboardWriter: { _ in Issue.record("No clipboard operation") }, clipboardChangeCount: { 0 }, clipboardReader: { nil },
             credentialReader: { _ in
                 reads += 1
-                target?.configuration.aiRates[0].inputPerMillion = "99"
-                target?.configuration.aiRates[0].revision = UUID()
+                target?.updateSessionConfiguration { $0.aiRates[0].inputPerMillion = "99" }
+                target?.updateSessionConfiguration { $0.aiRates[0].revision = UUID() }
                 return ""
             }, credentialWriter: { _, _ in Issue.record("No credential writes") }, applicationCatalog: ApplicationCatalog(roots: []), languageApplier: { _ in })
         target = store
         do {
-            store.configuration.endpoint = "https://synthetic.invalid/v1/chat/completions"; store.configuration.model = "synthetic-store-model"
+            store.updateSessionConfiguration { $0.endpoint = "https://synthetic.invalid/v1/chat/completions" }; store.updateSessionConfiguration { $0.model = "synthetic-store-model" }
             var definition = AgentDefinition(); definition.estimatedCostLimit = .init(currency: "USD", maximumAmount: "1")
             #expect(store.runAgent(definition, input: "Synthetic missing rate preflight") == nil && reads == 0)
             let settings = try store.resolveAISettings(scene: .agent, requiresTools: true), original = try rate(store)
-            store.configuration.aiRates = [original]
+            store.updateSessionConfiguration { $0.aiRates = [original] }
             let contract = try store.freezeAgentRunContract(definition, settings: settings)
             let service = try store.provider(settings: settings, contract: contract)
             #expect(reads == 1 && service.usageRecorder?.frozenRate?.rate == original && service.usageRecorder?.frozenRate == contract.frozenRate)

@@ -23,7 +23,7 @@ import MacAdapters
             for (endpoint, model, local) in [("", "", false), ("https://synthetic.invalid/chat/completions", " ", false),
                 ("http://synthetic.invalid/chat/completions", "synthetic", true),
                 ("https://synthetic.invalid/chat/completions#fragment", "synthetic", false)] {
-                store.configuration.endpoint = endpoint; store.configuration.model = model; store.configuration.localHTTP = local
+                store.updateSessionConfiguration { $0.endpoint = endpoint }; store.updateSessionConfiguration { $0.model = model }; store.updateSessionConfiguration { $0.localHTTP = local }
                 #expect(!store.hasValidAIConfiguration() && !store.canRunAIFromInput(draft))
                 #expect(store.runAIFromInput(draft) == nil && store.tasks.isEmpty)
                 #expect(draft.input == "Synthetic text kept while configuring" && draft.revision == revision && draft.latestRunID == nil)
@@ -36,20 +36,20 @@ import MacAdapters
         try withStore { store, reads in
             let draft = store.createDraft(input: "Synthetic model override"), before = reads()
             let index = try #require(store.configuration.aiActions.firstIndex { $0.id == draft.actionID })
-            store.configuration.endpoint = "https://synthetic.invalid/chat/completions"; store.configuration.model = ""
+            store.updateSessionConfiguration { $0.endpoint = "https://synthetic.invalid/chat/completions" }; store.updateSessionConfiguration { $0.model = "" }
             #expect(!store.canRunAIFromInput(draft))
-            store.configuration.aiActions[index].modelOverride = "synthetic-override"
+            store.updateSessionConfiguration { $0.aiActions[index].modelOverride = "synthetic-override" }
             #expect(store.canRunAIFromInput(draft) && store.hasValidAIConfiguration(modelOverride: "synthetic-override"))
             #expect(!store.hasValidAIConfiguration() && !store.hasValidAIConfiguration(modelOverride: String(repeating: "x", count: 257)))
-            store.configuration.endpoint = "http://127.0.0.1:1/chat/completions"
+            store.updateSessionConfiguration { $0.endpoint = "http://127.0.0.1:1/chat/completions" }
             #expect(!store.canRunAIFromInput(draft))
-            store.configuration.localHTTP = true
+            store.updateSessionConfiguration { $0.localHTTP = true }
             #expect(store.canRunAIFromInput(draft))
-            store.configuration.aiActions[index].modelOverride = ""
+            store.updateSessionConfiguration { $0.aiActions[index].modelOverride = "" }
             #expect(!store.canRunAIFromInput(draft))
-            store.configuration.model = "synthetic-global"
+            store.updateSessionConfiguration { $0.model = "synthetic-global" }
             #expect(store.canRunAIFromInput(draft))
-            store.configuration.aiActions.remove(at: index)
+            store.updateSessionConfiguration { $0.aiActions.remove(at: index) }
             #expect(!store.canRunAIFromInput(draft) && store.runAIFromInput(draft) == nil)
             #expect(reads() == before && store.tasks.isEmpty)
         }
@@ -62,12 +62,12 @@ import MacAdapters
             let id = try #require(store.runAIFromInput(draft))
             try await storeEventually { store.tasks.first(where: { $0.id == id })?.output.isEmpty == false }
             let endpoint = store.configuration.endpoint, model = store.configuration.model
-            store.configuration.endpoint = ""; store.configuration.model = ""
+            store.updateSessionConfiguration { $0.endpoint = "" }; store.updateSessionConfiguration { $0.model = "" }
             #expect(!store.canRunAIFromInput(draft) && store.runAIFromInput(draft) == nil)
             #expect(store.tasks.first(where: { $0.id == id })?.canCancel == true)
             store.cancelTask(id); try await fixture.drain(id)
             #expect(store.tasks.first(where: { $0.id == id })?.status == .cancelled)
-            store.configuration.endpoint = endpoint; store.configuration.model = model
+            store.updateSessionConfiguration { $0.endpoint = endpoint }; store.updateSessionConfiguration { $0.model = model }
             #expect(store.canRunAIFromInput(draft))
             #expect(store.tasks.count == 1 && draft.latestRunID == id && draft.input == input)
             #expect(try await fixture.server.stats()["post_requests"] == 1)

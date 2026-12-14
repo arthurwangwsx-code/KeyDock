@@ -167,7 +167,7 @@ enum AIEntry: CaseIterable { case text, proposal, agent }
             let firstDraft = store.createDraft(input: "Synthetic older shortcut")
             let first = try #require(store.runAI(action: action, draft: firstDraft))
             try await storeEventually { try await fixture.server.stats()["held_text_started"] == 1 }
-            store.configuration.endpoint = fixture.server.endpoint("stream")
+            store.updateSessionConfiguration { $0.endpoint = fixture.server.endpoint("stream") }
             let secondDraft = store.createDraft(input: "Synthetic newer shortcut")
             let second = try #require(store.runAI(action: action, draft: secondDraft))
             try await fixture.drain(second)

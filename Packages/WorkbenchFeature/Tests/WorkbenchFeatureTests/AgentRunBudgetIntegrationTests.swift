@@ -75,8 +75,8 @@ import MacAdapters
 
     @Test func productionResponsesLoopbackPreservesOpaqueHistoryWhileReducingOnlyOutputCap() async throws {
         try await withStoreHTTPFixture(path: "responses-agent-budget") { f in
-            f.store.configuration.aiModelSettings = AIModelSettings(defaults: .init(requestProtocol: .responses, reasoning: .low, maxOutputTokens: 2048), allowsUnverifiedReasoning: true,
-                reasoningServiceFingerprint: AIServiceIdentity.fingerprint(URL(string: f.store.configuration.endpoint)!))
+            f.store.updateSessionConfiguration { $0.aiModelSettings = AIModelSettings(defaults: .init(requestProtocol: .responses, reasoning: .low, maxOutputTokens: 2048), allowsUnverifiedReasoning: true,
+                reasoningServiceFingerprint: AIServiceIdentity.fingerprint(URL(string: f.store.configuration.endpoint)!)) }
             var definition = AgentDefinition(); definition.maxRunTokens = 34
             let id = try #require(f.store.runAgent(definition, input: "Synthetic Responses task")); try await f.drain(id)
             let task = try #require(f.store.tasks.first { $0.id == id })
@@ -93,9 +93,9 @@ import MacAdapters
     @Test func profileEditCannotChangePendingContractAndLateApprovalCannotRunAfterPause() async throws {
         try await withStoreHTTPFixture(path: "agent-command") { f in
             let command = SavedCommand(name: "Synthetic approved command", executable: "/usr/bin/printf", arguments: ["%s", "synthetic"], workingDirectory: f.directory.path)
-            f.store.configuration.savedCommands = [command]
+            f.store.updateSessionConfiguration { $0.savedCommands = [command] }
             var definition = AgentDefinition(); definition.allowedCommandIDs = [command.id]; definition.maxRunTokens = 100
-            f.store.configuration.agents = [definition]
+            f.store.updateSessionConfiguration { $0.agents = [definition] }
             let id = try #require(f.store.runAgent(definition, input: "Synthetic approval task"))
             try await storeEventually { f.store.pendingApprovals.contains { $0.runID == id } }
             let proposal = try #require(f.store.pendingApprovals.first { $0.runID == id })

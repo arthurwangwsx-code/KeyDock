@@ -89,7 +89,7 @@ extension WorkbenchModel {
         settingsNoticeMessage = message; launcherNoticeMessage = message; workspaceNoticeMessage = message
     }
     /// Review不调用按路径抓快照／删除的普通补偿；持久结果不确定时停用整个scope。
-    @discardableResult func commitDesktopReviewConfiguration(_ next: AppConfiguration) -> Bool {
+    @discardableResult func commitDesktopReviewConfiguration(_ next: AppConfiguration, mutation: ConfigurationMutationToken) -> Bool {
         guard let scope = desktopReviewScope, desktopReviewAvailable else { desktopReviewUnavailable(); return false }
         let bytes: Data
         do { bytes = try DesktopReviewConfigurationCodec.encode(next) }
@@ -111,6 +111,7 @@ extension WorkbenchModel {
             guard scope.isCurrent else { throw DesktopReviewError.unavailable }
             try scope.writeConfiguration(bytes, to: directory.appendingPathComponent("configuration.json"))
             guard scope.isCurrent else { throw DesktopReviewError.unavailable }
+            try publishConfiguration(next, mutation: mutation)
         } catch {
             if registered {
                 do {
@@ -122,7 +123,7 @@ extension WorkbenchModel {
             settingsNoticeMessage = noticeKey("Desktop review settings could not be confirmed. Close this review and start a new session.")
             return false
         }
-        configuration = next; applyConfigurationEffects(); settingsNoticeMessage = .none
+        applyConfigurationEffects(); settingsNoticeMessage = .none
         return true
     }
 }

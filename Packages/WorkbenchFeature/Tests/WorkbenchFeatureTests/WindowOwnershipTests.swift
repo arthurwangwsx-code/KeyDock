@@ -212,7 +212,7 @@ private let legacyCases = [
         let catalog = ApplicationCatalog(roots: [root])
         let fixture = try StoreFixture(applicationCatalog: catalog); defer { fixture.cleanup() }
         let store = fixture.store, launcher = LauncherSession(store: fixture.store)
-        store.configuration.preferences.favorites = ["synthetic-preserved-favorite"]
+        store.updateSessionConfiguration { $0.preferences.favorites = ["synthetic-preserved-favorite"] }
         store.setAlias("synthetic-preserved-alias", for: "synthetic-marker")
         store.startApplicationUpdates()
         launcher.query = "KeyDockSyntheticNewApp"
@@ -252,7 +252,7 @@ private let legacyCases = [
         var reads = 0
         let fixture = try StoreFixture(allowContextCapture: true, clipboardReader: { reads += 1; return "Synthetic clipboard input" }); defer { fixture.cleanup() }
         var preset = AIActionPreset(name: "Synthetic clipboard", prompt: "Synthetic prompt"); preset.input = .clipboard
-        fixture.store.configuration.aiActions = [preset]
+        fixture.store.updateSessionConfiguration { $0.aiActions = [preset] }
         let denied = fixture.store.createDraft(actionID: preset.id, caller: .agent)
         #expect(reads == 0 && denied.input.isEmpty && !denied.notice.isEmpty)
         let allowed = fixture.store.createDraft(actionID: preset.id, caller: .shortcut)

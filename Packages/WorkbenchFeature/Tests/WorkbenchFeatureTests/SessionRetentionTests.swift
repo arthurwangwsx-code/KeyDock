@@ -57,7 +57,7 @@ import CommandCore
     @Test func rejectedLauncherCommandKeepsThePanelAndItsCapacityNotice() async throws {
         let fixture = try RetentionFixture(limits: .init(activeTasks: 1)); defer { Task { await fixture.cleanup() } }
         let command = SavedCommand(name: "Synthetic command", executable: "/usr/bin/printf", arguments: ["synthetic"])
-        fixture.store.configuration.savedCommands = [command]
+        fixture.store.updateSessionConfiguration { $0.savedCommands = [command] }
         #expect(fixture.store.runCommand(command, showWorkspace: false) != nil)
         var dismissals = 0
         fixture.store.onDismiss = { _ in dismissals += 1 }

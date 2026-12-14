@@ -144,9 +144,9 @@ import MacAdapters
             #expect(store.directShortcuts.contains { $0.0 == manager.id })
             #expect(!store.removeDesktopWorkspace(value))
             #expect(store.setShortcut(nil, for: value.commandID))
-            store.configuration.preferences.favorites.insert(value.commandID)
+            store.updateSessionConfiguration { $0.preferences.favorites.insert(value.commandID) }
             #expect(!store.removeDesktopWorkspace(value))
-            store.configuration.preferences.favorites.remove(value.commandID)
+            store.updateSessionConfiguration { $0.preferences.favorites.remove(value.commandID) }
             #expect(store.removeDesktopWorkspace(value))
         }
     }
@@ -172,7 +172,7 @@ import MacAdapters
             let session = SettingsSession(store: store), draft = try prepare(in: session, store: store)
             #expect(session.saveDesktopWorkspaceEdit(draft.id, in: store))
             let value = try #require(store.desktopWorkspaces.first)
-            store.configuration.preferences.aliases[value.commandID] = blank; store.save()
+            store.updateSessionConfiguration { $0.preferences.aliases[value.commandID] = blank }; store.save()
             let removed = store.removeDesktopWorkspace(value)
             #expect(removed && store.desktopWorkspaces.isEmpty)
         }

@@ -39,16 +39,16 @@ extension WorkbenchModel {
     }
     public func setActivityTracking(_ enabled: Bool) async {
         guard !isDesktopReview else { desktopReviewUnavailable(); return }
-        guard !isShuttingDown, !activityChanging else { return }
+        guard !isShuttingDown, !activityChanging, !configurationMutationInProgress else { return }
         activityChanging = true; defer { activityChanging = false }
-        if !enabled { configuration.activityEnabled = false; taskActivity.removeAll(); try? await activityLedger.setEnabled(false) }
+        if !enabled { updateSessionConfiguration { $0.activityEnabled = false }; taskActivity.removeAll(); try? await activityLedger.setEnabled(false) }
         var next = configuration; next.activityEnabled = enabled
         guard commitSettingsConfiguration(next) else {
-            try? await activityLedger.setEnabled(false); configuration.activityEnabled = false; taskActivity.removeAll()
+            try? await activityLedger.setEnabled(false); updateSessionConfiguration { $0.activityEnabled = false }; taskActivity.removeAll()
             workspaceNoticeMessage = noticeKey("Statistics are paused for this session. Settings could not be saved."); return
         }
         do { try await activityLedger.setEnabled(enabled) }
-        catch { configuration.activityEnabled = false; workspaceNoticeMessage = noticeKey("Usage statistics could not be saved") }
+        catch { updateSessionConfiguration { $0.activityEnabled = false }; workspaceNoticeMessage = noticeKey("Usage statistics could not be saved") }
     }
     public func refreshActivity(days: Int) async {
         guard !isDesktopReview else { return }

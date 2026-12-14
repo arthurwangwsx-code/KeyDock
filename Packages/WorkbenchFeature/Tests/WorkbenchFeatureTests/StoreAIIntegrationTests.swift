@@ -13,8 +13,8 @@ import ExecutionCore
             let id = try #require(store.runAI(action: fixture.action, draft: draft))
             // 请求创建后配置变化，不得重定向已开始的请求或改写归属。
             let alternate = fixture.server.baseURL.absoluteString.replacingOccurrences(of: "127.0.0.1", with: "localhost")
-            store.configuration.endpoint = alternate + "/error/401"
-            store.configuration.model = "synthetic-reconfigured-model"
+            store.updateSessionConfiguration { $0.endpoint = alternate + "/error/401" }
+            store.updateSessionConfiguration { $0.model = "synthetic-reconfigured-model" }
             draft.editInput("Synthetic replacement input")
             try await fixture.drain(id)
             let task = try #require(store.tasks.first { $0.id == id })

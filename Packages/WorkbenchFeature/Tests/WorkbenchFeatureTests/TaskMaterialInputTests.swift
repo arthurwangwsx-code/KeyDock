@@ -22,7 +22,7 @@ private final class MaterialInputGate: @unchecked Sendable {
         let store = fixture.store
         #expect(store.setTaskMaterialRetention(true))
         let definition = WorkflowDefinition(name: "Synthetic reusable input", steps: [.init(operation: .transform(.trim))])
-        store.configuration.workflows = [definition]
+        store.updateSessionConfiguration { $0.workflows = [definition] }
         let run = try #require(store.runWorkflow(definition, input: input)); try await fixture.drain(run)
         let buffer = try store.freezeTaskMaterialReview(run), material = try #require(buffer.material)
         let selected = retainInput ? SelectedTaskMaterial(input: material.input) : SelectedTaskMaterial(visibleResult: material.visibleResult,

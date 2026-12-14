@@ -6,7 +6,7 @@ import AICore
 @Suite(.serialized) @MainActor struct AIRateSettingsTests {
     @Test func overrideOnlyConfigurationCanAddAndRebindARateWithoutDefaultModel() async throws {
         try await withSourceRemovalFixture { fixture, _ in
-            let store = fixture.store; configure(store); store.configuration.model = ""
+            let store = fixture.store; configure(store); store.updateSessionConfiguration { $0.model = "" }
             let session = SettingsSession(store: store)
             #expect(!store.hasValidAIConfiguration() && store.hasValidAIConfiguration(modelOverride: "override-only"))
             session.newAIRate(in: store)
@@ -145,7 +145,7 @@ import AICore
         #expect(throws: ConfigurationExportError.self) { try ConfigurationExportProjection.make(source: ConfigurationExportFixture.source(c), sections: [.resources]) }
     }
     private func configure(_ store: WorkbenchModel) {
-        store.configuration.endpoint = "https://example.com/synthetic?scope=one"; store.configuration.model = "synthetic-model"
+        store.updateSessionConfiguration { $0.endpoint = "https://example.com/synthetic?scope=one" }; store.updateSessionConfiguration { $0.model = "synthetic-model" }
     }
     private func rate(_ store: WorkbenchModel) -> AIRateDefinition {
         .init(endpointFingerprint: AIServiceIdentity.fingerprint(URL(string: store.configuration.endpoint)!), model: store.configuration.model,

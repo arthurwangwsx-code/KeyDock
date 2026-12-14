@@ -15,15 +15,15 @@ enum ScheduleReferenceMutation: String, CaseIterable, Sendable { case command, w
             let changedMarker = fixture.directory.appendingPathComponent("changed-plan-must-not-run")
             var command = SavedCommand(name: "Synthetic scheduled marker", executable: "/usr/bin/touch", arguments: [originalMarker.path], workingDirectory: fixture.directory.path)
             var workflow = WorkflowDefinition(name: "Synthetic scheduled workflow", steps: [.init(operation: .savedCommand(command.id))])
-            store.configuration.savedCommands = [command]; store.configuration.workflows = [workflow]
+            store.updateSessionConfiguration { $0.savedCommands = [command] }; store.updateSessionConfiguration { $0.workflows = [workflow] }
             let approved = try store.scheduleFingerprint(workflow.id)
             let schedule = ScheduleDefinition(name: "Synthetic due schedule", workflowID: workflow.id, enabled: true,
                 trigger: .interval(seconds: 60), authorizationFingerprint: approved)
             // 过去锚点使生产tick立即到期，不用等待真实分钟，也不修改系统时间。
             try await store.scheduleLedger.upsert(schedule, now: Date(timeIntervalSince1970: 1_700_000_000))
             switch mutation {
-            case .command: command.arguments = [changedMarker.path]; store.configuration.savedCommands = [command]
-            case .workflow: workflow.version += 1; workflow.steps.append(.init(operation: .transform(.trim), input: .previousOutput)); store.configuration.workflows = [workflow]
+            case .command: command.arguments = [changedMarker.path]; store.updateSessionConfiguration { $0.savedCommands = [command] }
+            case .workflow: workflow.version += 1; workflow.steps.append(.init(operation: .transform(.trim), input: .previousOutput)); store.updateSessionConfiguration { $0.workflows = [workflow] }
             }
             let current = try store.scheduleFingerprint(workflow.id)
             #expect(current != approved)
@@ -42,7 +42,7 @@ enum ScheduleReferenceMutation: String, CaseIterable, Sendable { case command, w
             let marker = fixture.directory.appendingPathComponent("failed-claim-must-not-run")
             let command = SavedCommand(name: "Synthetic claim failure marker", executable: "/usr/bin/touch", arguments: [marker.path], workingDirectory: fixture.directory.path)
             let workflow = WorkflowDefinition(name: "Synthetic claim failure workflow", steps: [.init(operation: .savedCommand(command.id))])
-            store.configuration.savedCommands = [command]; store.configuration.workflows = [workflow]
+            store.updateSessionConfiguration { $0.savedCommands = [command] }; store.updateSessionConfiguration { $0.workflows = [workflow] }
             let authorization = try store.scheduleFingerprint(workflow.id)
             let definition = ScheduleDefinition(name: "Synthetic unwritable due schedule", workflowID: workflow.id, enabled: true,
                 trigger: .interval(seconds: 60), authorizationFingerprint: authorization)
@@ -71,7 +71,7 @@ enum ScheduleReferenceMutation: String, CaseIterable, Sendable { case command, w
             let store = fixture.store, marker = fixture.directory.appendingPathComponent("dynamic-schedule-must-not-run")
             let command = SavedCommand(name: "Synthetic schedule dynamic refusal", executable: "/usr/bin/touch", arguments: ["{{input}}"], workingDirectory: fixture.directory.path)
             let workflow = WorkflowDefinition(name: "Synthetic dynamic scheduled workflow", steps: [.init(operation: .savedCommand(command.id), input: .literal(marker.path))])
-            store.configuration.savedCommands = [command]; store.configuration.workflows = [workflow]
+            store.updateSessionConfiguration { $0.savedCommands = [command] }; store.updateSessionConfiguration { $0.workflows = [workflow] }
             let definition = ScheduleDefinition(name: "Synthetic disabled dynamic schedule", workflowID: workflow.id, trigger: .interval(seconds: 60))
             let mutation = try await store.scheduleLedger.upsert(definition, now: Date(timeIntervalSince1970: 1_700_000_000))
             let disabled = mutation.snapshot
@@ -91,7 +91,7 @@ extension ScheduleIntegrationTests {
             let store = fixture.store
             let command = SavedCommand(name:"Synthetic scheduled printf",executable:"/usr/bin/printf",arguments:["%s","scheduled result"],workingDirectory:fixture.directory.path)
             let workflow = WorkflowDefinition(name:"Synthetic approved schedule",steps:[.init(operation:.savedCommand(command.id))])
-            store.configuration.savedCommands = [command]; store.configuration.workflows = [workflow]
+            store.updateSessionConfiguration { $0.savedCommands = [command] }; store.updateSessionConfiguration { $0.workflows = [workflow] }
             let definition = ScheduleDefinition(name:"Synthetic approved plan",workflowID:workflow.id,enabled:true,trigger:.interval(seconds:60),authorizationFingerprint:try store.scheduleFingerprint(workflow.id))
             try await store.scheduleLedger.upsert(definition,now:Date(timeIntervalSince1970:1_700_000_000))
             await store.tickSchedules()

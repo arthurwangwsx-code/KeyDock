@@ -8,7 +8,7 @@ import ExecutionCore
 @Suite(.serialized, .timeLimit(.minutes(1))) @MainActor struct WorkflowLaunchTests {
     private func workflow(_ name: String) -> WorkflowDefinition { .init(name: name, steps: [.init(operation: .transform(.trim))]) }
     private func install(_ values: [WorkflowDefinition], in store: WorkbenchModel) {
-        store.configuration.workflows = values; store.rebuildCatalog()
+        store.updateSessionConfiguration { $0.workflows = values }; store.rebuildCatalog()
     }
     private func item(_ definition: WorkflowDefinition, in store: WorkbenchModel) throws -> CommandItem {
         try #require(store.catalog.first { $0.id == "workflow." + definition.id.uuidString })
@@ -133,7 +133,7 @@ import ExecutionCore
         try await withWorkflowIntegrationFixture { fixture in
             let store = fixture.store
             let command = SavedCommand(name: "Synthetic fixed printf", executable: "/usr/bin/printf", arguments: ["%s", "Synthetic fixed"], workingDirectory: fixture.directory.path)
-            store.configuration.savedCommands = [command]
+            store.updateSessionConfiguration { $0.savedCommands = [command] }
             let fixed = WorkflowDefinition(name: "Synthetic fixed launch", steps: [.init(operation: .savedCommand(command.id)), .init(operation: .transform(.uppercase), input: .previousOutput)])
             install([fixed], in: store)
             var openedID: UUID?; store.onOpenWorkspace = { if case .tasks(let id) = $0 { openedID = id } }
@@ -165,7 +165,7 @@ import ExecutionCore
         try await withWorkflowIntegrationFixture { fixture in
             let store = fixture.store
             let command = SavedCommand(name: "Synthetic dynamic printf", executable: "/usr/bin/printf", arguments: ["%s", "{{input}}"], workingDirectory: fixture.directory.path)
-            store.configuration.savedCommands = [command]
+            store.updateSessionConfiguration { $0.savedCommands = [command] }
             let definition = WorkflowDefinition(name: "Synthetic command input launch", steps: [.init(operation: .savedCommand(command.id))])
             install([definition], in: store); var requestedID: UUID?
             store.onOpenWorkspace = { if case .workflowInput(let id) = $0 { requestedID = id } }

@@ -46,7 +46,7 @@ private final class MaterialBeginPause: @unchecked Sendable {
         try await withWorkflowIntegrationFixture { fixture in
             let store = fixture.store
             let definition = WorkflowDefinition(name: "Synthetic retained workflow", steps: [.init(operation: .manualInput)])
-            store.configuration.workflows = [definition]
+            store.updateSessionConfiguration { $0.workflows = [definition] }
             let prior = try #require(store.runWorkflow(definition, input: "before enabling"))
             try await fixture.eventually { store.pendingWorkflowInputs.contains { $0.runID == prior } }
             #expect(store.taskMaterialCaptures.isEmpty)
@@ -77,9 +77,9 @@ private final class MaterialBeginPause: @unchecked Sendable {
         await fixture.stopAutomaticWork()
         do {
             let store = fixture.store
-            store.configuration.taskMaterialRetentionEnabled = true; store.applyConfigurationEffects()
+            store.updateSessionConfiguration { $0.taskMaterialRetentionEnabled = true }; store.applyConfigurationEffects()
             let definition = WorkflowDefinition(name: "Synthetic disable in flight", steps: [.init(operation: .manualInput)])
-            store.configuration.workflows = [definition]
+            store.updateSessionConfiguration { $0.workflows = [definition] }
             let run = try #require(store.runWorkflow(definition, input: "synthetic input"))
             try await fixture.eventually { store.pendingWorkflowInputs.contains { $0.runID == run } }
             let capture = try #require(store.taskMaterialCaptures[run])
@@ -87,7 +87,7 @@ private final class MaterialBeginPause: @unchecked Sendable {
             #expect(!store.setTaskMaterialRetention(false))
             #expect(store.taskMaterialPauseNeedsPersistence && !store.taskMaterialFence.current.enabled)
             #expect(store.taskMaterialCaptures.isEmpty && capture.budgetedBytes == 0)
-            store.configuration.taskMaterialRetentionEnabled = true; store.applyConfigurationEffects()
+            store.updateSessionConfiguration { $0.taskMaterialRetentionEnabled = true }; store.applyConfigurationEffects()
             #expect(!store.taskMaterialFence.current.enabled)
             let request = try #require(store.pendingWorkflowInputs.first { $0.runID == run })
             store.resolveWorkflowInput(request.id, value: "late successful output"); try await fixture.drain(run)
@@ -104,7 +104,7 @@ private final class MaterialBeginPause: @unchecked Sendable {
             let store = fixture.store
             #expect(store.setTaskMaterialRetention(true))
             let definition = WorkflowDefinition(name: "Synthetic bounded optional capture", steps: [.init(operation: .transform(.trim))])
-            store.configuration.workflows = [definition]
+            store.updateSessionConfiguration { $0.workflows = [definition] }
             let run = try #require(store.runWorkflow(definition, input: " synthetic "))
             #expect(store.taskMaterialCaptures[run] == nil)
             #expect(store.retainedSessionBytes() <= store.sessionLimits.textBytes)
@@ -123,7 +123,7 @@ private final class MaterialBeginPause: @unchecked Sendable {
             let store = fixture.store
             #expect(store.setTaskMaterialRetention(true))
             let definition = WorkflowDefinition(name: "Synthetic late begin", steps: [.init(operation: .transform(.trim))])
-            store.configuration.workflows = [definition]
+            store.updateSessionConfiguration { $0.workflows = [definition] }
             #expect(!pause.isWaiting)
             pause.arm()
             let run = try #require(store.runWorkflow(definition, input: " synthetic "))

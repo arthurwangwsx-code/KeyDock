@@ -85,7 +85,7 @@ struct ShortcutConfigurationTests {
         try await withFixture { fixture in
             let store = fixture.store
             let command = SavedCommand(name:"Synthetic contribution shortcut",executable:"/usr/bin/printf",arguments:["synthetic"],workingDirectory:fixture.directory.path)
-            store.configuration.savedCommands = [command]; store.rebuildCatalog()
+            store.updateSessionConfiguration { $0.savedCommands = [command] }; store.rebuildCatalog()
             let id = "command."+command.id.uuidString
             #expect(store.setShortcut(next,for:id))
             let epoch = store.contributionEpoch, before = try Data(contentsOf:fixture.directory.appendingPathComponent("configuration.json"))

@@ -70,7 +70,7 @@ private final class AttemptTestIO: @unchecked Sendable {
         let server = try StoreSSEServer(); defer { server.stop() }
         try await withAttemptFixture { f, _ in
             let store = f.store
-            store.configuration.endpoint = server.endpoint("attempt-echo"); store.configuration.localHTTP = true; store.configuration.model = "synthetic-cost-review"
+            store.updateSessionConfiguration { $0.endpoint = server.endpoint("attempt-echo") }; store.updateSessionConfiguration { $0.localHTTP = true }; store.updateSessionConfiguration { $0.model = "synthetic-cost-review" }
             let rate = AIRateDefinition(endpointFingerprint: AIServiceIdentity.fingerprint(try #require(URL(string: store.configuration.endpoint))),
                 model: store.configuration.model, currency: "USD", inputPerMillion: "1", outputPerMillion: "2")
             #expect(store.saveAIRate(rate, replacing: nil))
@@ -98,8 +98,8 @@ private final class AttemptTestIO: @unchecked Sendable {
     @Test(arguments: [false, true])
     func terminalInvocationStillWaitsForItsWorkerOwnership(_ isAI: Bool) async throws {
         try await withAttemptFixture { f, _ in
-            f.store.configuration.endpoint = "http://127.0.0.1:9/unused"
-            f.store.configuration.localHTTP = true; f.store.configuration.model = "synthetic-owner-model"
+            f.store.updateSessionConfiguration { $0.endpoint = "http://127.0.0.1:9/unused" }
+            f.store.updateSessionConfiguration { $0.localHTTP = true }; f.store.updateSessionConfiguration { $0.model = "synthetic-owner-model" }
             let definition: SavedRunDefinition
             if isAI {
                 var agent = AgentDefinition(); agent.name = "Synthetic owned agent"
@@ -130,8 +130,8 @@ private final class AttemptTestIO: @unchecked Sendable {
         let server = try StoreSSEServer(); defer { server.stop() }
         try await withAttemptFixture { f, _ in
             let store = f.store
-            store.configuration.endpoint = server.endpoint("attempt-echo"); store.configuration.localHTTP = true
-            store.configuration.model = "synthetic-attempt-model"
+            store.updateSessionConfiguration { $0.endpoint = server.endpoint("attempt-echo") }; store.updateSessionConfiguration { $0.localHTTP = true }
+            store.updateSessionConfiguration { $0.model = "synthetic-attempt-model" }
             let firstRate = AIRateDefinition(endpointFingerprint: AIServiceIdentity.fingerprint(try #require(URL(string: store.configuration.endpoint))), model: store.configuration.model,
                 currency: "USD", inputPerMillion: "2", outputPerMillion: "4")
             #expect(store.saveAIRate(firstRate, replacing: nil))
@@ -178,13 +178,13 @@ private final class AttemptTestIO: @unchecked Sendable {
         let server = try StoreSSEServer(); defer { server.stop() }
         try await withAttemptFixture { f, io in
             let store = f.store
-            store.configuration.endpoint = server.endpoint("attempt-echo"); store.configuration.localHTTP = true; store.configuration.model = "synthetic-attempt-model"
+            store.updateSessionConfiguration { $0.endpoint = server.endpoint("attempt-echo") }; store.updateSessionConfiguration { $0.localHTTP = true }; store.updateSessionConfiguration { $0.model = "synthetic-attempt-model" }
             let descriptor = f.directory.appendingPathComponent("description.txt"), marker = f.directory.appendingPathComponent("started.txt")
             try Data("Synthetic reviewed echo".utf8).write(to: descriptor)
             let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             let script = root.appendingPathComponent("Packages/MCPAdapters/Tests/MCPAdaptersTests/mcp_stdio_fixture.py")
             let source = MCPServerConfiguration(name: "Synthetic owned stdio", stdio: .init(executable: "/usr/bin/python3", arguments: ["-I", "-S", "-u", script.path, "attempt-contract", descriptor.path, marker.path], workingDirectory: f.directory.path), enabled: true)
-            store.configuration.mcpServers = [source]
+            store.updateSessionConfiguration { $0.mcpServers = [source] }
             let client = try store.makeMCPClient(source)
             let catalog = try await client.discover(); await client.invalidate()
             store.mcpCatalogs[source.id] = catalog
@@ -200,7 +200,7 @@ private final class AttemptTestIO: @unchecked Sendable {
             if journalGap {
                 try await f.eventually { io.entered }
                 let language = store.configuration.language
-                store.configuration.language = "en"; store.configuration.language = language
+                store.updateSessionConfiguration { $0.language = "en" }; store.updateSessionConfiguration { $0.language = language }
                 io.release()
             }
             try await f.drain(owner.id)
@@ -297,7 +297,7 @@ private final class AttemptTestIO: @unchecked Sendable {
             #expect(presentation.inputRejected && presentation.input.utf8.elementsEqual("Cafe\u{301}".utf8))
             presentation.editInput("Cafe\u{301}"); #expect(!presentation.inputRejected)
             let language = f.store.configuration.language
-            f.store.configuration.language = "en"; f.store.configuration.language = language
+            f.store.updateSessionConfiguration { $0.language = "en" }; f.store.updateSessionConfiguration { $0.language = language }
             presentation.validateReview(in: f.store); #expect(presentation.phase == .needsReview)
             #expect(presentation.confirm(oldReview, in: f.store) == nil)
             await presentation.refresh(in: f.store)?.value
@@ -327,7 +327,7 @@ private final class AttemptTestIO: @unchecked Sendable {
             let submission = Task { try await f.store.admitAttempt(review, input: "", isCurrent: { true }) }
             try await f.eventually { io.entered }
             let language = f.store.configuration.language
-            f.store.configuration.language = "en"; f.store.configuration.language = language
+            f.store.updateSessionConfiguration { $0.language = "en" }; f.store.updateSessionConfiguration { $0.language = language }
             io.release()
             do { _ = try await submission.value; Issue.record("Stale submission was admitted") } catch {}
             try await f.eventually { f.store.taskHandles.isEmpty }
@@ -369,7 +369,7 @@ private final class AttemptTestIO: @unchecked Sendable {
             let command = try saveAttemptCommand(f), origin = try await seedAttempt(f, definition: .command(command)), session = WorkspaceSession()
             let workflow = WorkflowDefinition(name: "Synthetic workflow", steps: [.init(operation: .transform(.trim))])
             #expect(f.store.saveWorkflow(workflow))
-            f.store.configuration.collections = [try .init(name: "Synthetic collection", commandIDs: ["workflow." + workflow.id.uuidString])]
+            try f.store.updateSessionConfiguration { $0.collections = [try .init(name: "Synthetic collection", commandIDs: ["workflow." + workflow.id.uuidString])] }
             let collection = try #require(f.store.configuration.collections.first)
             session.prepareAttempt(origin.invocationID, in: f.store)
             let owner = try #require(session.attemptPreparation)
@@ -407,7 +407,7 @@ private final class AttemptTestIO: @unchecked Sendable {
     @Test func agentAndWorkflowScopesDescribeActualDefinitions() async throws {
         try await withAttemptFixture { f, _ in
             let command = try saveAttemptCommand(f)
-            f.store.configuration.endpoint = "http://127.0.0.1:9/synthetic"; f.store.configuration.model = "synthetic-model"; f.store.configuration.localHTTP = true
+            f.store.updateSessionConfiguration { $0.endpoint = "http://127.0.0.1:9/synthetic" }; f.store.updateSessionConfiguration { $0.model = "synthetic-model" }; f.store.updateSessionConfiguration { $0.localHTTP = true }
             var agent = AgentDefinition(); agent.name = "Synthetic scoped agent"; agent.allowedCommandIDs = [command.id]
             #expect(f.store.saveAgent(agent))
             let origin = try await seedAttempt(f, definition: .agent(agent)), review = try await f.store.reviewAttempt(origin)
@@ -481,7 +481,7 @@ private final class AttemptTestIO: @unchecked Sendable {
             let origin = try await seedAttempt(f, definition: .command(value)), parent = try await prepare(origin, f, session)
             let draft = try #require(parent.commandParameters), oldReview = try #require(parent.review)
             draft.edit("value", mode: .custom, text: "KEEP_THIS_DRAFT"); draft.makeReview(in: f.store)
-            f.store.configuration.language = f.store.configuration.language == "en" ? "zh-Hans" : "en"
+            f.store.updateSessionConfiguration { $0.language = f.store.configuration.language == "en" ? "zh-Hans" : "en" }
             await parent.refresh(in: f.store)?.value
             #expect(parent.phase == .ready && parent.commandParameters === draft && draft.inputs["value"]?.text == "KEEP_THIS_DRAFT")
             #expect(draft.review == nil && !draft.allowsTerminalScript && parent.review?.id != oldReview.id)

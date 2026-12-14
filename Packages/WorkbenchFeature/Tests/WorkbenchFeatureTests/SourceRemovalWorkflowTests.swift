@@ -71,7 +71,7 @@ import MacAdapters
                 else { try await f.store.removeSource(review, isCurrent: { true }, scheduleReader: { await gate.wait(); return snapshot }) }
             }
             try await f.eventually { await gate.entered }
-            let old = f.store.configuration.language; f.store.configuration.language = "en"; f.store.configuration.language = old
+            let old = f.store.configuration.language; f.store.updateSessionConfiguration { $0.language = "en" }; f.store.updateSessionConfiguration { $0.language = old }
             await gate.release()
             do { try await operation.value; Issue.record("Expected ABA rejection") } catch { #expect(error as? SourceRemovalError == .changed) }
             #expect(relay.writes == writes && f.store.configuration.workflows == [value])
@@ -131,17 +131,17 @@ import MacAdapters
     @Test func unicodeByteChangeAndNewReferencesInvalidateConfirmation() async throws {
         try await withSourceRemovalFixture { f, _ in
             let value = try makeRemovalWorkflow(in: f, name: "Synthetic Café"), review = try await f.store.reviewSourceRemoval(.workflow(value.id))
-            f.store.configuration.workflows[0].name = "Synthetic Cafe\u{301}"
+            f.store.updateSessionConfiguration { $0.workflows[0].name = "Synthetic Cafe\u{301}" }
             do { try await f.store.removeSource(review, isCurrent: { true }); Issue.record("Expected byte change rejection") } catch { #expect(error as? SourceRemovalError == .changed) }
             let fresh = try await f.store.reviewSourceRemoval(.workflow(value.id))
-            f.store.configuration.collections = [try .init(name: "Added reference", commandIDs: ["workflow." + value.id.uuidString])]
+            try f.store.updateSessionConfiguration { $0.collections = [try .init(name: "Added reference", commandIDs: ["workflow." + value.id.uuidString])] }
             do { try await f.store.removeSource(fresh, isCurrent: { true }); Issue.record("Expected new reference rejection") } catch { #expect(error as? SourceRemovalError == .changed) }
         }
     }
     @Test func explicitOrphanRepairIncludesOnlyMissingWorkflowPreferences() async throws {
         try await withSourceRemovalFixture { f, _ in
             let value = try makeRemovalWorkflow(in: f), missing = "workflow." + UUID().uuidString, retained = "workflow." + value.id.uuidString
-            f.store.configuration.preferences.favorites = [missing, retained, "unknown.synthetic"]
+            f.store.updateSessionConfiguration { $0.preferences.favorites = [missing, retained, "unknown.synthetic"] }
             let review = f.store.reviewDeletedToolPreferences()
             #expect(review.entries.map(\.id) == [missing])
             #expect(f.store.clearDeletedToolPreferences(review))

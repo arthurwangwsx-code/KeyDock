@@ -92,12 +92,12 @@ private actor ImageReadBarrier {
         let f = try WorkflowIntegrationFixture(); await f.stopAutomaticWork()
         do {
             let store = f.store
-            store.configuration.endpoint = server.endpoint(kind == .responses ? "image-responses" : "image-chat")
-            store.configuration.localHTTP = true; store.configuration.model = "synthetic-image-model"
-            store.configuration.aiModelSettings.defaults.requestProtocol = kind == .responses ? .responses : .chatCompletions
+            store.updateSessionConfiguration { $0.endpoint = server.endpoint(kind == .responses ? "image-responses" : "image-chat") }
+            store.updateSessionConfiguration { $0.localHTTP = true }; store.updateSessionConfiguration { $0.model = "synthetic-image-model" }
+            store.updateSessionConfiguration { $0.aiModelSettings.defaults.requestProtocol = kind == .responses ? .responses : .chatCompletions }
             let action = AIActionPreset(name: "Synthetic image action", prompt: "Describe only this synthetic image.")
             #expect(store.saveAction(action))
-            try store.configuration.aiImageSettings.setDeclared(true, for: store.resolveAISettings(action: action).configuration)
+            try store.updateSessionConfiguration { try $0.aiImageSettings.setDeclared(true, for: store.resolveAISettings(action: action).configuration) }
             let draft = store.createDraft(actionID: action.id, input: "", source: .manual)
             let baseline = AIImageMemoryPool.shared.reservedBytes
             store.selectAIImage(url, draft: draft); await draft.imageInput.waitForReads()
@@ -110,7 +110,7 @@ private actor ImageReadBarrier {
             #expect(AIImageMemoryPool.shared.reservedBytes == baseline)
             let task = try f.task(id)
             #expect(task.status == .completed && task.inputShape == .unretainedImage)
-            store.configuration.model = "synthetic-next-model"
+            store.updateSessionConfiguration { $0.model = "synthetic-next-model" }
             draft.editInput("Synthetic input for the next run")
             #expect(try store.resolveAISettings(action: action).configuration.model == "synthetic-next-model")
             #expect(draft.input == "Synthetic input for the next run" && draft.latestRunID == id)
@@ -140,7 +140,7 @@ private actor ImageReadBarrier {
         f.store.selectAIImage(url, draft: draft, reader: { _ in await barrier.wait(); return snapshot })
         await barrier.waitForEntry()
         let original = f.store.configuration.model
-        f.store.configuration.model = "synthetic-model-B"; f.store.configuration.model = original
+        f.store.updateSessionConfiguration { $0.model = "synthetic-model-B" }; f.store.updateSessionConfiguration { $0.model = original }
         await barrier.release(); await draft.imageInput.waitForReads()
         #expect(draft.imageInput.selection == nil && !draft.imageInput.notice.rendered().isEmpty)
         await f.cleanup()
@@ -150,14 +150,14 @@ private actor ImageReadBarrier {
         let server = try StoreSSEServer(); defer { server.stop() }
         let f = try WorkflowIntegrationFixture(allowContextCapture: true); await f.stopAutomaticWork()
         do {
-            let store = f.store; store.configuration.endpoint = server.endpoint("image-chat")
-            store.configuration.localHTTP = true; store.configuration.model = "synthetic-unknown-image"
+            let store = f.store; store.updateSessionConfiguration { $0.endpoint = server.endpoint("image-chat") }
+            store.updateSessionConfiguration { $0.localHTTP = true }; store.updateSessionConfiguration { $0.model = "synthetic-unknown-image" }
             let action = AIActionPreset(name: "Synthetic unsupported action", prompt: "Synthetic prompt")
             #expect(store.saveAction(action))
             let draft = store.createDraft(actionID: action.id, input: "Synthetic text", source: .manual)
             store.selectAIImage(url, draft: draft); await draft.imageInput.waitForReads()
             #expect(!store.canRunAIFromInput(draft) && store.runAI(action: action, draft: draft) == nil)
-            try store.configuration.aiImageSettings.setDeclared(true, for: store.resolveAISettings(action: action).configuration)
+            try store.updateSessionConfiguration { try $0.aiImageSettings.setDeclared(true, for: store.resolveAISettings(action: action).configuration) }
             store.generateCommandProposal(draft: draft); store.runReadOnlyAgent(draft: draft)
             await f.assertNoExecution()
             let stats = try await server.stats(); #expect(stats["post_requests"] == 0)
@@ -169,11 +169,11 @@ private actor ImageReadBarrier {
         let server = try StoreSSEServer(); defer { server.stop() }
         let f = try WorkflowIntegrationFixture(allowContextCapture: true); await f.stopAutomaticWork()
         do {
-            let store = f.store; store.configuration.endpoint = server.endpoint("image-chat")
-            store.configuration.localHTTP = true; store.configuration.model = "synthetic-image-choice"
+            let store = f.store; store.updateSessionConfiguration { $0.endpoint = server.endpoint("image-chat") }
+            store.updateSessionConfiguration { $0.localHTTP = true }; store.updateSessionConfiguration { $0.model = "synthetic-image-choice" }
             let action = AIActionPreset(name: "Synthetic image choice", prompt: "Synthetic prompt")
             #expect(store.saveAction(action))
-            try store.configuration.aiImageSettings.setDeclared(true, for: store.resolveAISettings(action: action).configuration)
+            try store.updateSessionConfiguration { try $0.aiImageSettings.setDeclared(true, for: store.resolveAISettings(action: action).configuration) }
             let draft = store.createDraft(actionID: action.id, input: "Synthetic text must not be sent alone", source: .manual)
             store.selectAIImage(root.appendingPathComponent("missing.png"), draft: draft); await draft.imageInput.waitForReads()
             #expect(draft.imageInput.needsSelectionReview && draft.imageInput.selection == nil)
@@ -198,11 +198,11 @@ private actor ImageReadBarrier {
         let server = try StoreSSEServer(); defer { server.stop() }
         let f = try WorkflowIntegrationFixture(); await f.stopAutomaticWork()
         do {
-            let store = f.store; store.configuration.endpoint = server.endpoint("image-chat")
-            store.configuration.localHTTP = true; store.configuration.model = "synthetic-image-recovery"
+            let store = f.store; store.updateSessionConfiguration { $0.endpoint = server.endpoint("image-chat") }
+            store.updateSessionConfiguration { $0.localHTTP = true }; store.updateSessionConfiguration { $0.model = "synthetic-image-recovery" }
             let action = AIActionPreset(name: "Synthetic recoverable image", prompt: "Synthetic prompt")
             #expect(store.saveAction(action))
-            try store.configuration.aiImageSettings.setDeclared(true, for: store.resolveAISettings(action: action).configuration)
+            try store.updateSessionConfiguration { try $0.aiImageSettings.setDeclared(true, for: store.resolveAISettings(action: action).configuration) }
             let draft = store.createDraft(actionID: action.id, input: "Synthetic original", source: .manual)
             store.selectAIImage(url, draft: draft); await draft.imageInput.waitForReads()
             let oldID = try #require(store.runAI(action: action, draft: draft)); try await f.drain(oldID)
@@ -213,7 +213,7 @@ private actor ImageReadBarrier {
             let restored = try f.task(oldID)
             #expect(restored.restoredFromReceipt && restored.inputShape == .unretainedImage)
             #expect(restored.noticeMessage == .none)
-            if !reselect { store.configuration.endpoint = server.endpoint("attempt-echo") }
+            if !reselect { store.updateSessionConfiguration { $0.endpoint = server.endpoint("attempt-echo") } }
             let presentation = AttemptPreparationPresentation(.init(store: .ai, invocationID: oldID))
             await presentation.refresh(in: store)?.value
             let review = try #require(presentation.review)

@@ -20,7 +20,7 @@ import Testing
             session.setVisible(false, in: store); session.setVisible(true, in: store)
             #expect(session.files === search && search.query == "synthetic-navigation")
             #expect(search.report?.results.first?.id == result.id)
-            store.configuration.language = store.configuration.language == "en" ? "zh-Hans" : "en"
+            store.updateSessionConfiguration { $0.language = store.configuration.language == "en" ? "zh-Hans" : "en" }
             store.reconcileFileSearch(search)
             #expect(search.report?.results.first?.id == result.id && search.selectionPlan != nil)
             store.revealFileResult(result, in: search)
@@ -121,7 +121,7 @@ import Testing
             let nextPlan = try #require(session.selectionPlan), next = try #require(session.resultItems.values.first)
             let nextSource = try #require(nextPlan.sources[BuiltinContributionID.files])
             let nextResolved = try store.resolveContribution(try #require(next.contribution),id:next.id,title:next.title)
-            let nextPrepared = try await nextSource.prepareSelection(next,.init(stillCurrent:{ store.configuration.searchFolders = []; return true }))
+            let nextPrepared = try await nextSource.prepareSelection(next,.init(stillCurrent:{ store.updateSessionConfiguration { $0.searchFolders = [] }; return true }))
             let nextOutcome = try await store.contributions.invokeAsync(nextResolved,payload:nextPrepared,store:store,caller:.user)
             #expect(!nextOutcome.accepted && reveals == 0)
         }
