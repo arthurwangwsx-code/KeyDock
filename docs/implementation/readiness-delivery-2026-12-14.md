@@ -59,3 +59,36 @@ Workflow逐步骤保存literal／stepInput／promptAtRun／omit绑定，缺省�
 新增公开历史`d116f51..908da1a`共14个提交，233个最终变更文件、346个新增历史blob。审查实际覆盖47/47张新增窗口截图及图片元数据、文本新增内容和AX证据；未发现真实凭据或个人正文。当前范围只覆盖该增量，本轮后续提交和媒体还要复核。
 
 既有`devspace-release`公证profile已用只读历史命令验证可认证；仅记录统计，不读取或导出凭据。新发行仍须独立取得同源完整检查、CI、真实签名、公证与回下载校验结果。
+
+## 准确源原生观察的实际边界
+
+`ef45c4cc2d9e3edf46f84d54827d4e62c4cb315f`的干净DebugPreview包完成构建（测量`67b9006c-08e6-48d7-be69-fb634e2d5583`，共享收据`run-17f506ee3add49109c8016d86061d3d5`）。owned regular fixture的bundle SHA-256为`bd87eb317a29e38b748557e88d1cc2fb3bd47a2a01b3293e1b70951b63d16d7d`。实际观察到工作区Tasks空态及相邻操作按钮，以及AI动作设置页中可读的“新建动作”按钮。
+
+原生交互仍为PARTIAL：桌面控制器将一次打开设置的AX动作标为未知结果并锁定后续物理GUI操作。独立窗口观察确认设置已打开，但原动作没有冻结的后置条件，普通observe不能替代恢复协议要求的typed wait证明；已请求用户确认，没有绕过该安全门。随后按准确PID及包路径正常终止owned App，实际子进程exitCode为0；此退出只证明进程收口，不证明创建／取消／保存、六类运行表单、文件选择器或完整原生矩阵通过。原生测量`aea9c1b1-fe17-4a9f-af1d-deda930ee662`，共享收据`run-6f06a33c4ee34d9ea7ee0efadf29655c`；64.2及相关61.5／63.5义务保持开放。此前的优化Preview构建与本次DebugPreview观察按各自准确源单独记录。
+
+## 完整本机资格与同源CI
+
+准确发行源`ef45c4cc2d9e3edf46f84d54827d4e62c4cb315f`在干净工作树完成一次完整`make check`等价入口，全部阶段PASS：205份文档、1387个中英文UI键、220项Python发布脚本测试、1358项Swift核心测试、9项独立Terminal测试以及1项真实Vision OCR测试。Swift实际执行合计1368项；声明inventory为1347项，参数化执行数量单独保留。OCR按生产accurate／automatic-language／language-correction配置对owned合成图实际执行两轮，均识别预期内容。资格主机为Apple M1 Pro、macOS 27.2、Xcode 27.2；这不扩展为最低系统或云端OCR资格。
+
+完整检查iSpec测量`e3ef11a4-59f6-4249-8c07-6af48f5e5c7c`，共享收据`run-816d2ff046514c94b13f32482c5e213f`，本机记录`.local/pipeline/20261214T074809623743Z/qualification.json`。公开资格摘要SHA-256为`6208333654825c6d891520880bd5c1c0aa62f0dd8cd6f1a42d6f0a875cb730bd`。
+
+完整检查结束后才受控快进master，保持同一SHA和clean状态；24个先前未同步到origin/master的提交已全部推送。[准确源GitHub core CI 49238858646](https://github.com/arthurwangwsx-code/KeyDock/actions/runs/49238858646)为push、master、同一完整SHA，实际completed／success。云端core CI不冒充本机生产OCR资格。
+
+发布前独立公开内容审查覆盖原`d116f51..908da1a`的14提交及47张截图，也覆盖本轮`908da1a..2279a6c`的192个新增历史blob及`2279a6c..ef45c4c`的5个新增历史blob；后两个增量均为文本，没有新增媒体、真实凭据或个人正文。此结论不将既有整个仓库的历史当作新的全量安全审计。
+
+## alpha.34实际发行与下载
+
+[KeyDock v0.1.0-alpha.34](https://github.com/arthurwangwsx-code/KeyDock/releases/tag/v0.1.0-alpha.34)已于2026-12-14 16:04:21（UTC+8）公开，GitHub状态为`isDraft=false`、`isPrerelease=true`，build34。tag固定在上述准确发行源。正式包为Release配置、Apple Silicon arm64、最低构建目标macOS14.0，`safeSmoke=false`，包含Developer ID签名与Hardened Runtime；App和DMG的Apple公证均Accepted，staple／validate／Gatekeeper阶段全部成功。
+
+| 公开资产 | 字节数 | SHA-256 |
+|---|---:|---|
+| [KeyDock-0.1.0-alpha.34-macos-arm64.dmg](https://github.com/arthurwangwsx-code/KeyDock/releases/download/v0.1.0-alpha.34/KeyDock-0.1.0-alpha.34-macos-arm64.dmg) | 6661951 | `aa06802d1a55c0fff36dd47bd3e13c5612d3ff34f28d58199908a1791f04f7b8` |
+| [KeyDock-0.1.0-alpha.34-macos-arm64.zip](https://github.com/arthurwangwsx-code/KeyDock/releases/download/v0.1.0-alpha.34/KeyDock-0.1.0-alpha.34-macos-arm64.zip) | 6056063 | `f040c25f6a909caeafdc5bbf58d7b591527f0176af2141f15b56bd0822a04247` |
+| [release-manifest.json](https://github.com/arthurwangwsx-code/KeyDock/releases/download/v0.1.0-alpha.34/release-manifest.json) | 5714 | `b1bdd76ad80ea6fe600f4f2e486bd190aee44a69c5c80a0eab6ed6d6143e9bf8` |
+| [SHA256SUMS.txt](https://github.com/arthurwangwsx-code/KeyDock/releases/download/v0.1.0-alpha.34/SHA256SUMS.txt) | 298 | `f4dd1bba7c29f88482d60a2e1383f589be39e4ed6be1933d84c61b3601843ddc` |
+
+`make ship`测量`379e774d-924e-44c6-8544-a7eaeeecac9f`及共享收据`run-2fb76470388e4afda59e254708e08dd9`均exit0；`.local/pipeline/20261214T075422345044Z/ship.json`最终为`published-and-verified`。流水线在公开前后实际回下载资产、校验哈希及ZIP／DMG中的App身份，随后单独执行`make verify-release`再次PASS（iSpec `2929d07b-d56a-4632-a11c-ac8d0df1dd42`，共享`run-06026e00edef4ad4a04873f25f34f76e`）。本轮没有用旧App、旧CI或草稿状态代替最终发行证据。
+
+GitHub在公开发行后自动触发的[Verify published release审计49240696728](https://github.com/arthurwangwsx-code/KeyDock/actions/runs/49240696728)也已completed／success；事件为release，headSha仍为准确发行源ef45c4c。独立只读审查同时核对公开四件资产的名称、大小、服务端SHA-256与本机清单一致。
+
+本节是发行后的证据文档追加提交；它不重写tag或已发行资产，也不把文档HEAD当作原构建SHA。完整产品接受度继续为PARTIAL，未完成的原生交互、正式accessory焦点／热键、IME／VoiceOver、多屏、最低系统、外部模型质量、8小时含睡眠唤醒驻留和正式安装／升级／回退矩阵仍由原iSpec任务承担。

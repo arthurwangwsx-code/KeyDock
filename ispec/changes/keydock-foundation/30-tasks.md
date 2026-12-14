@@ -522,6 +522,6 @@
 本轮用户授权多Agent只读协作、主Agent串行集成、提交及既有GitHub目标发布。原有59–63及P0–P4目标继续保留，不以本组发行任务替代全部产品验收。
 
 - [x] 64.1 复现并修复上下文导入在任务发布后、worker绑定前被取消仍读取文件的竞态；取消及退出均零读取，回执准确终结。2026-12-14两条场景先真实失败（6个断言），修复后13项TextContextInputTests通过；见[本轮实施](../../../docs/implementation/readiness-delivery-2026-12-14.md)。
-- [ ] 64.2 完成最新设置页创建入口原生复验，并改进任务／AI／剪贴板空态和自动化运行阻止原因；记录准确包与合成数据范围。
-- [ ] 64.3 按本次变更运行定向及完整回归、准确源App构建、数据兼容和发布前审查，更新原任务状态与可复核证据。
-- [ ] 64.4 提交并受控集成master，同步授权GitHub仓库，完成新版本签名公证、资产回下载验证与发行审计，提供可下载产物；完整系统验收单列。
+- [ ] 64.2 完成最新设置页创建入口原生复验，并改进任务／AI／剪贴板空态和自动化运行阻止原因；记录准确包与合成数据范围。2026-12-14代码及定向回归已完成，准确ef45c4c DebugPreview实际观察到Tasks空态和AI动作正文新建按钮；一次设置AX动作被控制器标为未知结果，后续GUI安全门待用户确认。owned进程已正常退出，未将exit0或普通observe算作创建／取消／保存、六类表单及完整原生矩阵通过，见[本轮实施](../../../docs/implementation/readiness-delivery-2026-12-14.md)。
+- [x] 64.3 按本次变更运行定向及完整回归、准确源App构建、数据兼容和发布前审查，更新原任务状态与可复核证据。2026-12-14干净ef45c4c完整检查PASS：1368项Swift、220项Python、1387个中英键，含独立Terminal及生产OCR双轮；准确源Release构建、同SHA GitHub CI 49238858646、reader声明和公开增量审查均完成。完整产品与64.2原生交互仍为PARTIAL，见[本轮实施](../../../docs/implementation/readiness-delivery-2026-12-14.md)。
+- [x] 64.4 提交并受控集成master，同步授权GitHub仓库，完成新版本签名公证、资产回下载验证与发行审计，提供可下载产物；完整系统验收单列。2026-12-14已公开v0.1.0-alpha.34／build34，准确源ef45c4c；Developer ID、App／DMG公证、公开前后回下载与独立make verify-release均PASS，四项资产可下载。ship最终published-and-verified，证据及哈希见[本轮实施](../../../docs/implementation/readiness-delivery-2026-12-14.md)。
