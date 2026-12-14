@@ -36,6 +36,18 @@ ExecutionCore新增唯一worker注册表，登记先于Published通知和外部�
 
 取消晚挂载、进程drain、Terminal提交、草稿关闭、退出、历史及预算回归合计9组68项PASS（59项Workbench及9项ExecutionCore），iSpec测量`9d05a07e-cda1-4f9e-9fe2-1fcd377b3589`，共享执行收据`run-fdbe8f5c81214a09b85972e88ecc0f69`。前两次编译暴露嵌套测试宏问题，修正后实际执行通过，失败记录保留。独立复核确认无第二份worker真相；没有据此声称已完成统一内存预算或完整系统稳定性矩阵。
 
+## 参数化自动化与显式本地文本能力
+
+Workflow逐步骤保存literal／stepInput／promptAtRun／omit绑定，缺省使用字段默认值；同一命令不同步骤分别准备答案，前序输出到派发前才解析，日程仅接受静态可解析绑定。Agent参数由用户预填并冻结，模型仍只能提交空对象；准确argv、cwd及模型空对象参与逐次审批，转义后的摘要上限在预览／启动及凭据读取前统一校验。表单保留空字符串、false、omit和默认值的区别；非法整数保留原文并阻止运行，命令／步骤身份及A→B→A变化清除旧答案。
+
+运行答案仅属于本次呈现与执行；参数化自动化禁止自动捕获正文，回执只记录新输入形态，重新尝试必须重新填写。保存的字段默认值与Workflow固定值仍属于定义；用户也可以在核对后显式保存可见输出，因此帮助／隐私不使用“参数绝不会落盘”的过宽承诺。
+
+统一trim v1现投影到Tools显式文本输入、Launcher／快捷键导航、原Workflow transform与Agent显式内置allowlist。直接文本使用generic receipt及cooperative worker，不冒充AI或CLI恢复任务；导航不读取剪贴板或选区。Agent默认内置范围为空，错版／禁用在provider前拒绝，已选能力冻结后经现有Broker和intent屏障执行。新增allowlist以独立精确版本引用表达，不复用CLI UUID或MCP名。
+
+配置schema8、自动化参数Envelope8及definitions5共同迁移；resources仍为4，旧固定命令及空内置allowlist的历史fingerprint保持不变。所有旧header混入新字段的用例保留拒绝保护；尚未把安装／回退资格当作通过。
+
+实际联合验证29组182项PASS（Workbench141、Execution11、Command5、Automation13、AI12），iSpec测量`9948b26a-ae96-4e99-8081-2ed90fb8c7f8`，共享收据`run-e79df6f9a6204ed9a5c9cb828820dffd`。测试覆盖真实printf argv、loopback模型往返、NFD／NUL／空结果、默认空授权、未授权工具零intent、故障intent零handler、首次Published通知取消／退出、准确出生stamp、答案哨兵不落盘以及既有迁移／fingerprint回归。先前失败包括测试宏、旧stamp及Broker追加空对象合同的夹具遗漏；保留失败记录并补强断言，没有放宽生产约束。中英1387个UI键检查PASS。后续完整检查、准确源App原生观察及发行资格独立记录。
+
 ## 发行准备审查
 
 新增公开历史`d116f51..908da1a`共14个提交，233个最终变更文件、346个新增历史blob。审查实际覆盖47/47张新增窗口截图及图片元数据、文本新增内容和AX证据；未发现真实凭据或个人正文。当前范围只覆盖该增量，本轮后续提交和媒体还要复核。

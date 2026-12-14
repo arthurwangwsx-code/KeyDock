@@ -132,13 +132,20 @@ enum ConfigurationExportProjection {
             for id in v.allowedCommandIDs.sorted(by: { $0.uuidString < $1.uuidString }) { try graph.target(id, kind: .command, owner: owner) }
             for id in v.allowedMCPServerIDs.sorted(by: { $0.uuidString < $1.uuidString }) { try graph.target(id, kind: .mcp, owner: owner) }
             for name in v.allowedMCPToolNames.sorted() { try graph.mcpTool(name, allowedSources: v.allowedMCPServerIDs, owner: owner) }
+            let builtinCapabilities = v.allowedBuiltinCapabilities.sorted {
+                $0.toolID == $1.toolID ? $0.toolVersion < $1.toolVersion : $0.toolID.utf8.lexicographicallyPrecedes($1.toolID.utf8)
+            }
+            for reference in builtinCapabilities {
+                try check(owner) { _ = try BuiltinTextCapabilities.registry.freeze(reference) }
+                try graph.budget.text(reference.toolID, maximum: 512)
+            }
             return .init(id: v.id, version: v.version, name: v.name, instructions: v.instructions, modelOverride: v.modelOverride, modelOptions: v.modelOptions,
                 allowedCommandIDs: v.allowedCommandIDs.sorted { $0.uuidString < $1.uuidString }, allowedMCPServerIDs: v.allowedMCPServerIDs.sorted { $0.uuidString < $1.uuidString },
-                allowedMCPToolNames: v.allowedMCPToolNames.sorted(), maxToolCalls: v.maxToolCalls, maxTurns: v.maxTurns, timeoutSeconds: v.timeoutSeconds, maxRunTokens: v.maxRunTokens, estimatedCostLimit: v.estimatedCostLimit)
+                allowedMCPToolNames: v.allowedMCPToolNames.sorted(), allowedBuiltinCapabilities: builtinCapabilities, maxToolCalls: v.maxToolCalls, maxTurns: v.maxTurns, timeoutSeconds: v.timeoutSeconds, maxRunTokens: v.maxRunTokens, estimatedCostLimit: v.estimatedCostLimit)
         }
         let workflows = try c.workflows.map { v -> ExportWorkflow in
             let owner = "workflow." + v.id.uuidString
-            try check(owner) { _ = try WorkflowCompiler.compile(v, availableCommandIDs: Set(c.savedCommands.map(\.id)), availableAIActionIDs: Set(c.aiActions.map(\.id)), allowsInteraction: true) }
+            try check(owner) { _ = try WorkflowCompiler.compile(v, availableCommandIDs: Set(c.savedCommands.map(\.id)), availableAIActionIDs: Set(c.aiActions.map(\.id)), allowsInteraction: true, commandDefinitions: c.savedCommands) }
             try graph.budget.text(v.name, maximum: 200)
             let steps = try v.steps.map { step -> ExportWorkflowStep in
                 let operation: String, target: UUID?, transform: String?
@@ -157,7 +164,10 @@ enum ConfigurationExportProjection {
                 case .previousOutput: input = "previousOutput"; literal = nil
                 case .literal(let value): input = "literal"; literal = value; try graph.budget.text(value)
                 }
-                return .init(id: step.id, operation: operation, targetID: target, transform: transform, input: input, literal: literal)
+                if let parameters = step.commandParameters {
+                    try graph.budget.text(String(decoding: JSONEncoder().encode(parameters), as: UTF8.self), maximum: ConfigurationExportBudget.maximumBytes)
+                }
+                return .init(id: step.id, operation: operation, targetID: target, transform: transform, input: input, literal: literal, commandParameters: step.commandParameters)
             }
             return .init(id: v.id, name: v.name, version: v.version, steps: steps)
         }

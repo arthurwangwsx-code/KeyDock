@@ -18,6 +18,18 @@ struct FrozenCommandContribution: Codable, Sendable {
         action = try .init(toolID:selected.id,toolVersion:selected.version)
         execution = selected.execution
     }
+    func fingerprint(_ prepared: PreparedCommandInvocation) throws -> String {
+        guard prepared.form != nil else { return try fingerprint(prepared.definition) }
+        struct Resource: Encodable {
+            let version = 2
+            let definition: SavedCommand
+            let arguments: [String]
+            let contract: FrozenCommandContribution
+        }
+        let encoder = JSONEncoder(); encoder.outputFormatting = [.sortedKeys]
+        return SHA256.hash(data: try encoder.encode(Resource(definition: prepared.definition, arguments: prepared.execution.arguments, contract: self)))
+            .map { String(format: "%02x", $0) }.joined()
+    }
     func fingerprint(_ command:SavedCommand) throws -> String {
         struct Resource: Encodable { let command:SavedCommand; let contract:FrozenCommandContribution }
         let encoder = JSONEncoder(); encoder.outputFormatting = [.sortedKeys]

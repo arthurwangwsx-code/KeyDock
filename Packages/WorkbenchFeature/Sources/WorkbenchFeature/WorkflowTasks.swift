@@ -36,7 +36,7 @@ extension WorkbenchModel {
             let plan = try compileWorkflow(definition)
             if definition.steps.contains(where:{ if case .savedCommand = $0.operation { true } else { false } }) { _ = try requireCommandContribution() }
             let commandsUsingInput = Set(configuration.savedCommands.filter { $0.arguments.contains("{{input}}") }.map(\.id))
-            if plan.requiresInitialInput(commandsUsingInput: commandsUsingInput) { onOpenWorkspace?(.workflowInput(id)) }
+            if plan.requiresInitialInput(commandsUsingInput: commandsUsingInput) || plan.requiresParameterInput { onOpenWorkspace?(.workflowInput(id)) }
             else if runWorkflow(definition, input: "") == nil { launcherNoticeMessage = noticeKey("Workflow could not start. Check its steps and AI configuration.") }
         } catch { launcherNoticeMessage = noticeKey("Workflow could not start. Check its steps and AI configuration.") }
     }
@@ -61,24 +61,30 @@ extension WorkbenchModel {
     func compileWorkflow(_ definition: WorkflowDefinition, interaction: Bool = true) throws -> WorkflowPlan {
         guard Set(configuration.savedCommands.map(\.id)).count == configuration.savedCommands.count,
               Set(configuration.aiActions.map(\.id)).count == configuration.aiActions.count else { throw WorkflowCompileError.duplicateCatalogID }
-        let plan = try WorkflowCompiler.compile(definition,availableCommandIDs:Set(configuration.savedCommands.map(\.id)),availableAIActionIDs:Set(configuration.aiActions.map(\.id)),allowsInteraction:interaction)
+        let plan = try WorkflowCompiler.compile(definition,availableCommandIDs:Set(configuration.savedCommands.map(\.id)),availableAIActionIDs:Set(configuration.aiActions.map(\.id)),allowsInteraction:interaction,commandDefinitions:configuration.savedCommands)
         for step in definition.steps {
             if case .savedCommand(let id) = step.operation {
-                guard let command = configuration.savedCommands.first(where:{$0.id == id}), command.parameterForm == nil, !command.interactive,
+                guard let command = configuration.savedCommands.first(where:{$0.id == id}), !command.interactive,
                       !(command.shellMode && command.arguments.contains("{{input}}")) else { throw WorkflowCompileError.missingCommand(id) }
-                try command.validate()
+                try WorkflowCommandBinding.validate(step: step, command: command, allowsInteraction: interaction)
                 if !interaction && command.arguments.contains("{{input}}") { throw WorkflowCompileError.interactionNotAllowed(0) }
             }
         }
         return plan
     }
-    @discardableResult public func runWorkflow(_ definition:WorkflowDefinition,input:String,interaction:Bool = true) -> UUID? {
-        runWorkflow(definition,input:input,interaction:interaction,runID:UUID())
+    @discardableResult public func runWorkflow(_ definition:WorkflowDefinition,input:String,interaction:Bool = true,
+                                              parameterAnswers: [UUID: [String: CommandParameterAnswer]] = [:]) -> UUID? {
+        runWorkflow(definition,input:input,interaction:interaction,runID:UUID(),parameterAnswers:parameterAnswers)
     }
-    @discardableResult func runWorkflow(_ definition: WorkflowDefinition, input: String, interaction: Bool, runID id: UUID, scheduleAuthorization: WorkflowScheduleAuthorization? = nil, attempt: AttemptExecutionContext? = nil, onFinished: (@MainActor (TaskStatus) async -> Void)? = nil) -> UUID? {
+    @discardableResult func runWorkflow(_ definition: WorkflowDefinition, input: String, interaction: Bool, runID id: UUID,
+                                       parameterAnswers: [UUID: [String: CommandParameterAnswer]] = [:], scheduleAuthorization: WorkflowScheduleAuthorization? = nil,
+                                       attempt: AttemptExecutionContext? = nil, onFinished: (@MainActor (TaskStatus) async -> Void)? = nil) -> UUID? {
+        var parametersAdmitted = false, parameterBudgetReserved = false
+        defer { if parameterBudgetReserved && !parametersAdmitted { releaseCommandPreparationExecution(id) } }
         do {
             guard !isShuttingDown, !executionReservations.contains(id), !tasks.contains(where:{$0.id == id}), input.utf8.count <= TaskTextLimits.inputBytes else { return nil }
             let plan = try compileWorkflow(definition,interaction:interaction)
+            _ = try workflowParameterPreviews(definition, input: input, answers: parameterAnswers)
             let runDefinition = savedRunReference(.workflow(definition))
             let stepRecord = WorkflowRunRecord(definitionID: definition.id, definitionVersion: definition.version,
                 stepIDs: definition.steps.map(\.id), externalStepIndices: definition.steps.indices.filter {
@@ -105,6 +111,10 @@ extension WorkbenchModel {
                 let grant = PolicyGrant(caller:.workflow,callerInstanceID:scheduleAuthorization.scheduleID.uuidString,commandID:authorization.commandID,commandVersion:definition.version,toolID:authorization.toolID,toolVersion:1,resourceScope:scope,allowedEffects:[.read],expiresAt:Date().addingTimeInterval(30),sideEffectsApproved:true,invocationID:id)
                 try ExecutionPolicy.authorize(request:authorization,grant:grant)
             } else { authorization = try authorizeHostAction(id:"workflow."+definition.id.uuidString,operation:.navigate,resource:definition.id.uuidString+"|"+String(definition.version),invocation:id) }
+            let selectedCommands = commands.values.map(\.command)
+            let usesParameters = selectedCommands.contains { $0.parameterForm != nil }
+            guard reserveAutomationParameterExecution(id, commands: selectedCommands) else { admissionNotice(); return nil }
+            parameterBudgetReserved = usesParameters
             let draft = createDraft(input:input)
             guard ownsDraft(draft), reserveExecution(id,draft:draft,aiConversation:actions.values.contains { $0.provider.configuration.requestProtocol == .responses }) else { return nil }
             guard let workerTicket = taskRuntime.register(id: id, cancellation: .cooperative) else { finishExecutionReservation(id); return nil }
@@ -112,10 +122,12 @@ extension WorkbenchModel {
             AIInputOrigin(draft).apply(to: &tasks[0])
             if scheduleAuthorization != nil { tasks[0].source = .scheduled }
             tasks[0].receiptIsAI = true
-            let materialCapture = beginTaskMaterialCapture(id, definition: runDefinition, input: input)
+            // 前序输出、参数命令输出和后续AI均可能包含答案，不自动保留正文。
+            let materialCapture = usesParameters ? nil : beginTaskMaterialCapture(id, definition: runDefinition, input: input)
+            let inputShape: InvocationInputShape? = usesParameters ? .unretainedAutomationCommandParameters : nil
             tasks[0].aiUsageSummary = .pending; workflowAIUsage[id] = WorkflowUsageState()
             aiTaskIDs.insert(id); registerActivity(id,commandID:"workflow."+definition.id.uuidString,category:.workflow)
-            let host = WorkflowExecutionHost(commands:commands,actions:actions,runner:processRunner,journal:agentToolStore,manual:{ [weak self] request in await self?.requestWorkflowInput(request) },onUsage:{ [weak self] value in
+            let host = WorkflowExecutionHost(commands:commands,actions:actions,steps:Dictionary(uniqueKeysWithValues:definition.steps.map { ($0.id, $0) }),parameterAnswers:parameterAnswers,runner:processRunner,journal:agentToolStore,manual:{ [weak self] request in await self?.requestWorkflowInput(request) },onUsage:{ [weak self] value in
                 await self?.recordUsage(id:value.id,endpoint:value.endpoint,model:value.model,purpose:"workflow."+definition.id.uuidString,observations:value.usage,outcome:value.outcome,
                                        recorder:value.recorder,parentRunID:value.parentRunID,workflowStepID:value.stepID)
             },approve:{ [weak self] proposal in guard let self else { return false }; return try await self.requestApproval(proposal) })
@@ -124,7 +136,7 @@ extension WorkbenchModel {
                 var started = false
                 var owner: InvocationWorkerOwnership?
                 do {
-                    let ownership = try await beginAIReceipt(id:id,kind:.workflow,authorization:authorization,runDefinition:runDefinition,attempt:attempt,materialCapture:materialCapture,configurationFingerprint:modelFingerprint,workflowRun:stepRecord)
+                    let ownership = try await beginAIReceipt(id:id,kind:.workflow,authorization:authorization,runDefinition:runDefinition,attempt:attempt,materialCapture:materialCapture,configurationFingerprint:modelFingerprint,workflowRun:stepRecord,inputShape:inputShape)
                     owner = ownership; started = true
                     guard let ticket = ownership.begun.workflowStamp else { throw InvocationStoreError.invalidMetadata }
                     workflowRuns[id] = stepRecord
@@ -160,6 +172,7 @@ extension WorkbenchModel {
                 if started { await finishAIReceipt(id, owner: owner) }; await agentToolStore.releaseParentProtection(for:id); finishExecutionReservation(id, worker: workerTicket, owner: owner)
                 if let onFinished { await onFinished(tasks.first(where:{$0.id == id})?.status ?? .interrupted) }
             }
+            parametersAdmitted = true
             if interaction { onOpenWorkspace?(.tasks(id)) }; return id
         } catch { workspaceNoticeMessage = noticeKey("Workflow could not start. Check its steps and AI configuration."); return nil }
     }

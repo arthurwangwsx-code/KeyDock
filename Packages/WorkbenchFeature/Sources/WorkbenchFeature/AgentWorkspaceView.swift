@@ -41,6 +41,7 @@ struct AgentWorkspaceView: View {
                         TextEditor(text: $session.agentInput).font(.body).frame(minHeight: 120, maxHeight: 180)
                             .modifier(KDReadingSurface()).accessibilityLabel(L("Agent task input"))
                     }
+                    AutomationWorkspaceParameterSection(store: store, session: session, workspace: .agent)
                     AgentRunPreviewView(store: store, session: session)
                     AutomationLastRunView(store: store, runID: session.latestAgentWorkspaceRunID)
                 }.formStyle(.grouped)
@@ -84,6 +85,7 @@ struct AgentWorkspaceView: View {
                     }
                     DisclosureGroup(L("Tools and budgets")) {
                         Label(L("Current time · read only"),systemImage:"clock")
+                        AgentBuiltinToolFields(store: store, profile: $session.agentProfile)
                         ForEach(store.configuration.savedCommands) { command in
                             Toggle(command.name,isOn:Binding(get:{session.agentProfile.allowedCommandIDs.contains(command.id)},set:{ if $0 { session.agentProfile.allowedCommandIDs.insert(command.id) } else { session.agentProfile.allowedCommandIDs.remove(command.id) } })).disabled(command.interactive && !session.agentProfile.allowedCommandIDs.contains(command.id))
                         }

@@ -116,10 +116,11 @@ struct ExportAgent: Encodable {
     let modelOptions: AIModelOptions?
     let allowedCommandIDs: [UUID], allowedMCPServerIDs: [UUID]
     let allowedMCPToolNames: [String]
+    let allowedBuiltinCapabilities: [CommandExecutionReference]
     let maxToolCalls: Int, maxTurns: Int, timeoutSeconds: Int
     let maxRunTokens: Int?
     let estimatedCostLimit: EstimatedCostLimit?
-    private enum CodingKeys: String, CodingKey { case id, version, name, instructions, modelOverride, modelOptions, allowedCommandIDs, allowedMCPServerIDs, allowedMCPToolNames, maxToolCalls, maxTurns, timeoutSeconds, maxRunTokens, estimatedCostLimit }
+    private enum CodingKeys: String, CodingKey { case id, version, name, instructions, modelOverride, modelOptions, allowedCommandIDs, allowedMCPServerIDs, allowedMCPToolNames, allowedBuiltinCapabilities, maxToolCalls, maxTurns, timeoutSeconds, maxRunTokens, estimatedCostLimit }
     func encode(to encoder: any Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(id, forKey: .id); try c.encode(version, forKey: .version)
@@ -130,6 +131,7 @@ struct ExportAgent: Encodable {
         try c.encode(maxTurns, forKey: .maxTurns); try c.encode(timeoutSeconds, forKey: .timeoutSeconds)
         try c.encode(maxRunTokens, forKey: .maxRunTokens)
         try c.encode(estimatedCostLimit, forKey: .estimatedCostLimit)
+        try c.encode(allowedBuiltinCapabilities, forKey: .allowedBuiltinCapabilities)
     }
 }
 struct ExportWorkflowStep: Encodable {
@@ -139,6 +141,7 @@ struct ExportWorkflowStep: Encodable {
     let transform: String?
     let input: String
     let literal: String?
+    let commandParameters: [String: WorkflowCommandParameterBinding]?
 }
 struct ExportWorkflow: Encodable {
     let id: UUID
@@ -150,7 +153,7 @@ struct ExportSnippet: Encodable { let id: UUID; let name: String; let text: Stri
 struct ExportWebAction: Encodable { let id: UUID; let name: String; let urlTemplate: String }
 struct ExportCollection: Encodable { let id: UUID; let name: String; let commandIDs: [String] }
 struct ExportDefinitions: Encodable {
-    let schemaVersion = 4
+    let schemaVersion = 5
     let commands: [ExportCommand]
     let aiActions: [ExportAIAction]
     let agents: [ExportAgent]

@@ -1,5 +1,6 @@
 import Foundation
 import CommandCore
+import ExecutionCore
 
 public enum WorkflowTextTransform: String, Codable, Sendable, CaseIterable { case trim, uppercase, lowercase }
 public enum WorkflowInputBinding: Codable, Sendable, Equatable {
@@ -18,8 +19,41 @@ public struct WorkflowStep: Identifiable, Codable, Sendable, Equatable {
     public var id: UUID
     public var operation: WorkflowOperation
     public var input: WorkflowInputBinding
-    public init(id: UUID = UUID(), operation: WorkflowOperation, input: WorkflowInputBinding = .workflowInput) {
-        self.id = id; self.operation = operation; self.input = input
+    /// nil 是旧固定 argv；[:] 显式使用参数表单的全部默认值。
+    public var commandParameters: [String: WorkflowCommandParameterBinding]?
+    public init(id: UUID = UUID(), operation: WorkflowOperation, input: WorkflowInputBinding = .workflowInput,
+                commandParameters: [String: WorkflowCommandParameterBinding]? = nil) {
+        self.id = id; self.operation = operation; self.input = input; self.commandParameters = commandParameters
+    }
+    private enum CodingKeys: String, CodingKey { case id, operation, input, commandParameters }
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id); operation = try c.decode(WorkflowOperation.self, forKey: .operation)
+        input = try c.decode(WorkflowInputBinding.self, forKey: .input)
+        if c.contains(.commandParameters), try c.decodeNil(forKey: .commandParameters) { throw WorkflowParameterBindingError.bindingsRequired }
+        commandParameters = try c.decodeIfPresent([String: WorkflowCommandParameterBinding].self, forKey: .commandParameters)
+        try validateParameterStructure()
+    }
+    public func encode(to encoder: any Encoder) throws {
+        try validateParameterStructure()
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id); try c.encode(operation, forKey: .operation); try c.encode(input, forKey: .input)
+        try c.encodeIfPresent(commandParameters, forKey: .commandParameters)
+    }
+    func validateParameterStructure() throws {
+        guard let parameters = commandParameters else { return }
+        guard case .savedCommand = operation else { throw WorkflowParameterBindingError.bindingsForNonCommand }
+        guard parameters.count <= CommandParameterForm.maximumFields else { throw CommandParameterError.tooManyFields }
+        var bytes = 0
+        for (key, binding) in parameters {
+            guard (1...32).contains(key.utf8.count), let first = key.utf8.first,
+                  (65...90).contains(first) || (97...122).contains(first),
+                  key.utf8.dropFirst().allSatisfy({ (65...90).contains($0) || (97...122).contains($0) || (48...57).contains($0) || $0 == 95 }) else {
+                throw WorkflowParameterBindingError.unknownField
+            }
+            if case .literal(let value) = binding { bytes += CommandParameterAnswer.value(value).retainedByteCount }
+            guard bytes <= CommandParameterForm.maximumValueBytes else { throw CommandParameterError.valuesTooLarge }
+        }
     }
 }
 public struct WorkflowDefinition: Identifiable, Codable, Sendable, Equatable {
@@ -64,6 +98,10 @@ public struct WorkflowPlan: Sendable, Equatable {
         lhs.definition == rhs.definition && lhs.limits == rhs.limits && lhs.allowsInteraction == rhs.allowsInteraction && lhs.trimCapability == rhs.trimCapability
     }
 
+    public var requiresParameterInput: Bool {
+        definition.steps.contains { $0.commandParameters?.values.contains(.promptAtRun) == true }
+    }
+
     /// 追踪初始输入是否会被宿主消费或成为最终输出；固定命令和人工输入形成数据屏障。
     public func requiresInitialInput(commandsUsingInput: Set<UUID>) -> Bool {
         var previousDependsOnInitial = false
@@ -80,7 +118,7 @@ public struct WorkflowPlan: Sendable, Equatable {
                 if dependsOnInitial { return true }
                 previousDependsOnInitial = false
             case .savedCommand(let id):
-                if commandsUsingInput.contains(id) && dependsOnInitial { return true }
+                if (commandsUsingInput.contains(id) || step.commandParameters?.values.contains(.stepInput) == true) && dependsOnInitial { return true }
                 previousDependsOnInitial = false
             case .manualInput: previousDependsOnInitial = false
             }
@@ -97,7 +135,8 @@ public enum WorkflowCompiler {
     public static func compile(_ definition: WorkflowDefinition,
                                availableCommandIDs: Set<UUID>, availableAIActionIDs: Set<UUID>,
                                limits: WorkflowLimits = .init(), allowsInteraction: Bool = true,
-                               textCapabilities: TextCapabilityRegistry? = nil) throws -> WorkflowPlan {
+                               textCapabilities: TextCapabilityRegistry? = nil,
+                               commandDefinitions: [SavedCommand] = []) throws -> WorkflowPlan {
         guard !definition.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               definition.name.utf8.count <= 200 else { throw WorkflowCompileError.invalidName }
         guard definition.version > 0 else { throw WorkflowCompileError.invalidVersion }
@@ -108,12 +147,22 @@ public enum WorkflowCompiler {
         guard !definition.steps.isEmpty else { throw WorkflowCompileError.emptySteps }
         guard definition.steps.count <= limits.maxSteps else { throw WorkflowCompileError.tooManySteps }
         guard Set(definition.steps.map(\.id)).count == definition.steps.count else { throw WorkflowCompileError.duplicateStepID }
+        guard Set(commandDefinitions.map(\.id)).count == commandDefinitions.count else { throw WorkflowCompileError.duplicateCatalogID }
+        let commands = Dictionary(uniqueKeysWithValues: commandDefinitions.map { ($0.id, $0) })
         for (index, step) in definition.steps.enumerated() {
+            try step.validateParameterStructure()
             switch step.input {
             case .previousOutput where index == 0: throw WorkflowCompileError.previousOutputUnavailable(index)
             case .literal(let value) where value.utf8.count > limits.maxInputBytes: throw WorkflowCompileError.literalTooLarge(index)
             default: break
             }
+            if case .savedCommand(let id) = step.operation {
+                if let command = commands[id] {
+                    if command.parameterForm == nil && !allowsInteraction && command.arguments.contains("{{input}}") { throw WorkflowCompileError.interactionNotAllowed(index) }
+                    try WorkflowCommandBinding.validate(step: step, command: command, allowsInteraction: allowsInteraction)
+                }
+                else if step.commandParameters != nil { throw WorkflowCompileError.missingCommand(id) }
+            } else if step.commandParameters != nil { throw WorkflowParameterBindingError.bindingsForNonCommand }
             switch step.operation {
             case .savedCommand(let id) where !availableCommandIDs.contains(id): throw WorkflowCompileError.missingCommand(id)
             case .aiAction(let id) where !availableAIActionIDs.contains(id): throw WorkflowCompileError.missingAIAction(id)

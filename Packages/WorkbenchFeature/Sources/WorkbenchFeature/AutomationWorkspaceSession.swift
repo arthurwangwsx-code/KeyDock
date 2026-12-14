@@ -2,6 +2,7 @@ import Foundation
 import AgentCore
 import AutomationCore
 import AICore
+import ExecutionCore
 
 enum AgentWorkspaceMode: String, CaseIterable { case run, configure
     var title: String { self == .run ? L("Run") : L("Configure") }
@@ -14,6 +15,7 @@ struct AgentWorkspacePreview {
     let settings: FrozenAIExecutionSettings
     let contract: FrozenAgentRunContract
     let commandNames: [String]
+    let builtinToolNames: [String]
     let sourceNames: [String]
     let mcpToolReferences: [String]
 }
@@ -35,23 +37,26 @@ func automationServiceLabel(_ configuration: AIProviderConfiguration) -> String 
 
 extension WorkbenchModel {
     /// 只解析当前草稿和本机配置；绝不调用provider、凭据reader或MCP发现。
-    func agentWorkspacePreview(_ definition: AgentDefinition) throws -> AgentWorkspacePreview {
+    func agentWorkspacePreview(_ definition: AgentDefinition, commandAnswers: [UUID: [String: CommandParameterAnswer]] = [:]) throws -> AgentWorkspacePreview {
         try definition.validate()
+        let builtins = try freezeBuiltinTextCapabilities(definition.allowedBuiltinCapabilities)
         let commands = configuration.savedCommands.filter { definition.allowedCommandIDs.contains($0.id) }
         let sources = configuration.mcpServers.filter { definition.allowedMCPServerIDs.contains($0.id) && $0.enabled && !mcpSessionDisabled.contains($0.id) }
         guard Set(configuration.savedCommands.map(\.id)).count == configuration.savedCommands.count,
-              Set(commands.map(\.id)) == definition.allowedCommandIDs, commands.allSatisfy({ $0.parameterForm == nil && !$0.interactive }),
+              Set(commands.map(\.id)) == definition.allowedCommandIDs, commands.allSatisfy({ !$0.interactive }),
               Set(sources.map(\.id)) == definition.allowedMCPServerIDs,
               definition.allowedMCPToolNames.allSatisfy({ name in MCPToolReference.validName(name) && definition.allowedMCPServerIDs.filter { MCPToolReference.references(name, sourceID: $0) }.count == 1 }) else { throw AgentToolError.invalidDefinition }
         if !commands.isEmpty { _ = try FrozenCommandContribution(requireCommandContribution()) }
-        for command in commands { try command.validate() }
+        _ = try prepareAgentCommands(definition, answers: commandAnswers)
         let settings = try resolveAISettings(scene: .agent, override: definition.modelOptions ?? .init(),
             legacyModelOverride: definition.modelOptions == nil ? definition.modelOverride : "", requiresTools: true)
         return .init(settings: settings, contract: try freezeAgentRunContract(definition, settings: settings),
-                     commandNames: commands.map(\.name), sourceNames: sources.map(\.name), mcpToolReferences: definition.allowedMCPToolNames.sorted())
+                     commandNames: commands.map(\.name), builtinToolNames: builtins.map { $0.descriptor.action.title }, sourceNames: sources.map(\.name), mcpToolReferences: definition.allowedMCPToolNames.sorted())
     }
-    func workflowWorkspacePreview(_ definition: WorkflowDefinition) throws -> WorkflowWorkspacePreview {
+    func workflowWorkspacePreview(_ definition: WorkflowDefinition, input: String = "",
+                                  parameterAnswers: [UUID: [String: CommandParameterAnswer]] = [:]) throws -> WorkflowWorkspacePreview {
         let plan = try compileWorkflow(definition)
+        let parameterPreviews = try workflowParameterPreviews(definition, input: input, answers: parameterAnswers)
         if definition.steps.contains(where: { if case .savedCommand = $0.operation { true } else { false } }) {
             _ = try FrozenCommandContribution(requireCommandContribution())
         }
@@ -60,7 +65,12 @@ extension WorkbenchModel {
             switch step.operation {
             case .savedCommand(let id):
                 guard let value = configuration.savedCommands.first(where: { $0.id == id }) else { throw WorkflowCompileError.missingCommand(id) }
-                title = value.name; command = ([value.executable] + value.arguments + [value.workingDirectory]).joined(separator: "\n"); settings = nil
+                title = value.name; settings = nil
+                if let prepared = parameterPreviews[step.id] {
+                    command = ([prepared.execution.executable] + prepared.execution.arguments.map { String(reflecting: $0) } + [prepared.execution.workingDirectory]).joined(separator: "\n")
+                } else if value.parameterForm != nil {
+                    command = value.executable + "\n" + L("Parameters are resolved from the previous step and reviewed before execution.") + "\n" + value.workingDirectory
+                } else { command = ([value.executable] + value.arguments + [value.workingDirectory]).joined(separator: "\n") }
             case .aiAction(let id):
                 guard let action = configuration.aiActions.first(where: { $0.id == id }) else { throw WorkflowCompileError.missingAIAction(id) }
                 title = action.displayName; command = nil; settings = try resolveAISettings(action: action, scene: .workflow)
@@ -84,21 +94,25 @@ extension WorkspaceSession {
     public func canRunAgentWorkspace(in store: WorkbenchModel) -> Bool {
         isAgentWorkspaceRunMode && !hasPendingOrDismissingModal && store.canCommitCurrentInput &&
         !agentInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && agentInput.utf8.count <= TaskTextLimits.inputBytes &&
-        hasValidAgentTokenThresholdDraft && hasValidAgentCostThresholdDraft && store.agentWorkspaceReadiness(agentProfile).isReady
+        hasValidAgentTokenThresholdDraft && hasValidAgentCostThresholdDraft && agentRunReadiness(in: store).isReady
     }
     public func canRunWorkflowWorkspace(in store: WorkbenchModel) -> Bool {
         isWorkflowWorkspaceRunMode && !hasPendingOrDismissingModal && store.canCommitCurrentInput &&
-        workflowInput.utf8.count <= TaskTextLimits.inputBytes && store.workflowWorkspaceReadiness(workflowDraft).isReady
+        workflowInput.utf8.count <= TaskTextLimits.inputBytes && workflowRunReadiness(in: store).isReady
     }
     @discardableResult public func runAgentWorkspace(in store: WorkbenchModel) -> UUID? {
         guard canRunAgentWorkspace(in: store) else { return nil }
-        guard let id = store.runAgent(agentProfile, input: agentInput) else { return nil }
+        guard let answers = try? agentRunParameterAnswers(in: store),
+              let id = store.runAgent(agentProfile, input: agentInput, commandAnswers: answers) else { return nil }
+        agentParameterDrafts.clear()
         latestAgentWorkspaceRunID = id
         return id
     }
     @discardableResult public func runWorkflowWorkspace(in store: WorkbenchModel) -> UUID? {
         guard canRunWorkflowWorkspace(in: store) else { return nil }
-        guard let id = store.runWorkflow(workflowDraft, input: workflowInput) else { return nil }
+        guard let answers = try? workflowRunParameterAnswers(in: store),
+              let id = store.runWorkflow(workflowDraft, input: workflowInput, parameterAnswers: answers) else { return nil }
+        workflowParameterDrafts.clear()
         latestWorkflowWorkspaceRunID = id
         return id
     }

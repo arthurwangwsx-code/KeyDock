@@ -500,7 +500,7 @@
 - [x] 61.1 ExecutionCore定义有界typed字段／值／argv片段、确定性解析与PreparedCommandInvocation；区分旧固定模式，runner拒绝未解析表单。2026-12-13完整检查实际PASS：默认／omit／空／false、精确UTF8、双预算、无I/O解析、无ID且不可Codable的执行DTO和真实Process argv均有执行证据；UI／恢复／自动化全链路仍由61.2–61.5承担。见[实际验证](../../../docs/implementation/authorized-validation-2026-12-13.md)。
 - [ ] 61.2 Commands编辑器支持表单定义／绑定／预览和失败保留；独立准备页统一Launcher／shortcut／Settings／Collection四入口，presented不造假任务。定义编辑、共享准备页及四入口接线已随2026-12-13完整检查／App构建通过；主页面观察到新建图标空圆，正在修复。六字段／模式转换／四实体入口、失败保留与焦点原生矩阵仍待验。
 - [ ] 61.3 准备身份／定义revision／贡献epoch／双击围栏与准确资源审批，intent失败零派发；历史形态与新attempt重新填写、不保存运行答案。2026-12-13完整检查实际PASS，含双owner预算、intent／取消／ABA、准确封闭提交、真实argv、不落盘及直接CLI fresh attempt的9个测试函数；普通准备／历史重新填写、冷启动和取消的原生闭环仍未验，不能用API测试代替实体路径。
-- [ ] 61.4 Workflow逐step typed绑定与人工输入、静态计划预检及Agent用户预绑定工具参数；模型不能自行改变argv，审批等于真实执行。
+- [x] 61.4 Workflow逐step typed绑定与人工输入、静态计划预检及Agent用户预绑定工具参数；模型不能自行改变argv，审批等于真实执行。2026-12-14核心、准备／编辑／恢复界面与格式接线完成，真实argv、loopback Agent、静态计划、非法输入、ABA、恢复新填及答案不自动留存回归随29组182项实际PASS；原生全入口与安装义务仍由61.5保留，见[本轮实施](../../../docs/implementation/readiness-delivery-2026-12-14.md)。
 - [ ] 61.5 同步配置／fingerprint／Envelope／导出及安装reader版本，保持旧固定命令语义；真实argv探针与所有失败／取消／恢复／答案不落盘回归，原生全部入口验证。配置7／form指纹2／参数Envelope7／definitions4已接通，Python reader及真实argv等回归随216 Python／1298 Swift通过，准确Preview声明读写版本已核对；新格式不得复用7。独立qualify-install、原生四入口与正式安装／回退仍未完成。
 
 ## 62. 离线帮助与法律入口（完整目标8）
@@ -512,8 +512,8 @@
 ## 63. 精确版本统一能力与窄TaskRuntime（完整目标7）
 
 - [x] 63.1 建立typed text→text registry及trim v1冻结handler，错版／重复拒绝；保持旧Workflow trim字节／fingerprint／child回执和原预算。2026-12-13完整检查实际PASS，包含精确版本／替换／Unicode／1MiB／持久屏障／child／材料／取消及RunDefinitionFingerprintTests的v1 golden；Tools／Launcher／Agent投影与TaskRuntime仍由63.2–63.5承担。见[实际验证](../../../docs/implementation/authorized-validation-2026-12-13.md)。
-- [ ] 63.2 由同一合同投影Tools／Launcher／shortcut／Workflow；导航不隐式取上下文或执行，停用与在途冻结按既有caller分别校验。
-- [ ] 63.3 Agent增加默认空、精确版本的独立内置allowlist及Broker投影；配置／导出／reader和fingerprint明确迁移，不自动扩大固定只读Agent。
+- [x] 63.2 由同一合同投影Tools／Launcher／shortcut／Workflow；导航不隐式取上下文或执行，停用与在途冻结按既有caller分别校验。2026-12-14实际host回归验证零剪贴板读取、导航零任务、旧引用失效、冻结handler、跨入口UTF8／空结果一致及generic intent屏障；原生与性能纵切仍由63.5承担。
+- [x] 63.3 Agent增加默认空、精确版本的独立内置allowlist及Broker投影；配置／导出／reader和fingerprint明确迁移，不自动扩大固定只读Agent。2026-12-14默认空仅current-time、显式trim真实loopback／Broker往返、错版／停用／模型伪造拒绝、恢复审核、旧fingerprint与schema8迁移实际回归PASS；配置／运行页显式选择与范围展示已接入，见[本轮实施](../../../docs/implementation/readiness-delivery-2026-12-14.md)。
 - [x] 63.4 先提取worker Ticket／取消策略／drain；同步迁移所有taskHandles写入与保护读取，保留UI唯一任务集合与现有InvocationStore真值。2026-12-14迁移九处创建入口，取消、真实结束和异步owner清理绑定同一birth；9组68项生命周期、历史、预算及Terminal回归PASS，见[本轮实施](../../../docs/implementation/readiness-delivery-2026-12-14.md)。不包含63.5完整系统性能矩阵。
 - [ ] 63.5 验证跨入口相同UTF8结果、独立授权、journal失败零效果、取消重入／late attach／同UUID新birth、清除保护与退出等待；完成实际纵向样例和性能测量后再扩域。
 

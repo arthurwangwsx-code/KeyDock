@@ -58,6 +58,7 @@ public struct AgentToolApproval: Identifiable, Sendable {
 
 /// 副作用经逐次用户批准并先落intent。远端annotations与模型参数不能创建授权。
 public actor ScopedToolBroker: AgentToolRouting {
+    static let maximumApprovalSummaryBytes = 16_384
     private let tools: [String: ScopedAITool]
     private let runID: UUID
     private let approve: @Sendable (AgentToolApproval) async throws -> Bool
@@ -81,7 +82,7 @@ public actor ScopedToolBroker: AgentToolRouting {
         for tool in tools {
             guard tool.definition.name.range(of:"^[A-Za-z0-9_-]{1,64}$",options:.regularExpression) != nil,
                   tool.version > 0, !tool.effects.isEmpty, entries[tool.definition.name] == nil,
-                  tool.approvalSummary.utf8.count <= 16_384 else { throw AgentToolError.invalidDefinition }
+                  tool.approvalSummary.utf8.count <= Self.maximumApprovalSummaryBytes else { throw AgentToolError.invalidDefinition }
             guard tool.executionToolID.map({ !$0.isEmpty && $0.utf8.count <= 512 }) ?? true,
                   tool.actionID.map({ !$0.isEmpty && $0.utf8.count <= 512 }) ?? true,
                   tool.actionVersion.map({$0 > 0}) ?? true,

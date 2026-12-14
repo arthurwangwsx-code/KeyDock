@@ -79,6 +79,10 @@ private struct AttemptPreparationView: View {
                             .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     }
                 }
+                if !review.automationParameters.isEmpty {
+                    AutomationAttemptParametersView(store: store, presentation: presentation, reviewID: review.id, groups: review.automationParameters)
+                        .id(review.id)
+                }
                 if let parameters = presentation.commandParameters {
                     VStack(alignment: .leading, spacing: 12) {
                         Text(L("New command parameters")).font(.headline)

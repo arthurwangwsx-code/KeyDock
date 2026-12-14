@@ -4,6 +4,7 @@ import AgentCore
 import AutomationCore
 import AICore
 import MCPAdapters
+import CommandCore
 
 private struct AttemptDependencies: Encodable {
     struct Provider: Encodable { let definitionID: UUID; let configuration: AIProviderConfiguration; let settingsFingerprint: String }
@@ -14,6 +15,7 @@ private struct AttemptDependencies: Encodable {
     var contribution: FrozenCommandContribution?
     var mcp: [AttemptMCPScope] = []
     var agentRunContract: String?
+    var builtinCapabilities: [CommandExecutionReference] = []
 }
 
 @MainActor private final class AttemptAdmissionWaiter {
@@ -48,6 +50,7 @@ extension WorkbenchModel {
                   mcpCatalogs[scope.serverID]?.revision.utf8.elementsEqual(scope.catalogRevision.utf8) == true else { return false }
         }
         if case .agent(let definition) = current {
+            guard (try? freezeBuiltinTextCapabilities(definition.allowedBuiltinCapabilities)) != nil else { return false }
             guard let settings = try? resolveAISettings(scene: .agent, override: definition.modelOptions ?? .init(),
                 legacyModelOverride: definition.modelOptions == nil ? definition.modelOverride : "", requiresTools: true),
                 let contract = try? freezeAgentRunContract(definition, settings: settings),
@@ -72,6 +75,7 @@ extension WorkbenchModel {
         var requiresInput = false, allowsInput = true, previews: [String] = []
         var agentRunContractFingerprint: String?
         var commandParameters: CommandPreparationRequest?
+        var automationParameters: [AutomationParameterGroup] = []
         let previewEncoder = JSONEncoder(); previewEncoder.outputFormatting = [.withoutEscapingSlashes]
         func command(_ value: SavedCommand, allowsParameters: Bool = false) throws {
             guard value.parameterForm == nil || allowsParameters else { throw SavedCommandValidationError.parametersRequired }
@@ -120,6 +124,8 @@ extension WorkbenchModel {
             try action(value); requiresInput = true
         case .agent(let value):
             try value.validate(); requiresInput = true
+            let builtins = try freezeBuiltinTextCapabilities(value.allowedBuiltinCapabilities)
+            dependencies.builtinCapabilities = builtins.map { $0.descriptor.reference }
             guard value.allowedMCPToolNames.allSatisfy({ name in MCPToolReference.validName(name) && value.allowedMCPServerIDs.filter { MCPToolReference.references(name, sourceID: $0) }.count == 1 }) else { throw AttemptPreparationError.unavailable }
             let settings = try resolveAISettings(scene: .agent, override: value.modelOptions ?? .init(), legacyModelOverride: value.modelOptions == nil ? value.modelOverride : "", requiresTools: true)
             let contract = try freezeAgentRunContract(value, settings: settings)
@@ -130,7 +136,13 @@ extension WorkbenchModel {
             lines.append(.init(kind: .service, value: (service.endpoint.host ?? "") + service.endpoint.path + " · " + service.model))
             previews.append(value.name + "\n" + value.instructions)
             lines.append(.init(kind: .builtIn, value: L("Current time")))
-            for id in value.allowedCommandIDs.sorted(by: { $0.uuidString < $1.uuidString }) { try command(uniqueCommand(id)) }
+            for builtin in builtins {
+                let reference = builtin.descriptor.reference
+                let scope = L(builtin.descriptor.action.title) + " · " + reference.toolID + "@" + String(reference.toolVersion)
+                lines.append(.init(kind: .builtIn, value: scope)); previews.append(scope)
+            }
+            for id in value.allowedCommandIDs.sorted(by: { $0.uuidString < $1.uuidString }) { try command(uniqueCommand(id), allowsParameters: true) }
+            automationParameters = try agentParameterGroups(value)
             if !dependencies.commands.isEmpty { dependencies.contribution = try FrozenCommandContribution(requireCommandContribution()) }
             guard mcpSettingsOwner == nil, !mcpSettingsChanging else { throw AttemptPreparationError.busy }
             var resolved: Set<String> = []
@@ -164,7 +176,8 @@ extension WorkbenchModel {
             let plan = try compileWorkflow(value)
             let commands = Set(value.steps.compactMap { if case .savedCommand(let id) = $0.operation { id } else { nil as UUID? } })
             let actions = Set(value.steps.compactMap { if case .aiAction(let id) = $0.operation { id } else { nil as UUID? } })
-            for id in commands.sorted(by: { $0.uuidString < $1.uuidString }) { try command(uniqueCommand(id)) }
+            for id in commands.sorted(by: { $0.uuidString < $1.uuidString }) { try command(uniqueCommand(id), allowsParameters: true) }
+            automationParameters = try workflowParameterGroups(value)
             for id in actions.sorted(by: { $0.uuidString < $1.uuidString }) { try action(uniqueAction(id), scene: .workflow) }
             if !commands.isEmpty { dependencies.contribution = try FrozenCommandContribution(requireCommandContribution()) }
             var ordered: [String] = []
@@ -196,7 +209,7 @@ extension WorkbenchModel {
         return .init(origin: origin, recovery: checked, definition: current, stamp: stamp,
             dependencyFingerprint: fingerprint, mcpScopes: dependencies.mcp, title: definition.name, lines: lines,
             scopePreview: preview, allowsInput: allowsInput, requiresInput: requiresInput,
-            agentRunContractFingerprint: agentRunContractFingerprint, commandParameters: commandParameters)
+            agentRunContractFingerprint: agentRunContractFingerprint, commandParameters: commandParameters, automationParameters: automationParameters)
     }
 
     func publishAttempt(_ begun: InvocationBeginReceipt, context: AttemptExecutionContext?) {
@@ -256,7 +269,8 @@ extension WorkbenchModel {
         }))
     }
     func admitAttempt(_ review: AttemptPreparationReview, input: String, image: AISelectedImage? = nil, imageOmissionAcknowledged: Bool = false,
-                      commandSubmission: CommandAttemptSubmission? = nil, isCurrent: @escaping @MainActor @Sendable () -> Bool,
+                      commandSubmission: CommandAttemptSubmission? = nil,
+                      automationAnswers: [UUID: [String: CommandParameterAnswer]] = [:], isCurrent: @escaping @MainActor @Sendable () -> Bool,
                       didAdmit: @escaping @MainActor (UUID) -> Void = { _ in }) async throws -> InvocationWorkerOwnership {
         guard isCurrent(), isCurrentAttemptReview(review), input.utf8.count <= TaskTextLimits.inputBytes,
               !review.requiresInput || !input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || image != nil,
@@ -267,6 +281,7 @@ extension WorkbenchModel {
                   commandSubmission.invocation.form != nil, (try? RunDefinitionFingerprint.reference(commandSubmission.invocation.definition)) == review.definition,
                   !request.command.interactive || commandSubmission.allowsTerminalScript else { throw AttemptPreparationError.invalidInput }
         } else if commandSubmission != nil { throw AttemptPreparationError.invalidInput }
+        try validateAttemptAutomationParameters(review, input: input, answers: automationAnswers)
         if image != nil {
             guard let settings = imageSettingsForAttempt(review), AIImageInputPolicy.evidence(for: settings.configuration) != .unknown else { throw AIImageInputError.unsupportedModel }
         }
@@ -291,8 +306,8 @@ extension WorkbenchModel {
                     let draft = createDraft(actionID: value.id, input: input, source: .manual)
                     if let image { draft.imageInput.adopt(image) }
                     launched = ownsDraft(draft) ? runAI(action: value, draft: draft, caller: .user, attempt: ticket) : nil
-                case .agent(let value): launched = runAgent(value, input: input, attempt: ticket)
-                case .workflow(let value): launched = runWorkflow(value, input: input, interaction: true, runID: ticket.id, attempt: ticket)
+                case .agent(let value): launched = runAgent(value, input: input, commandAnswers: automationAnswers, attempt: ticket)
+                case .workflow(let value): launched = runWorkflow(value, input: input, interaction: true, runID: ticket.id, parameterAnswers: automationAnswers, attempt: ticket)
                 }
                 if launched != ticket.id { ticket.fail(AttemptPreparationError.admissionFailed) }
             }

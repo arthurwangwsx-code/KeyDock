@@ -57,6 +57,7 @@ extension WorkspaceSession {
     func editAgentProfile(_ value: AgentDefinition, in store: WorkbenchModel) {
         guard !agentProfileMutationInProgress, !hasPendingOrDismissingModal else { return }
         agentProfileMutationInProgress = true; defer { agentProfileMutationInProgress = false }
+        agentParameterDrafts.clear()
         agentEditorBirth = UUID()
         agentEditorSource = store.agentProfileOrigin(for: value).map(AgentProfileEditorSource.saved) ?? .unavailable
         agentProfile = value; agentProfileLoaded = true
@@ -65,6 +66,7 @@ extension WorkspaceSession {
     func newAgentProfile() {
         guard !agentProfileMutationInProgress, !hasPendingOrDismissingModal else { return }
         agentProfileMutationInProgress = true; defer { agentProfileMutationInProgress = false }
+        agentParameterDrafts.clear()
         let profile = AgentDefinition()
         agentEditorBirth = UUID(); agentEditorSource = .new(profile.id)
         agentProfile = profile; agentProfileLoaded = true
@@ -73,6 +75,7 @@ extension WorkspaceSession {
     func copyAgentDraftToNewProfile() {
         guard !agentProfileMutationInProgress, !hasPendingOrDismissingModal else { return }
         agentProfileMutationInProgress = true; defer { agentProfileMutationInProgress = false }
+        agentParameterDrafts.clear()
         var draft = agentProfile; draft.id = UUID(); draft.version = 1
         let token = agentRunTokenText, currency = agentCostCurrencyText, amount = agentCostAmountText
         agentEditorBirth = UUID(); agentEditorSource = .new(draft.id); agentProfile = draft; agentProfileLoaded = true
@@ -102,10 +105,14 @@ extension WorkspaceSession {
     }
     func editWorkflow(_ value: WorkflowDefinition, in store: WorkbenchModel) {
         guard sourceRemoval == nil, !sourceRemovalDismissing else { return }
+        guard !hasPendingOrDismissingModal else { return }
+        workflowParameterDrafts.clear()
         workflowDraft = value; workflowEditorOrigin = store.objectFingerprint(value).map { (value.id, $0) }
     }
     func newWorkflow() {
         guard sourceRemoval == nil, !sourceRemovalDismissing else { return }
+        guard !hasPendingOrDismissingModal else { return }
+        workflowParameterDrafts.clear()
         workflowDraft = WorkflowDefinition(name: "", steps: [.init(operation: .transform(.trim))]); workflowEditorOrigin = nil
     }
 }

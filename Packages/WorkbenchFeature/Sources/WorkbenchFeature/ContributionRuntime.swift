@@ -7,6 +7,7 @@ public enum BuiltinContributionID {
     public static let calculator = "keydock.contribution.calculator"
     public static let commands = "keydock.contribution.commands"
     public static let files = "keydock.contribution.files"
+    public static let text = "keydock.contribution.text"
 }
 
 public struct ContributionPresentation: Identifiable {
@@ -70,7 +71,7 @@ struct ContributionQueryOptions: Sendable {
     let providers: [ContributionProviderRegistration]
     let handlers: [CommandExecutionReference: ContributionHandlerRegistration]
     init() throws {
-        let definitions = try [CalculatorContribution.definition(), SavedCommandContribution.definition(), FileSearchContribution.definition()]
+        let definitions = try [CalculatorContribution.definition(), SavedCommandContribution.definition(), FileSearchContribution.definition(), TextCapabilityContribution.definition()]
         providers = definitions.map(\.provider)
         let implementations = definitions.flatMap(\.handlers)
         catalog = try CompiledContributionCatalog(manifests:providers.map(\.manifest),providers:providers.map { $0.manifest.provider },handlers:implementations.map(\.contract))

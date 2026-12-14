@@ -190,6 +190,8 @@ class Handler(BaseHTTPRequestHandler):
                     self.complete_text("Synthetic held result", "synthetic-held-text")
                 else:
                     self.large_response(path, request)
+            elif path in ("/agent-builtin", "/agent-builtin-forbidden"):
+                self.agent_builtin(json.loads(body), selected=path == "/agent-builtin")
             elif path == "/agent-command":
                 self.agent_command(json.loads(body))
             elif path in ("/proposal", "/proposal-held", "/agent", "/agent-no-final-usage", "/agent-second-turn-failure", "/unexpected-tool"):
@@ -422,6 +424,45 @@ class Handler(BaseHTTPRequestHandler):
             return
         self.server.increment("agent_tool_messages")
         self.complete_text("Synthetic saved command round-trip complete", "synthetic-command-agent-2")
+
+    def agent_builtin(self, request, selected):
+        self.server.increment("agent_requests")
+        name = "builtin_" + hashlib.sha256(b"keydock.text.trim@1").hexdigest()[:56]
+        tools = request.get("tools", [])
+        names = [tool.get("function", {}).get("name", "") for tool in tools]
+        expected = {"current_time", name} if selected else {"current_time"}
+        if len(names) != len(expected) or set(names) != expected:
+            self.send_json(422, {"error": MARKER})
+            return
+        if selected:
+            schema = next(tool["function"]["parameters"] for tool in tools if tool["function"]["name"] == name)
+            if (schema.get("type") != "object" or schema.get("required") != ["text"]
+                    or schema.get("additionalProperties") is not False
+                    or set(schema.get("properties", {})) != {"text"}
+                    or schema["properties"]["text"].get("type") != "string"):
+                self.send_json(422, {"error": MARKER})
+                return
+        messages = request.get("messages", [])
+        results = [message for message in messages if message.get("role") == "tool"]
+        arguments = json.dumps({"text": "\t  Synthetic e\u0301 \u0000 middle\n"}, ensure_ascii=False, separators=(",", ":"))
+        if not results:
+            # 未授权端点仍尝试请求同一函数，宿主必须在handler和journal之前拒绝。
+            self.start_sse()
+            response = {"id": "synthetic-builtin-agent-1", "choices": [{"index": 0, "delta": {"tool_calls": [
+                {"index": 0, "id": "fixture_builtin_1", "type": "function", "function": {"name": name, "arguments": arguments}}]}, "finish_reason": "tool_calls"}]}
+            self.wfile.write(event(response) + event({"id": "synthetic-builtin-agent-1", "choices": [], "usage": {
+                "prompt_tokens": 10, "completion_tokens": 4}}) + b"data: [DONE]\r\n\r\n")
+            self.wfile.flush()
+            return
+        calls = [call for message in messages if message.get("role") == "assistant" for call in message.get("tool_calls", [])]
+        valid_call = any(call.get("id") == "fixture_builtin_1" and call.get("function", {}).get("name") == name
+                         and call.get("function", {}).get("arguments") == arguments for call in calls)
+        if (not selected or len(results) != 1 or results[0].get("content") != "Synthetic e\u0301 \u0000 middle"
+                or results[0].get("tool_call_id") != "fixture_builtin_1" or not valid_call):
+            self.send_json(422, {"error": MARKER})
+            return
+        self.server.increment("agent_tool_messages")
+        self.complete_text("Synthetic builtin text round-trip complete", "synthetic-builtin-agent-2")
 
     def responses_agent_budget(self, request):
         self.server.increment("agent_requests")

@@ -224,7 +224,7 @@ public struct SettingsRootView: View {
             Section(L("Retained task content")) {
                 Toggle(L("Allow task content retention"), isOn: Binding(get: { store.taskMaterialFence.current.enabled }, set: { _ = store.setTaskMaterialRetention($0) }))
                     .disabled(store.taskMaterialClearing || store.taskMaterialPermissionChanging)
-                Text(L("Off by default. When enabled, future saved AI, Agent and workflow runs can capture their original input. Review and select content in Tasks before saving. Saved text expires after 7 days, with up to 200 records and 64 MiB in total.")).font(.caption).foregroundStyle(.secondary)
+                Text(L("Off by default. When enabled, eligible saved AI, Agent and workflow runs can capture their original input. Agent and workflow runs with parameterized commands do not capture input or checkpoints. Review and select content in Tasks before saving. Saved text expires after 7 days, with up to 200 records and 64 MiB in total.")).font(.caption).foregroundStyle(.secondary)
                 Text(L("Turning this off stops new capture and saving, and clears temporary reviews. Existing saved content stays until expiry or deletion and can still be viewed.")).font(.caption).foregroundStyle(.secondary)
                 if store.taskMaterialPermissionChanging { ProgressView(L("Stopping task content capture…")).controlSize(.small) }
                 if store.taskMaterialPauseNeedsPersistence { KDInlineNotice(L("Capture is off for this session, but the setting could not be saved. The previous setting may return after restarting. Try turning it off again.")) }

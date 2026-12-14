@@ -1,6 +1,7 @@
 import Foundation
 import AutomationCore
 import AICore
+import ExecutionCore
 
 extension WorkbenchModel {
     /// 授权绑定完整定义、命令实参和AI目标。任何引用编辑均需重新批准；密钥不进入摘要或指纹。
@@ -42,7 +43,16 @@ extension WorkbenchModel {
             case .literal(let text): lines.append(L("Fixed text") + "\n" + text)
             }
             switch step.operation {
-            case .savedCommand(let id): if let command = configuration.savedCommands.first(where:{$0.id == id}) { lines.append(command.executable + "\n" + command.arguments.joined(separator:"\n") + "\n" + command.workingDirectory) }
+            case .savedCommand(let id):
+                if let command = configuration.savedCommands.first(where:{$0.id == id}) {
+                    if command.parameterForm != nil {
+                        let input: String
+                        if case .literal(let value) = step.input { input = value } else { input = "" }
+                        if let prepared = try? WorkflowCommandBinding.prepare(input: input, step: step, command: command) {
+                            lines.append(prepared.execution.executable + "\n" + prepared.execution.arguments.map { String(reflecting: $0) }.joined(separator: "\n") + "\n" + prepared.execution.workingDirectory)
+                        }
+                    } else { lines.append(command.executable + "\n" + command.arguments.joined(separator:"\n") + "\n" + command.workingDirectory) }
+                }
             case .aiAction(let id):
                 if let action = configuration.aiActions.first(where: { $0.id == id }), let settings = try? resolveAISettings(action: action, scene: .workflow) {
                     lines.append(action.displayName + "\n" + automationServiceLabel(settings.configuration) + "\n" + settings.configuration.model + "\n" + action.prompt)

@@ -4,6 +4,7 @@ import ExecutionCore
 import AgentCore
 import AutomationCore
 import AICore
+import CommandCore
 
 /// 恢复来源的专用v1投影。只返回摘要；正文、参数与环境仅在本次hash期间驻留内存。
 /// 不使用模型的默认Codable合同，避免新增字段或Set编码顺序悄悄改变历史身份。
@@ -38,6 +39,7 @@ enum RunDefinitionFingerprint {
         let legacy: Agent; let modelOptions: AIModelOptions?; let maxRunTokens: Int?
         let tokenBudgetPolicyVersion: Int; let estimatedCostLimit: EstimatedCostLimit; let costPolicyVersion: Int
     }
+    private struct AgentV5: Encodable { let legacyFingerprint: String; let allowedBuiltinCapabilities: [CommandExecutionReference] }
     private struct Workflow: Encodable {
         struct Step: Encodable {
             let id: UUID
@@ -59,6 +61,11 @@ enum RunDefinitionFingerprint {
             }
         }
         let id: UUID, name: String, version: Int, steps: [Step]
+    }
+    private struct WorkflowV2: Encodable {
+        struct Parameters: Encodable { let stepID: UUID; let bindings: [String: WorkflowCommandParameterBinding] }
+        let legacy: Workflow
+        let parameters: [Parameters]
     }
     static func reference(_ value: SavedCommand) throws -> RunDefinitionReference {
         try commandReference(value, validate: true)
@@ -94,6 +101,16 @@ enum RunDefinitionFingerprint {
         try? agentReference(value, validateReference: false).fingerprint
     }
     private static func agentReference(_ value: AgentDefinition, validateReference: Bool) throws -> RunDefinitionReference {
+        if !value.allowedBuiltinCapabilities.isEmpty {
+            var legacy = value; legacy.allowedBuiltinCapabilities = []
+            let base = try agentReference(legacy, validateReference: validateReference)
+            let references = value.allowedBuiltinCapabilities.sorted {
+                $0.toolID == $1.toolID ? $0.toolVersion < $1.toolVersion : utf8Less($0.toolID, $1.toolID)
+            }
+            return try reference(kind: .agent, id: value.id, version: value.version,
+                definition: AgentV5(legacyFingerprint: base.fingerprint, allowedBuiltinCapabilities: references),
+                projectionVersion: 5, validateReference: validateReference)
+        }
         let projected = Agent(id: value.id, version: value.version, name: value.name, instructions: value.instructions, modelOverride: value.modelOverride,
             allowedCommandIDs: value.allowedCommandIDs.sorted { $0.uuidString < $1.uuidString },
             allowedMCPServerIDs: value.allowedMCPServerIDs.sorted { $0.uuidString < $1.uuidString },
@@ -117,8 +134,15 @@ enum RunDefinitionFingerprint {
         return try reference(kind: .agent, id: value.id, version: value.version, definition: projected, validateReference: validateReference)
     }
     static func reference(_ value: WorkflowDefinition) throws -> RunDefinitionReference {
-        try reference(kind: .workflow, id: value.id, version: value.version,
-            definition: Workflow(id: value.id, name: value.name, version: value.version, steps: value.steps.map(Workflow.Step.init)))
+        let legacy = Workflow(id: value.id, name: value.name, version: value.version, steps: value.steps.map(Workflow.Step.init))
+        let parameters = value.steps.compactMap { step in
+            step.commandParameters.map { WorkflowV2.Parameters(stepID: step.id, bindings: $0) }
+        }
+        if !parameters.isEmpty {
+            return try reference(kind: .workflow, id: value.id, version: value.version,
+                                 definition: WorkflowV2(legacy: legacy, parameters: parameters), projectionVersion: 2)
+        }
+        return try reference(kind: .workflow, id: value.id, version: value.version, definition: legacy)
     }
     private static func reference<Value: Encodable>(kind: RecoverableRunKind, id: UUID, version: Int? = nil, definition: Value, projectionVersion: Int = 1, validateReference: Bool = true) throws -> RunDefinitionReference {
         let encoder = JSONEncoder(); encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]

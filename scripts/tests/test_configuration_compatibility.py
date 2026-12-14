@@ -14,6 +14,35 @@ from invocation_compatibility import runtime_data_lease
 
 
 class ConfigurationCompatibilityTests(unittest.TestCase):
+    def test_v8_workflow_bindings_require_their_header_and_are_bounded(self):
+        base = {"schemaVersion": 8, "aiModelSettings": {}, "aiSettingsRevision": "00000000-0000-0000-0000-000000000001",
+                "savedApplicationActions": [], "aiImageSettings": {"defaults": "automatic", "scenes": {}, "declarations": []}, "agents": []}
+        step = {"id": "00000000-0000-0000-0000-000000000003",
+                "operation": {"savedCommand": {"_0": "00000000-0000-0000-0000-000000000002"}},
+                "input": {"literal": {"_0": ""}}, "commandParameters": {"text": {"promptAtRun": {}}}}
+        workflow = {"id": "00000000-0000-0000-0000-000000000004", "version": 1, "name": "Synthetic typed workflow", "steps": [step]}
+        data = json.dumps(dict(base, workflows=[workflow])).encode(); path = self.write(data)
+        self.assertEqual(compatibility.probe_configuration(self.root), 8)
+        self.assertEqual(path.read_bytes(), data)
+        for version in range(1, 8):
+            old = dict(base, schemaVersion=version)
+            if version < 6: old.pop("aiImageSettings")
+            if version < 3: old.pop("savedApplicationActions")
+            if version < 2: old.pop("aiModelSettings"); old.pop("aiSettingsRevision")
+            for parameters in ({}, None, step["commandParameters"]):
+                data = json.dumps(dict(old, workflows=[dict(workflow, steps=[dict(step, commandParameters=parameters)])])).encode()
+                path = self.write(data)
+                with self.subTest(version=version), self.assertRaises(PipelineError): compatibility.probe_configuration(self.root)
+                self.assertEqual(path.read_bytes(), data)
+        for parameters in (None, {"text": {"modelGenerated": {}}}, {"text": {"promptAtRun": {"value": "hidden"}}},
+                           {"text": {"literal": {"_0": {"integer": {"_0": True}}}}},
+                           {"text": {"literal": {"_0": {"text": {"_0": "\0"}}}}},
+                           {"text": {"literal": {"_0": {"text": {"_0": "x" * 131073}}}}}):
+            data = json.dumps(dict(base, workflows=[dict(workflow, steps=[dict(step, commandParameters=parameters)])])).encode()
+            path = self.write(data)
+            with self.assertRaises(PipelineError): compatibility.probe_configuration(self.root)
+            self.assertEqual(path.read_bytes(), data)
+
     def test_v7_form_mode_requires_its_header_and_probe_preserves_bytes(self):
         base = {"schemaVersion": 7, "aiModelSettings": {}, "aiSettingsRevision": "00000000-0000-0000-0000-000000000001",
                 "savedApplicationActions": [], "aiImageSettings": {"defaults": "automatic", "scenes": {}, "declarations": []}, "agents": []}
@@ -146,9 +175,9 @@ class ConfigurationCompatibilityTests(unittest.TestCase):
             self.assertEqual(configuration_readers(old), [1])
         modern = current_data_compatibility()
         self.assertEqual(modern["schemaVersion"], 3)
-        self.assertEqual(configuration_readers(modern), [1,2,3,4,5,6,7])
-        self.assertEqual(modern["configuration"]["writeVersions"], [7])
-        modern["configuration"]["writeVersions"] = [8]
+        self.assertEqual(configuration_readers(modern), [1,2,3,4,5,6,7,8])
+        self.assertEqual(modern["configuration"]["writeVersions"], [8])
+        modern["configuration"]["writeVersions"] = [9]
         with self.assertRaises(PipelineError): validate_data_compatibility(modern)
 
     def test_v3_nullable_canonical_actions_and_legacy_field_rejection(self):

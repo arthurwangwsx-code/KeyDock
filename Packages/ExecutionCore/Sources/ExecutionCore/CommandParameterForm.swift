@@ -35,7 +35,12 @@ public enum CommandParameterValue: Codable, Sendable, Equatable {
 }
 
 /// 缺少key使用定义默认值；omit明确省略可选参数，不与空文字或false混为一谈。
-public enum CommandParameterAnswer: Sendable, Equatable { case value(CommandParameterValue), omit }
+public enum CommandParameterAnswer: Sendable, Equatable {
+    case value(CommandParameterValue), omit
+    public var retainedByteCount: Int {
+        switch self { case .value(let value): value.argument.utf8.count; case .omit: 0 }
+    }
+}
 
 public struct CommandParameterDefinition: Codable, Sendable, Equatable, Identifiable {
     public let id: String
@@ -64,6 +69,9 @@ public struct CommandParameterDefinition: Codable, Sendable, Equatable, Identifi
         }
         guard ParameterBytes.accepts(value, kind: kind) else { throw CommandParameterError.invalidInput }
         return value
+    }
+    public func validate(_ value: CommandParameterValue) throws {
+        guard ParameterBytes.accepts(value, kind: kind) else { throw CommandParameterError.invalidInput }
     }
     public static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.id == rhs.id && ParameterBytes.equal(lhs.label, rhs.label) && lhs.kind == rhs.kind && lhs.required == rhs.required && lhs.defaultValue == rhs.defaultValue

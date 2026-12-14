@@ -14,6 +14,7 @@ extension WorkbenchModel {
         tasks[tasks.count - 1].runAttempt = receipt.runAttempt
         tasks[tasks.count - 1].inputShape = receipt.inputShape
         if receipt.message.hasPrefix("desktop.") { tasks[tasks.count - 1].titleKey = "Desktop action" }
+        if receipt.message.hasPrefix("text.") { tasks[tasks.count - 1].titleKey = "Trim text" }
         if receipt.message == "terminal.handoffUnknown" {
             tasks[tasks.count - 1].noticeMessage = noticeKey("Terminal did not confirm opening the command. It may already be running. Check Terminal before retrying.")
         } else if receipt.message == "desktop.quitRequested" {
@@ -171,8 +172,10 @@ extension WorkbenchModel {
         }
     }
     public func cancelTask(_ id: UUID) {
-        guard tasks.first(where: { $0.id == id })?.canCancel == true else { return }
-        guard let worker = taskRuntime.ticket(for: id), taskRuntime.cancel(worker) else { return }
+        // 登记早于第一次 Published willSet；尚未出现的行仍属于本次已接纳 worker。
+        guard let worker = taskRuntime.ticket(for: id),
+              tasks.first(where: { $0.id == id }).map(\.canCancel) ?? executionReservations.contains(id),
+              taskRuntime.cancel(worker) else { return }
         cancelledTaskIDs.insert(id)
         cancelApprovals(runID: id)
         cancelWorkflowInputs(runID: id)

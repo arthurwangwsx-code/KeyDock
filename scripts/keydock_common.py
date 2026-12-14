@@ -20,9 +20,9 @@ class PipelineError(RuntimeError):
 
 
 def current_data_compatibility():
-    return {"schemaVersion": 3, "invocationEnvelope": {"readVersions": [1, 2, 3, 4, 5, 6, 7], "writeVersions": [1, 2, 3, 4, 5, 6, 7]},
+    return {"schemaVersion": 3, "invocationEnvelope": {"readVersions": [1, 2, 3, 4, 5, 6, 7, 8], "writeVersions": [1, 2, 3, 4, 5, 6, 7, 8]},
             "taskMaterial": {"readVersions": [1], "writeVersions": [1]},
-            "configuration": {"readVersions": [1, 2, 3, 4, 5, 6, 7], "writeVersions": [7]}}
+            "configuration": {"readVersions": [1, 2, 3, 4, 5, 6, 7, 8], "writeVersions": [8]}}
 
 
 def validate_data_compatibility(value):

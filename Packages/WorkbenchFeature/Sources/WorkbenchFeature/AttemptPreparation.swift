@@ -60,6 +60,7 @@ struct AttemptPreparationReview: Identifiable, Sendable {
     let requiresInput: Bool
     var agentRunContractFingerprint: String? = nil
     var commandParameters: CommandPreparationRequest? = nil
+    var automationParameters: [AutomationParameterGroup] = []
     var definitionChanged: Bool { recovery.receipt.runAttempt?.definition != definition }
     var requiresImageDecision: Bool { recovery.receipt.inputShape == .unretainedImage }
     var requiresEffectAcknowledgment: Bool {
@@ -170,6 +171,8 @@ struct InvocationWorkerOwnership: Sendable {
     let imageInput: AIImageDraft
     @Published private(set) var imageOmissionAcknowledged = false
     @Published private(set) var commandParameters: CommandPreparationDraft?
+    @Published private(set) var automationAnswers: [UUID: [String: CommandParameterAnswer]] = [:]
+    private var automationInputValid = true
     private weak var commandParameterStore: WorkbenchModel?
     private var commandParameterBudgetID: UUID?
     private var commandParameterSubscription: AnyCancellable?
@@ -203,7 +206,7 @@ struct InvocationWorkerOwnership: Sendable {
         if phase == .ready { notice = .none }
     }
     func canSubmit(in store: WorkbenchModel) -> Bool {
-        guard !mutationInProgress, phase == .ready, !inputRejected, !imageInput.isLoading, !imageInput.needsSelectionReview, let review, store.isCurrentAttemptReview(review),
+        guard !mutationInProgress, phase == .ready, !inputRejected, automationInputValid, !imageInput.isLoading, !imageInput.needsSelectionReview, let review, store.isCurrentAttemptReview(review),
               !review.requiresInput || !input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || imageInput.selection != nil,
               !review.requiresImageDecision || imageInput.selection != nil || imageOmissionAcknowledged,
               !review.requiresEffectAcknowledgment || effectsChecked else { return false }
@@ -211,7 +214,26 @@ struct InvocationWorkerOwnership: Sendable {
         if let request = review.commandParameters {
             guard let commandParameters, commandParameters.request.id == request.id, commandParameters.canSubmit(in: store) else { return false }
         }
+        guard (try? store.validateAttemptAutomationParameters(review, input: input, answers: automationAnswers)) != nil else { return false }
         return true
+    }
+    @discardableResult func editAutomationAnswer(groupID: UUID, fieldID: String, answer: CommandParameterAnswer?,
+                                                 definitionFingerprint: String, in store: WorkbenchModel) -> Bool {
+        guard !mutationInProgress, !isSubmitting, !shouldDismiss, let review, store.isCurrentAttemptReview(review),
+              let group = review.automationParameters.first(where: { $0.id == groupID }),
+              group.definitionFingerprint == definitionFingerprint, group.fields.contains(where: { $0.id == fieldID }) else { return false }
+        mutationInProgress = true; defer { finishMutation() }
+        var next = automationAnswers
+        var values = next[groupID] ?? [:]; values[fieldID] = answer; next[groupID] = values
+        do { try AutomationParameterValidation.validate(next, groups: review.automationParameters, requireValues: false) }
+        catch { automationInputValid = false; objectWillChange.send(); return false }
+        automationAnswers = next; inputRevision = UUID(); materialInput.invalidate()
+        return true
+    }
+    func setAutomationInputValid(_ valid: Bool) {
+        guard !mutationInProgress, !isSubmitting, !shouldDismiss else { return }
+        mutationInProgress = true; defer { finishMutation() }
+        if automationInputValid != valid { automationInputValid = valid; inputRevision = UUID(); objectWillChange.send() }
     }
     func setImageOmissionAcknowledged(_ value: Bool) {
         guard !mutationInProgress, !isSubmitting, !shouldDismiss else { return }
@@ -223,6 +245,7 @@ struct InvocationWorkerOwnership: Sendable {
         guard !mutationInProgress, !isSubmitting, !shouldDismiss else { return nil }
         mutationInProgress = true; defer { finishMutation() }
         commandParameters?.discardReview()
+        automationAnswers = [:]; automationInputValid = false; inputRevision = UUID()
         imageInput.invalidatePending(); imageOmissionAcknowledged = false
         materialInput.invalidate(); operation?.cancel(); let token = UUID(); phase = .reading(token); notice = .none; effectsChecked = false
         guard !pendingInvalidation else { return nil }
@@ -242,6 +265,7 @@ struct InvocationWorkerOwnership: Sendable {
         mutationInProgress = true; defer { finishMutation() }
         materialInput.invalidate()
         let nonce = UUID(), revision = inputRevision, text = input, image = imageInput.selection, omission = imageOmissionAcknowledged, acknowledgedEffects = effectsChecked
+        let answers = automationAnswers
         let submission: CommandAttemptSubmission?
         if review.commandParameters != nil {
             guard let parameters = commandParameters, let sealed = CommandAttemptSubmission(owner: self, draft: parameters, reviewID: reviewID, nonce: nonce) else { return nil }
@@ -253,7 +277,7 @@ struct InvocationWorkerOwnership: Sendable {
         operation = Task { [weak self] in
             do {
                 let owner = try await store.admitAttempt(review, input: text, image: image, imageOmissionAcknowledged: omission,
-                    commandSubmission: submission, isCurrent: { [weak self] in
+                    commandSubmission: submission, automationAnswers: answers, isCurrent: { [weak self] in
                     guard let self, !self.pendingInvalidation, self.phase == .submitting(nonce), self.review?.id == reviewID, self.inputRevision == revision else { return false }
                     guard !review.requiresEffectAcknowledgment || (acknowledgedEffects && self.effectsChecked) else { return false }
                     if let submission { return submission.isCurrent(review: review, in: store) }
@@ -278,6 +302,7 @@ struct InvocationWorkerOwnership: Sendable {
         guard !mutationInProgress, !shouldDismiss, !isSubmitting else { return }
         mutationInProgress = true; defer { finishMutation() }
         commandParameters?.invalidate()
+        automationAnswers = [:]; automationInputValid = false; inputRevision = UUID()
         imageInput.discard(); materialInput.invalidate()
         operation?.cancel(); operation = nil; phase = .unavailable
         notice = noticeKey("This attempt or its saved definition is no longer available. History remains read-only.")
@@ -329,12 +354,15 @@ struct InvocationWorkerOwnership: Sendable {
             }
         } else if commandParameters != nil { throw AttemptPreparationError.parameterDefinitionChanged }
         guard !pendingInvalidation, !pendingBudgetRelease else { throw CancellationError() }
+        automationAnswers = [:]
+        automationInputValid = (try? AutomationParameterValidation.validate([:], groups: value.automationParameters)) != nil
+        inputRevision = UUID()
         review = value; phase = .ready; operation = nil
     }
     private func acceptAdmission(_ id: UUID, nonce: UUID) {
         guard !mutationInProgress, phase == .submitting(nonce) else { return }
         mutationInProgress = true; defer { finishMutation() }
-        admittedTaskID = id; phase = .admitted(id)
+        admittedTaskID = id; automationAnswers = [:]; phase = .admitted(id)
     }
     fileprivate func ownsCommandSubmission(_ submission: CommandAttemptSubmission, in store: WorkbenchModel) -> Bool {
         guard commandSubmission === submission, !pendingInvalidation, phase == .submitting(submission.nonce),
@@ -353,6 +381,7 @@ struct InvocationWorkerOwnership: Sendable {
         guard phase != .closed else { return }
         mutationInProgress = true; defer { finishMutation() }
         commandParameters?.invalidate(); imageInput.discard(); materialInput.invalidate()
+        automationAnswers = [:]; automationInputValid = false; inputRevision = UUID()
         commandSubmission = nil
         phase = .closed; operation?.cancel(); operation = nil
     }

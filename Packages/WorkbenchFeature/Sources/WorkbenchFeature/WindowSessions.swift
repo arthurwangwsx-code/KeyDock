@@ -237,6 +237,9 @@ private struct LauncherCatalogProvider: CommandProviding {
     @Published public var selectedTaskID: UUID? { didSet { updateVisibleReferences() } }
     @Published public var draft: AIDraftDocument? { didSet { updateVisibleReferences() } }
     @Published public var agentInput = ""
+    @Published var agentParameterDrafts = AutomationParameterDraftCollection()
+    @Published var workflowParameterDrafts = AutomationParameterDraftCollection()
+    @Published var workflowParameterEditorActive = false
     @Published var agentWorkspaceMode: AgentWorkspaceMode = .run
     @Published var workflowWorkspaceMode: WorkflowWorkspaceMode = .run
     @Published var latestAgentWorkspaceRunID: UUID?
@@ -253,6 +256,7 @@ private struct LauncherCatalogProvider: CommandProviding {
     @Published var agentCostAmountText = ""
     @Published public var agentProfile = AgentDefinition() {
         didSet {
+            agentParameterDrafts.clear()
             if !editingAgentTokenThreshold && (agentProfile.id != oldValue.id || agentProfile.version != oldValue.version || agentProfile.maxRunTokens != oldValue.maxRunTokens) {
                 agentRunTokenText = agentProfile.maxRunTokens.map(String.init) ?? "32000"
             }
@@ -291,7 +295,9 @@ private struct LauncherCatalogProvider: CommandProviding {
         agentProfile.maxRunTokens = enabled ? (Int(agentRunTokenText.trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0) : nil
     }
     var agentProfileLoaded = false
-    @Published public var workflowDraft = WorkflowDefinition(name:"",steps:[.init(operation:.transform(.trim))])
+    @Published public var workflowDraft = WorkflowDefinition(name:"",steps:[.init(operation:.transform(.trim))]) {
+        didSet { workflowParameterDrafts.clear() }
+    }
     var workflowEditorOrigin: (id: UUID, fingerprint: String)?
     @Published public var workflowInput = ""
     @Published var workflowLaunch: WorkflowLaunchDraft?
@@ -351,6 +357,7 @@ private struct LauncherCatalogProvider: CommandProviding {
     public func setVisible(_ value: Bool, in store: WorkbenchModel) {
         self.store = store; visible = value
         if !value {
+            agentParameterDrafts.clear(); workflowParameterDrafts.clear(); workflowParameterEditorActive = false
             invalidateCommandPreparation()
             scheduleEditor.cancelReview()
             files.cancelPendingSearch(); invalidateSourceRemoval(); invalidateAttemptPreparation()
@@ -387,6 +394,7 @@ private struct LauncherCatalogProvider: CommandProviding {
         case .workflows: page = .workflows
         case .workflowInput(let id): prepareWorkflowLaunch(id, in: store)
         case .tools: page = .tools
+        case .textTool: page = .tools; selectedTool = .text
         case .web(let id): page = .tools; selectedTool = .urls; selectedWebActionID = id
         case .collection(let id): page = .tools; selectedTool = .collections; selectedCollectionID = id
         }

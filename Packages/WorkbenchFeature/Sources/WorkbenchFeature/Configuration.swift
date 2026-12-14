@@ -29,7 +29,7 @@ public struct AIActionPreset: Identifiable, Codable, Sendable {
     public init(name: String, prompt: String, builtinKey: String? = nil, scene: AIScene = .text) { self.name = name; self.prompt = prompt; self.builtinKey = builtinKey; self.scene = scene }
 }
 public struct AppConfiguration: Codable, Sendable {
-    public static let currentSchemaVersion = 7
+    public static let currentSchemaVersion = 8
     public var schemaVersion = Self.currentSchemaVersion
     public var preferences = CommandPreferences()
     public var launcherShortcut: HotkeyBinding? = HotkeyBinding()
@@ -77,6 +77,7 @@ public struct AppConfiguration: Codable, Sendable {
     public init() {}
     private enum CodingKeys: String, CodingKey { case schemaVersion, preferences, launcherShortcut, commandShortcuts, savedCommands, savedApplicationActions, disabledContributions, aiActions, agents, activityEnabled, taskMaterialRetentionEnabled, workflows, snippets, webActions, collections, searchFolders, mcpServers, aiRates, endpoint, model, aiModelSettings, aiImageSettings, aiSettingsRevision, localHTTP, tokenLimitParameter, clipboardEnabled, clipboardExclusions, language, appearance }
     private enum CommandMigrationKeys: String, CodingKey { case parameterForm }
+    private enum WorkflowMigrationKeys: String, CodingKey { case steps, commandParameters }
     public init(from decoder: any Decoder) throws {
         self.init()
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -112,11 +113,12 @@ public struct AppConfiguration: Codable, Sendable {
         if c.contains(.agents), !(try c.decodeNil(forKey: .agents)) {
             var rows = try c.nestedUnkeyedContainer(forKey: .agents)
             var decoded: [AgentDefinition] = []
-            enum BudgetKey: String, CodingKey { case maxRunTokens, estimatedCostLimit }
+            enum BudgetKey: String, CodingKey { case maxRunTokens, estimatedCostLimit, allowedBuiltinCapabilities }
             while !rows.isAtEnd {
                 let row = try rows.superDecoder(), keys = try row.container(keyedBy: BudgetKey.self)
                 guard version >= 4 ? keys.contains(.maxRunTokens) : !keys.contains(.maxRunTokens) else { throw CocoaError(.coderReadCorrupt) }
                 guard version >= 5 ? keys.contains(.estimatedCostLimit) : !keys.contains(.estimatedCostLimit) else { throw CocoaError(.coderReadCorrupt) }
+                guard version >= 8 ? keys.contains(.allowedBuiltinCapabilities) : !keys.contains(.allowedBuiltinCapabilities) else { throw CocoaError(.coderReadCorrupt) }
                 let value = try AgentDefinition(from: row)
                 guard value.maxRunTokens.map({ (1...RunTokenBudgetSnapshot.maximumThreshold).contains($0) }) ?? true else { throw CocoaError(.coderReadCorrupt) }
                 decoded.append(value)
@@ -125,6 +127,19 @@ public struct AppConfiguration: Codable, Sendable {
         } else if version >= 4 { throw CocoaError(.coderReadCorrupt) }
         activityEnabled = try c.decodeIfPresent(Bool.self, forKey: .activityEnabled) ?? false
         taskMaterialRetentionEnabled = try c.decodeIfPresent(Bool.self, forKey: .taskMaterialRetentionEnabled) ?? false
+        if c.contains(.workflows), try !c.decodeNil(forKey: .workflows) {
+            var rows = try c.nestedUnkeyedContainer(forKey: .workflows)
+            while !rows.isAtEnd {
+                let workflow = try rows.nestedContainer(keyedBy: WorkflowMigrationKeys.self)
+                var steps = try workflow.nestedUnkeyedContainer(forKey: .steps)
+                while !steps.isAtEnd {
+                    let step = try steps.nestedContainer(keyedBy: WorkflowMigrationKeys.self)
+                    if step.contains(.commandParameters) {
+                        guard version >= 8, try !step.decodeNil(forKey: .commandParameters) else { throw CocoaError(.coderReadCorrupt) }
+                    }
+                }
+            }
+        }
         workflows = try c.decodeIfPresent([WorkflowDefinition].self, forKey: .workflows) ?? []
         snippets = try c.decodeIfPresent([SnippetDefinition].self, forKey: .snippets) ?? []
         webActions = try c.decodeIfPresent([WebActionDefinition].self,forKey:.webActions) ?? []
@@ -282,5 +297,5 @@ public enum SettingsPane: String, CaseIterable { case general, shortcuts, tools,
     public var title: String { switch self { case .general: L("General"); case .shortcuts: L("Shortcuts"); case .tools: L("Built-in tools"); case .applications: L("Application actions"); case .desktopWorkspaces: L("Desktop workspaces"); case .aiService: L("AI Service"); case .aiActions: L("AI Actions"); case .commands: L("Commands"); case .mcp: L("MCP servers"); case .clipboard: L("Clipboard"); case .privacy: L("Privacy & Permissions"); case .about: L("About") } }
     public var icon: String { switch self { case .general: "slider.horizontal.3"; case .shortcuts: "command"; case .tools: "square.grid.2x2"; case .applications: "app.badge"; case .desktopWorkspaces: "rectangle.3.group"; case .aiService: "network"; case .aiActions: "sparkles"; case .commands: "terminal"; case .mcp: "puzzlepiece.extension"; case .clipboard: "clipboard"; case .privacy: "hand.raised"; case .about: "info.circle" } }
 }
-public enum WorkspaceRoute { case tasks(UUID?), retainedTaskContent, ai(UUID), clipboard, agent, activity, workflows, workflowInput(UUID), tools, web(UUID), collection(UUID) }
+public enum WorkspaceRoute { case tasks(UUID?), retainedTaskContent, ai(UUID), clipboard, agent, activity, workflows, workflowInput(UUID), tools, textTool, web(UUID), collection(UUID) }
 func L(_ key: String) -> String { KDLocalizer.string(key, bundle: .module) }

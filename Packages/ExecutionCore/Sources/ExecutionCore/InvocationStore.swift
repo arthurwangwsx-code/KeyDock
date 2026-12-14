@@ -2,7 +2,7 @@ import Darwin
 import Foundation
 
 /// 只保存输入形态；不含图片、参数答案、文件名、路径或再次发送／执行的授权。
-public enum InvocationInputShape: String, Codable, Equatable, Sendable { case unretainedImage, unretainedCommandParameters }
+public enum InvocationInputShape: String, Codable, Equatable, Sendable { case unretainedImage, unretainedCommandParameters, unretainedAutomationCommandParameters }
 
 public struct InvocationReceipt: Identifiable, Codable, Sendable, Equatable {
     public let id: UUID
@@ -68,7 +68,7 @@ public actor InvocationStore {
         init(from decoder: any Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
             version = try c.decode(Int.self, forKey: .version)
-            guard (1...7).contains(version) else { throw InvocationStoreError.unsupportedVersion }
+            guard (1...8).contains(version) else { throw InvocationStoreError.unsupportedVersion }
             var rows = try c.nestedUnkeyedContainer(forKey: .receipts), values: [InvocationReceipt] = []
             while !rows.isAtEnd {
                 let row = try rows.superDecoder(), keys = try row.container(keyedBy: BudgetKey.self)
@@ -85,6 +85,7 @@ public actor InvocationStore {
                     guard version >= 6, try !keys.decodeNil(forKey: .inputShape) else { throw InvocationStoreError.invalidMetadata }
                     let shape = try keys.decode(InvocationInputShape.self, forKey: .inputShape)
                     guard shape != .unretainedCommandParameters || version >= 7 else { throw InvocationStoreError.invalidMetadata }
+                    guard shape != .unretainedAutomationCommandParameters || version >= 8 else { throw InvocationStoreError.invalidMetadata }
                 }
                 values.append(try InvocationReceipt(from: row))
             }
@@ -199,6 +200,7 @@ public actor InvocationStore {
                       recovering check: RunRecoveryCheck? = nil) throws -> InvocationBeginReceipt {
         guard receipts[id] == nil else { throw InvocationStoreError.duplicateInvocation }
         guard inputShape != .unretainedCommandParameters || runDefinition?.kind == .savedCommand else { throw InvocationStoreError.invalidMetadata }
+        guard inputShape != .unretainedAutomationCommandParameters || runDefinition == nil || runDefinition?.kind == .agent || runDefinition?.kind == .workflow else { throw InvocationStoreError.invalidMetadata }
         if let workflowRun {
             try workflowRun.validate(definition: runDefinition)
             guard workflowRun.facts.isEmpty else { throw InvocationStoreError.invalidMetadata }
@@ -585,7 +587,7 @@ public actor InvocationStore {
     }
     private static func encoded(_ values: [UUID: InvocationReceipt]) throws -> Data {
         // v3保护预算事实，即使内建只读Agent没有typed runAttempt也不允许旧App忽略后重写。
-        let version = values.values.contains { $0.inputShape == .unretainedCommandParameters } ? 7 : (values.values.contains { $0.inputShape != nil } ? 6 : (values.values.contains { $0.workflowRun != nil } ? 5 : (values.values.contains { $0.runEstimatedCostBudget != nil } ? 4 : (values.values.contains { $0.runTokenBudget != nil } ? 3 : (values.values.contains { $0.runAttempt != nil } ? 2 : 1)))))
+        let version = values.values.contains { $0.inputShape == .unretainedAutomationCommandParameters } ? 8 : (values.values.contains { $0.inputShape == .unretainedCommandParameters } ? 7 : (values.values.contains { $0.inputShape != nil } ? 6 : (values.values.contains { $0.workflowRun != nil } ? 5 : (values.values.contains { $0.runEstimatedCostBudget != nil } ? 4 : (values.values.contains { $0.runTokenBudget != nil } ? 3 : (values.values.contains { $0.runAttempt != nil } ? 2 : 1))))))
         return try JSONEncoder().encode(Envelope(version: version,
             receipts: values.values.sorted { $0.id.uuidString < $1.id.uuidString }))
     }

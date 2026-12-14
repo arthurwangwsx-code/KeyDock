@@ -15,6 +15,8 @@ extension WorkbenchModel {
         do {
             var next = configuration, agent = value
             try agent.validate()
+            do { _ = try freezeBuiltinTextCapabilities(agent.allowedBuiltinCapabilities) }
+            catch { workspaceNoticeMessage = noticeKey("A selected local text tool is disabled or unavailable. Review your selection or enable it in Tools settings."); return false }
             guard agent.allowedCommandIDs.isSubset(of: Set(configuration.savedCommands.map(\.id))) else {
                 workspaceNoticeMessage = noticeKey("Some allowed commands are unavailable. Remove them in Tools and budgets before saving."); return false
             }
@@ -36,20 +38,29 @@ extension WorkbenchModel {
         } catch { workspaceNoticeMessage = noticeKey("Agent configuration is invalid"); return false }
     }
 
-    @discardableResult public func runAgent(_ definition: AgentDefinition, input: String) -> UUID? {
-        runAgent(definition, input: input, attempt: nil)
+    @discardableResult public func runAgent(_ definition: AgentDefinition, input: String,
+                                           commandAnswers: [UUID: [String: CommandParameterAnswer]] = [:]) -> UUID? {
+        runAgent(definition, input: input, commandAnswers: commandAnswers, attempt: nil)
     }
-    @discardableResult func runAgent(_ definition: AgentDefinition, input: String, attempt: AttemptExecutionContext?) -> UUID? {
+    @discardableResult func runAgent(_ definition: AgentDefinition, input: String,
+                                    commandAnswers: [UUID: [String: CommandParameterAnswer]] = [:], attempt: AttemptExecutionContext?) -> UUID? {
         let id = attempt?.id ?? UUID()
         let runDefinition = savedRunReference(.agent(definition))
+        var parametersAdmitted = false, parameterBudgetReserved = false
+        defer { if parameterBudgetReserved && !parametersAdmitted { releaseCommandPreparationExecution(id) } }
         do {
             guard !isShuttingDown, !input.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty,
                   input.utf8.count <= TaskTextLimits.inputBytes else { throw AIProviderError.invalidRequest }
             try definition.validate()
+            // 在provider、凭据和任务接纳之前冻结显式选中的版本；空范围不会增加工具。
+            let builtinTools: [ScopedAITool]
+            do { builtinTools = try freezeBuiltinTextCapabilities(definition.allowedBuiltinCapabilities).map(TextCapabilityAITool.make) }
+            catch { workspaceNoticeMessage = noticeKey("A selected local text tool is disabled or unavailable. Review your selection or enable it in Tools settings."); return nil }
             guard Set(configuration.savedCommands.map(\.id)).count == configuration.savedCommands.count else { throw AgentToolError.invalidDefinition }
             let selected = configuration.savedCommands.filter { definition.allowedCommandIDs.contains($0.id) }
             guard Set(selected.map(\.id)) == definition.allowedCommandIDs else { throw AgentToolError.invalidDefinition }
-            guard selected.allSatisfy({ $0.parameterForm == nil }) else { throw SavedCommandValidationError.parametersRequired }
+            let preparedCommands = try prepareAgentCommands(definition, answers: commandAnswers)
+            let usesParameters = preparedCommands.contains { $0.form != nil }
             let commandContract: FrozenCommandContribution?
             if selected.isEmpty { commandContract = nil } else { commandContract = try FrozenCommandContribution(requireCommandContribution()) }
             let settings = try resolveAISettings(scene: .agent, override: definition.modelOptions ?? .init(), legacyModelOverride: definition.modelOptions == nil ? definition.modelOverride : "", requiresTools: true)
@@ -61,9 +72,12 @@ extension WorkbenchModel {
             let time = CurrentTimeTool()
             var initialTools = [ScopedAITool(definition:time.definition,effects:[.read],resource:.none,approvalSummary:"") { arguments,_ in try await time.call(arguments:arguments) }]
             if let contract = commandContract {
-                for command in selected { initialTools.append(try SavedCommandAITool.make(command:command,resourceFingerprint:contract.fingerprint(command),runner:processRunner,version:contract.execution.toolVersion,executionToolID:contract.execution.toolID,actionID:contract.action.toolID,actionVersion:contract.action.toolVersion)) }
+                for prepared in preparedCommands { initialTools.append(try SavedCommandAITool.make(prepared:prepared,resourceFingerprint:contract.fingerprint(prepared),runner:processRunner,version:contract.execution.toolVersion,executionToolID:contract.execution.toolID,actionID:contract.action.toolID,actionVersion:contract.action.toolVersion)) }
             }
+            initialTools.append(contentsOf: builtinTools)
             let frozenTools = initialTools
+            guard reserveAutomationParameterExecution(id, commands: selected) else { admissionNotice(); return nil }
+            parameterBudgetReserved = usesParameters
             let draft = createDraft(input:input)
             guard ownsDraft(draft), reserveExecution(id,draft:draft,aiConversation:service.configuration.requestProtocol == .responses) else { return nil }
             guard let workerTicket = taskRuntime.register(id: id, cancellation: .cooperative) else { finishExecutionReservation(id); return nil }
@@ -73,7 +87,9 @@ extension WorkbenchModel {
             tasks[0].aiUsageSummary = .pending; tasks[0].receiptIsAI = true; aiTaskIDs.insert(id)
             tasks[0].runEstimatedCostBudget = contract.initialEstimatedCostBudget
             tasks[0].runTokenBudget = contract.initialBudget; tasks[0].agentRunContractFingerprint = contract.fingerprint
-            let materialCapture = beginTaskMaterialCapture(id, definition: runDefinition, input: input)
+            // 工具输出和模型答复可能回显参数；本次自动化不自动保留正文。
+            let materialCapture = usesParameters ? nil : beginTaskMaterialCapture(id, definition: runDefinition, input: input)
+            let inputShape: InvocationInputShape? = usesParameters ? .unretainedAutomationCommandParameters : nil
             registerActivity(id,commandID:"agent."+definition.id.uuidString,category:.agent)
             taskRuntime.start(workerTicket) { [weak self] in
                 guard let self else { return }
@@ -87,7 +103,7 @@ extension WorkbenchModel {
                 var owner: InvocationWorkerOwnership?
                 var broker: ScopedToolBroker?
                 do {
-                    owner = try await beginAIReceipt(id:id,kind:.agent,authorization:authorization,runDefinition:runDefinition,attempt:attempt,materialCapture:materialCapture,configurationFingerprint:contract.fingerprint,runTokenBudget:contract.initialBudget,runEstimatedCostBudget:contract.initialEstimatedCostBudget); started = true
+                    owner = try await beginAIReceipt(id:id,kind:.agent,authorization:authorization,runDefinition:runDefinition,attempt:attempt,materialCapture:materialCapture,configurationFingerprint:contract.fingerprint,runTokenBudget:contract.initialBudget,runEstimatedCostBudget:contract.initialEstimatedCostBudget,inputShape:inputShape); started = true
                     try Task.checkCancellation()
                     guard !isShuttingDown, !cancelledTaskIDs.contains(id) else { throw CancellationError() }
                     let mcpTools = try await prepareMCPTools(definition,sources:sources,runID:id,attempt:attempt)
@@ -141,6 +157,7 @@ extension WorkbenchModel {
                 finalizeRunTokenBudget(id); finalizeRunEstimatedCostBudget(id)
                 if started { await finishAIReceipt(id, owner: owner) }; await agentToolStore.releaseParentProtection(for:id); finishExecutionReservation(id, worker: workerTicket, owner: owner)
             }
+            parametersAdmitted = true
             onOpenWorkspace?(.tasks(id)); return id
         } catch { workspaceNoticeMessage = aiErrorNotice(error); return nil }
     }

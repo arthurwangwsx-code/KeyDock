@@ -12,7 +12,7 @@ extension WorkbenchModel {
         configuration.savedCommands.contains { "command." + $0.id.uuidString == id && $0.parameterForm != nil }
     }
     public func isSavedToolShortcut(_ id: String) -> Bool {
-        ["snippet.", "web.", "collection."].contains { id.hasPrefix($0) }
+        id == TextCapabilityContribution.commandID || ["snippet.", "web.", "collection."].contains { id.hasPrefix($0) }
     }
     public func prepareSavedToolShortcut(id: String) -> ShortcutInvocation? {
         guard isSavedToolShortcut(id) else { return nil }

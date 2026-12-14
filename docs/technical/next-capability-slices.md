@@ -1,8 +1,8 @@
 # 后续纵向切片与迁移协调
 
-2026-12-12，多Agent只读提案由主Agent汇总。本文是已授权完整目标的实施设计输入，尚未宣称下列功能实现。执行与验收只维护在`keydock-foundation`的59–63及原有任务，不建立第二任务账本。
+2026-12-12，多Agent只读提案由主Agent汇总。本文保留已授权完整目标的设计合同；2026-12-14的实现与实际回归见[本轮实施](../implementation/readiness-delivery-2026-12-14.md)。执行与验收只维护在`keydock-foundation`的59–64及原有任务，不建立第二任务账本。
 
-后续增量：任务61.1已有[纯参数Core候选](../implementation/command-parameter-core-2026-12-12.md)，后续已写定义／执行／格式候选但仍未编译；下述完整入口、迁移、授权与恢复义务不因Core出现而关闭。`196608`原先只明确用于Workflow输入绑定，不应描述为全部旧固定命令的统一上限；新表单单独采用该UTF8正文额度。
+当前增量：任务61.1的[纯参数Core](../implementation/command-parameter-core-2026-12-12.md)及后续定义／执行／格式、自动化接线均已有实际编译和回归；完整入口原生、安装与长期验收仍逐项保留。`196608`原先只明确用于Workflow输入绑定，不应描述为全部旧固定命令的统一上限；新表单单独采用该UTF8正文额度。
 
 ## 完整目标的连续覆盖
 
@@ -18,7 +18,7 @@
 
 ## A. CLI参数表单：定义、填写、冻结、派发
 
-候选后续：[定义／runner／格式接线](../implementation/command-parameter-format-2026-12-12.md)已占用配置7、参数输入Envelope7和definitions4，尚未编译。共享参数准备页已有后续未编译候选；定义编辑、自动化按step绑定与用户预填仍开放；后续数据合同必须重新串行分配版本，不独立复用7。
+实现后续：[定义／runner／格式接线](../implementation/command-parameter-format-2026-12-12.md)占用配置7、参数输入Envelope7和definitions4，并已在2026-12-13完整检查中通过。2026-12-14共享自动化参数准备、逐step绑定与Agent预填接线使用配置8、自动化输入Envelope8和definitions5，未独立复用7；原生与安装验收继续维护在61.5。
 
 不能仅在CommandEditor增加字段后沿旧固定argv入口执行。建议ExecutionCore提供纯类型`CommandParameterForm`、`CommandParameterDefinition`、`CommandParameterValue`和`CommandArgumentPart`；表单模式与旧固定arguments只有一个真值。
 
@@ -36,7 +36,7 @@ Workflow按step保存typed literal／stepInput／promptAtRun绑定，同一命�
 
 ## B. 统一能力纵切：trim v1
 
-后续增量：已有[typed文本能力与Workflow候选](../implementation/typed-text-capability-2026-12-12.md)，以原有reference／action合同冻结trim v1；原Workflow路径已写接线但未编译／运行。Tools、Launcher／shortcut、Agent默认空allowlist与TaskRuntime义务仍在63.2–63.5。
+实现增量：[typed文本能力与Workflow](../implementation/typed-text-capability-2026-12-12.md)以原有reference／action合同冻结trim v1，2026-12-13已实际编译／回归。2026-12-14补齐Tools、Launcher／shortcut、Agent默认空allowlist及TaskRuntime接线并通过定向联合验证；63.5继续承担原生与性能纵切。
 
 选已有Workflow文本trim为首样例，纯text→text、不读取剪贴板／选区／文件或执行Process。CommandCore提供精确版本注册及类型化`TextCapabilityInput/Result`和冻结handler；重复、缺失或错版拒绝，不回退最新版。
 
@@ -60,6 +60,6 @@ About提供离线使用帮助、隐私与数据、许可证入口，构建来源
 
 ## 版本与集成纪律
 
-两个独立提案都以当前schema6为基线，曾建议下一版schema7；这只是相对版本建议，不允许两个不同数据合同各自复用“7”。主Agent需按实际已合入格式串行分配版本，或在同一已审查迁移中共同定义新必填字段；Envelope／导出同理。每个切片从master开始、串行写入，验证后受控整合，不在未测试分支上盲目叠加所有迁移。
+两个最初独立提案都以schema6为基线，曾建议下一版schema7；这只是相对版本建议，不允许两个不同数据合同各自复用“7”。实际由主Agent串行分配7与8，Envelope／导出共同迁移。本轮按用户授权在固定`integration/keydock-product-readiness`上单写者集成并逐段验证，再受控整合master；不重写既有历史或未经验证替换发行基线。
 
 以上设计不取消原有能力范围，也不把存储、权限、硬件或真实模型缺证据解释为通过。外部发布仍需具体目标授权和独立发行门槛。

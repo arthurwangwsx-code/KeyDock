@@ -14,6 +14,7 @@ enum WorkflowIntegrationFixtureError: Error { case timedOut, unexpectedCapabilit
     init(configurationWriter: (@MainActor (Data, URL) throws -> Void)? = nil,
          allowContextCapture: Bool = false,
          clipboardChangeCount: @escaping @MainActor () -> Int = { 0 },
+         clipboardReader: @escaping @MainActor () -> String? = { Issue.record("Unexpected clipboard input"); return nil },
          terminalHandoff: TerminalHandoffAdapter = .init(),
          sessionLimits: SessionRetentionPolicy = .init(),
          taskMaterialPersistenceFault: @escaping @Sendable (TaskMaterialWriteRole, TaskMaterialPersistencePoint, String) -> Int32? = { _, _, _ in nil },
@@ -28,7 +29,7 @@ enum WorkflowIntegrationFixtureError: Error { case timedOut, unexpectedCapabilit
             try JSONEncoder().encode(configuration).write(to: directory.appendingPathComponent("configuration.json"), options: .withoutOverwriting)
             store = try WorkbenchModel(dataDirectory: directory, allowContextCapture: allowContextCapture,
                 clipboardWriter: { _ in Issue.record("Unexpected synthetic clipboard write") },
-                clipboardChangeCount: clipboardChangeCount, clipboardReader: { Issue.record("Unexpected clipboard input"); return nil },
+                clipboardChangeCount: clipboardChangeCount, clipboardReader: clipboardReader,
                 credentialReader: { _ in Issue.record("Unexpected credential read"); throw WorkflowIntegrationFixtureError.unexpectedCapability },
                 credentialWriter: { _,_ in Issue.record("Unexpected credential write"); throw WorkflowIntegrationFixtureError.unexpectedCapability },
                 configurationWriter: configurationWriter ?? { try PrivateFiles.write($0, to: $1) },

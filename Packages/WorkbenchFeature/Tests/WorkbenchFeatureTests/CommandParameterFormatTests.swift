@@ -23,7 +23,7 @@ import MacAdapters
             if version < 6 { legacy.removeValue(forKey: "aiImageSettings") }
             if version < 3 { legacy.removeValue(forKey: "savedApplicationActions") }
             if version < 2 { legacy.removeValue(forKey: "aiModelSettings"); legacy.removeValue(forKey: "aiSettingsRevision") }
-            #expect(try decoder.decode(AppConfiguration.self, from: JSONSerialization.data(withJSONObject: legacy)).schemaVersion == 7)
+            #expect(try decoder.decode(AppConfiguration.self, from: JSONSerialization.data(withJSONObject: legacy)).schemaVersion == AppConfiguration.currentSchemaVersion)
             for row in [form, ["parameterForm": NSNull()]] {
                 legacy["savedCommands"] = [row]
                 #expect(throws: (any Error).self) { try decoder.decode(AppConfiguration.self, from: JSONSerialization.data(withJSONObject: legacy)) }
@@ -31,7 +31,7 @@ import MacAdapters
         }
         configuration.savedCommands = [command()]
         let decoded = try decoder.decode(AppConfiguration.self, from: encoder.encode(configuration))
-        #expect(decoded.schemaVersion == 7 && decoded.savedCommands == configuration.savedCommands)
+        #expect(decoded.schemaVersion == AppConfiguration.currentSchemaVersion && decoded.savedCommands == configuration.savedCommands)
     }
 
     @Test func definitionFingerprintExcludesAnswersAndPreservesExactDefaults() throws {
@@ -54,7 +54,7 @@ import MacAdapters
         let export = try ConfigurationExportProjection.make(source: ConfigurationExportFixture.source(configuration), sections: [.definitions])
         let body = try #require(JSONSerialization.jsonObject(with: export.data) as? [String: Any])
         let definitions = try #require(body["definitions"] as? [String: Any]), commands = try #require(definitions["commands"] as? [[String: Any]])
-        #expect(definitions["schemaVersion"] as? Int == 4 && commands.first?["parameterForm"] != nil)
+        #expect(definitions["schemaVersion"] as? Int == 5 && commands.first?["parameterForm"] != nil)
         #expect(!export.preview.contains("RUNTIME_SENTINEL"))
         // 合法语义预算可在JSON中六倍转义；不能套1MiB单值上限误拒绝完整定义。
         configuration.savedCommands[0].parameterForm = .init(fields: [], arguments: [.literal(String(repeating: "\u{1}", count: CommandParameterForm.maximumArgumentBytes))])

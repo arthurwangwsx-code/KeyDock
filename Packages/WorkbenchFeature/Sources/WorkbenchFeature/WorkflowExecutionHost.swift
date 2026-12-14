@@ -16,6 +16,9 @@ struct WorkflowAIUsage: Sendable {
 actor WorkflowExecutionHost {
     let commands: [UUID: PreparedWorkflowCommand]
     let actions: [UUID: PreparedWorkflowAI]
+    let steps: [UUID: WorkflowStep]
+    let parameterAnswers: [UUID: [String: CommandParameterAnswer]]
+    private var parameterArgumentBytes = 0
     let runner: ProcessRunner
     let journal: InvocationStore
     let manual: @Sendable (WorkflowHostRequest) async -> String?
@@ -23,15 +26,19 @@ actor WorkflowExecutionHost {
     let approve: @Sendable (AgentToolApproval) async throws -> Bool
     var active: [UUID: Task<WorkflowHostResult,Never>] = [:]
     var closed = false
-    init(commands:[UUID:PreparedWorkflowCommand],actions:[UUID:PreparedWorkflowAI],runner:ProcessRunner,journal:InvocationStore,
+    init(commands:[UUID:PreparedWorkflowCommand],actions:[UUID:PreparedWorkflowAI],
+         steps:[UUID:WorkflowStep] = [:],parameterAnswers:[UUID:[String:CommandParameterAnswer]] = [:],runner:ProcessRunner,journal:InvocationStore,
          manual:@escaping @Sendable (WorkflowHostRequest) async -> String?,onUsage:@escaping @Sendable (WorkflowAIUsage) async -> Void,
          approve:@escaping @Sendable (AgentToolApproval) async throws -> Bool) {
-        self.commands = commands; self.actions = actions; self.runner = runner; self.journal = journal; self.manual = manual; self.onUsage = onUsage; self.approve = approve
+        self.commands = commands; self.actions = actions; self.steps = steps; self.parameterAnswers = parameterAnswers; self.runner = runner; self.journal = journal; self.manual = manual; self.onUsage = onUsage; self.approve = approve
     }
     func invoke(_ request: WorkflowHostRequest) async throws -> WorkflowHostResult {
         try Task.checkCancellation(); guard !closed else { throw CancellationError() }
-        let id = request.invocationID, commands = commands, actions = actions, runner = runner, journal = journal, manual = manual, onUsage = onUsage, approve = approve
-        let task = Task { await Self.perform(request,id:id,commands:commands,actions:actions,runner:runner,journal:journal,manual:manual,onUsage:onUsage,approve:approve) }
+        let id = request.invocationID, commands = commands, actions = actions, steps = steps, answers = parameterAnswers, runner = runner, journal = journal, manual = manual, onUsage = onUsage, approve = approve
+        let task = Task { await Self.perform(request,id:id,commands:commands,actions:actions,steps:steps,parameterAnswers:answers,runner:runner,journal:journal,manual:manual,onUsage:onUsage,approve:approve,chargeParameters:{ [weak self] bytes in
+            guard let self else { throw CancellationError() }
+            try await self.chargeParameters(bytes)
+        }) }
         active[id] = task
         let result = await withTaskCancellationHandler { await task.value } onCancel: { task.cancel() }
         active[id] = nil; return result
@@ -42,7 +49,16 @@ actor WorkflowExecutionHost {
         if cancel { for handle in handles { handle.cancel() } }
         for handle in handles { _ = await handle.value }
     }
-    nonisolated private static func perform(_ request: WorkflowHostRequest,id:UUID,commands:[UUID:PreparedWorkflowCommand],actions:[UUID:PreparedWorkflowAI],runner:ProcessRunner,journal:InvocationStore,manual:@escaping @Sendable (WorkflowHostRequest) async -> String?,onUsage:@escaping @Sendable (WorkflowAIUsage) async -> Void,approve:@escaping @Sendable (AgentToolApproval) async throws -> Bool) async -> WorkflowHostResult {
+    private func chargeParameters(_ bytes: Int) throws {
+        guard !closed, !Task.isCancelled else { throw CancellationError() }
+        guard bytes <= CommandParameterForm.maximumArgumentBytes - parameterArgumentBytes else { throw CommandParameterError.argumentsTooLarge }
+        parameterArgumentBytes += bytes
+    }
+    nonisolated private static func perform(_ request: WorkflowHostRequest,id:UUID,commands:[UUID:PreparedWorkflowCommand],actions:[UUID:PreparedWorkflowAI],
+                                           steps:[UUID:WorkflowStep],parameterAnswers:[UUID:[String:CommandParameterAnswer]],runner:ProcessRunner,journal:InvocationStore,
+                                           manual:@escaping @Sendable (WorkflowHostRequest) async -> String?,onUsage:@escaping @Sendable (WorkflowAIUsage) async -> Void,
+                                           approve:@escaping @Sendable (AgentToolApproval) async throws -> Bool,
+                                           chargeParameters:@escaping @Sendable (Int) async throws -> Void) async -> WorkflowHostResult {
         var began = false, dispatched = false, finishAttempted = false
         do {
             try Task.checkCancellation()
@@ -51,16 +67,24 @@ actor WorkflowExecutionHost {
                 try Task.checkCancellation(); return .init(outcome:.succeeded,output:value)
             }
             let effect: ExecutionEffect, resource: String
-            var resolvedCommand: SavedCommand?
+            var resolvedCommand: PreparedCommandInvocation?
             var contract: FrozenCommandContribution?
             switch request.operation {
             case .savedCommand(let commandID):
                 guard let prepared = commands[commandID], !prepared.command.interactive else { return .init(outcome:.failed) }
                 let command = prepared.command; contract = prepared.contract
-                let bound = try WorkflowCommandBinding.apply(request.input,to:command); resolvedCommand = bound
-                if command.arguments.contains("{{input}}") {
-                    guard request.allowsInteraction else { return .init(outcome:.failed) }
-                    let summary = bound.executable+" "+bound.arguments.map{String(reflecting:$0)}.joined(separator:" ")+"\n"+bound.workingDirectory
+                let step: WorkflowStep
+                if let declared = steps[request.stepID] { step = declared }
+                else {
+                    guard command.parameterForm == nil else { throw WorkflowParameterBindingError.bindingsRequired }
+                    step = .init(id: request.stepID, operation: request.operation, input: .literal(request.input))
+                }
+                try WorkflowCommandBinding.validate(step: step, command: command, allowsInteraction: request.allowsInteraction)
+                let bound = try WorkflowCommandBinding.prepare(input: request.input, step: step, command: command, answers: parameterAnswers[request.stepID] ?? [:])
+                resolvedCommand = bound
+                if bound.form != nil { try await chargeParameters(bound.execution.arguments.reduce(0) { $0 + $1.utf8.count }) }
+                if request.allowsInteraction && (command.parameterForm != nil || command.arguments.contains("{{input}}")) {
+                    let summary = bound.execution.executable+" "+bound.execution.arguments.map{String(reflecting:$0)}.joined(separator:" ")+"\n"+bound.execution.workingDirectory
                     guard try await approve(.init(id:id,runID:request.runID,toolName:"workflow_command",summary:summary,effects:[.executeProcess],displayTitle:command.name)) else { return .init(outcome:.cancelled) }
                     try Task.checkCancellation()
                 }

@@ -1,4 +1,5 @@
 import SwiftUI
+import CommandCore
 import KeyDockUI
 
 /// Text/OCR与MCP读取共用原有单槽输入；此视图不复制正文或来源。
@@ -20,6 +21,11 @@ struct ToolsTextPreview: View {
                 .font(.body).frame(minHeight: 140, maxHeight: 300).modifier(KDReadingSurface())
                 .accessibilityLabel(L("Imported text")).disabled(store.isClearingHistory)
             HStack {
+                Button(L("Trim text")) {
+                    store.performUserInputAction {
+                        if let id = store.runTextCapability(BuiltinTextCapabilities.trimV1, input: session.toolsText) { session.navigate(.tasks(id), store: store) }
+                    }
+                }.disabled(store.isClearingHistory || !store.canCommitCurrentInput || !store.isContributionEnabled(BuiltinContributionID.text))
                 Menu {
                     ForEach(store.configuration.aiActions) { action in
                         Button(action.displayName) {
@@ -32,6 +38,7 @@ struct ToolsTextPreview: View {
                 Spacer(minLength: 8)
                 Button(L("Clear input")) { store.clearToolsInput(session) }
             }
+            Text(L("Remove leading and trailing whitespace. The result opens in Tasks; the original input is kept.")).font(.caption).foregroundStyle(.secondary)
         }
     }
 }

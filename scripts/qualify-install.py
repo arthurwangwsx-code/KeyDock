@@ -177,46 +177,54 @@ def main():
             require(inspect_app(config_backup)["bundle_sha256"] == expected_configuration_legacy["bundle_sha256"], "Configuration refusal changed backup App")
         install(second, directory / "configuration-v2-compatible-install.json")
         require(config_path.read_bytes() == config_bytes, "Compatible installation changed configuration")
-        # 合成v6 reader独立证明两个v7边界；不冒充旧版二进制或参数实际运行。
-        parameter_legacy = directory / "ParameterV6Reader.app"
-        run(["/usr/bin/ditto", args.app, parameter_legacy])
-        parameter_metadata = parameter_legacy / "Contents/Resources/BuildInfo.json"
-        parameter_info = json.loads(parameter_metadata.read_text()); parameter_info["source"]["dirty"] = True
-        capabilities = current_data_compatibility()
-        capabilities["invocationEnvelope"] = {"readVersions": list(range(1, 7)), "writeVersions": list(range(1, 7))}
-        capabilities["configuration"] = {"readVersions": list(range(1, 7)), "writeVersions": [6]}
-        parameter_info["dataCompatibility"] = capabilities
-        atomic_json(parameter_metadata, parameter_info); parameter_metadata.chmod(0o644)
-        run(["/usr/bin/codesign", "--force", "--sign", "-", "--options", "runtime", "--timestamp=none", "--identifier", CONFIG["previewBundleIdentifier"], parameter_legacy])
-        expected_parameter_legacy = inspect_app(parameter_legacy)
-        install(parameter_legacy, directory / "parameter-legacy.json")
-        parameter_receipt = directory / "parameter-upgrade.json"; install(second, parameter_receipt)
-        parameter_backup = Path(json.loads(parameter_receipt.read_text())["backup_path"])
-        modern_configuration = json.loads(config_bytes)
-        modern_configuration.update(schemaVersion=7, agents=[], savedApplicationActions=[],
-            aiImageSettings={"defaults": "automatic", "scenes": {}, "declarations": []}, savedCommands=[{
-                "id": "00000000-0000-0000-0000-000000000002", "name": "Synthetic form", "executable": "/synthetic/program",
-                "arguments": [], "workingDirectory": "/synthetic", "environment": {}, "timeout": 1, "interactive": False, "shellMode": False,
-                "parameterForm": {"fields": [], "arguments": [{"literal": {"_0": "Synthetic literal"}}]}}])
+        # 每个新格式都用上一个reader独立证明安装/回退拒绝，不改写用户数据。
         invocation_path = data_root / "invocations/invocations.json"
         original_invocations = invocation_path.read_bytes()
-        for kind in ("configuration", "invocation"):
+        for reader_version in (6, 7):
+            current_version = reader_version + 1
             config_path.write_bytes(config_bytes); invocation_path.write_bytes(original_invocations)
-            if kind == "configuration": atomic_json(config_path, modern_configuration)
-            else: atomic_json(invocation_path, {"version": 7, "receipts": []})
-            protected = {path: path.read_bytes() for path in (config_path, invocation_path)}
-            for operation in (
-                lambda: installer.rollback(SimpleNamespace(rollback=parameter_receipt, helper=args.helper, quit_running=False, dry_run=False), data_root_resolver=resolver),
-                lambda: install(parameter_legacy, directory / ("must-not-install-parameter-" + kind + ".json")),
-            ):
-                try: operation()
-                except PipelineError as error: require("cannot read the current " + kind in str(error), "Unexpected parameter reader refusal: " + str(error))
-                else: raise PipelineError("A signed v6 reader was admitted for " + kind + " v7")
-                require(all(path.read_bytes() == data for path, data in protected.items()), "Parameter refusal changed data")
-                require(inspect_app(destination)["bundle_sha256"] == expected_second["bundle_sha256"], "Parameter refusal changed installed App")
-                require(inspect_app(parameter_backup)["bundle_sha256"] == expected_parameter_legacy["bundle_sha256"], "Parameter refusal changed backup App")
-            install(second, directory / ("parameter-v7-compatible-" + kind + ".json"))
-            require(all(path.read_bytes() == data for path, data in protected.items()), "Compatible parameter installation changed data")
+            parameter_legacy = directory / ("ParameterV" + str(reader_version) + "Reader.app")
+            run(["/usr/bin/ditto", args.app, parameter_legacy])
+            parameter_metadata = parameter_legacy / "Contents/Resources/BuildInfo.json"
+            parameter_info = json.loads(parameter_metadata.read_text()); parameter_info["source"]["dirty"] = True
+            capabilities = current_data_compatibility()
+            capabilities["invocationEnvelope"] = {"readVersions": list(range(1, current_version)), "writeVersions": list(range(1, current_version))}
+            capabilities["configuration"] = {"readVersions": list(range(1, current_version)), "writeVersions": [reader_version]}
+            parameter_info["dataCompatibility"] = capabilities
+            atomic_json(parameter_metadata, parameter_info); parameter_metadata.chmod(0o644)
+            run(["/usr/bin/codesign", "--force", "--sign", "-", "--options", "runtime", "--timestamp=none", "--identifier", CONFIG["previewBundleIdentifier"], parameter_legacy])
+            expected_parameter_legacy = inspect_app(parameter_legacy)
+            install(parameter_legacy, directory / ("parameter-legacy-v" + str(reader_version) + ".json"))
+            parameter_receipt = directory / ("parameter-upgrade-v" + str(current_version) + ".json"); install(second, parameter_receipt)
+            parameter_backup = Path(json.loads(parameter_receipt.read_text())["backup_path"])
+            modern_configuration = json.loads(config_bytes)
+            modern_configuration.update(schemaVersion=current_version, agents=[], savedApplicationActions=[],
+                aiImageSettings={"defaults": "automatic", "scenes": {}, "declarations": []}, savedCommands=[{
+                    "id": "00000000-0000-0000-0000-000000000002", "name": "Synthetic form", "executable": "/synthetic/program",
+                    "arguments": [], "workingDirectory": "/synthetic", "environment": {}, "timeout": 1, "interactive": False, "shellMode": False,
+                    "parameterForm": {"fields": [], "arguments": [{"literal": {"_0": "Synthetic literal"}}]}}])
+            if current_version == 8:
+                modern_configuration["workflows"] = [{"id": "00000000-0000-0000-0000-000000000003", "version": 1, "name": "Synthetic parameter workflow",
+                    "steps": [{"id": "00000000-0000-0000-0000-000000000004",
+                               "operation": {"savedCommand": {"_0": "00000000-0000-0000-0000-000000000002"}},
+                               "input": {"literal": {"_0": ""}}, "commandParameters": {}}]}]
+            for kind in ("configuration", "invocation"):
+                config_path.write_bytes(config_bytes); invocation_path.write_bytes(original_invocations)
+                if kind == "configuration": atomic_json(config_path, modern_configuration)
+                else: atomic_json(invocation_path, {"version": current_version, "receipts": []})
+                protected = {path: path.read_bytes() for path in (config_path, invocation_path)}
+                for operation in (
+                    lambda: installer.rollback(SimpleNamespace(rollback=parameter_receipt, helper=args.helper, quit_running=False, dry_run=False), data_root_resolver=resolver),
+                    lambda: install(parameter_legacy, directory / ("must-not-install-parameter-v" + str(reader_version) + "-" + kind + ".json")),
+                ):
+                    try: operation()
+                    except PipelineError as error: require("cannot read the current " + kind in str(error), "Unexpected parameter reader refusal: " + str(error))
+                    else: raise PipelineError("An older signed reader was admitted for " + kind + " v" + str(current_version))
+                    require(all(path.read_bytes() == data for path, data in protected.items()), "Parameter refusal changed data")
+                    require(inspect_app(destination)["bundle_sha256"] == expected_second["bundle_sha256"], "Parameter refusal changed installed App")
+                    require(inspect_app(parameter_backup)["bundle_sha256"] == expected_parameter_legacy["bundle_sha256"], "Parameter refusal changed backup App")
+                install(second, directory / ("parameter-v" + str(current_version) + "-compatible-" + kind + ".json"))
+                require(all(path.read_bytes() == data for path, data in protected.items()), "Compatible parameter installation changed data")
         report = {"state": "PASS", "scope": "owned temporary directory, isolated signed Preview, no app launch or personal data",
                   "dataRootResolver": "owned fixture injection; default runtime domain selection is qualified separately",
                   "firstBuild": expected_first["build_number"], "secondBuild": expected_second["build_number"],
@@ -228,7 +236,8 @@ def main():
                   "configurationCapabilityQualified": True, "configurationV2CompatibleInstall": True,
                   "configurationV1InstallAndRollbackRefused": True, "configurationBytesPreserved": True,
                   "parameterV7ConfigurationAndEnvelopeReaderQualified": True,
-                  "parameterReaderScope": "synthetic signed v6 reader/configuration7 and empty Envelope7; no command execution or real old binary",
+                  "automationV8ConfigurationAndEnvelopeReaderQualified": True,
+                  "parameterReaderScope": "synthetic signed v6/v7 readers reject configuration7/8 and empty Envelope7/8; no command execution or real old binary",
                   "configurationReaderScope": "synthetic invocation-v2/material-v1/configuration-v1 capability, ad-hoc signed Preview; not an actual alpha.20 runtime test",
                   "taskMaterialReaderScope": "synthetic invocation-v2 / no-material-reader capability, ad-hoc signed Preview; not an actual alpha.19 runtime test",
                   "legacyReaderScope": "synthetic read-v1-only capability, ad-hoc signed Preview; not an actual alpha.18 runtime test",
