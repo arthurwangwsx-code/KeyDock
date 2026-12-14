@@ -51,6 +51,13 @@ import Combine
             if smoke { directory = try previewDataDirectory() }
             else { directory = try PrivateFiles.applicationDirectory() }
             dataLease = try RuntimeDirectoryLease(directory:directory)
+            #if KEYDOCK_PREVIEW
+            if smoke, ProcessInfo.processInfo.arguments.contains("--review-fixture-root") {
+                // 私有夹具、Preview metadata和独占数据lease均已核验；仅窗口/表单观察使用regular。
+                // 正式App与普通Preview继续accessory，不能据此声称验证了生产焦点或热键行为。
+                guard NSApp.setActivationPolicy(.regular) else { throw RuntimeDirectoryLeaseError.invalidDirectory }
+            }
+            #endif
             let store = try WorkbenchModel(dataDirectory: directory, allowContextCapture: !smoke)
             let windows = WindowCoordinator(store: store, safeSmoke: smoke)
             coordinator = windows; windows.start()
