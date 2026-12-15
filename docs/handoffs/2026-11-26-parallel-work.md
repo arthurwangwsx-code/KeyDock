@@ -8,7 +8,7 @@
 继续完成 KeyDock 原有完整P0–P4目标，不把目标缩成当前已通过的子集。你是主Agent，可并行协调最多3位只读子Agent。
 
 工程与现状：
-- canonical checkout：/Users/ai/project/macOS/KeyDock；GitHub：arthurwangwsx-code/KeyDock。
+- canonical checkout：~/project/macOS/KeyDock；GitHub：arthurwangwsx-code/KeyDock。
 - 正式安装／公开发行仍是已公证alpha.27，代码e6c7b98；master文档基线eb4b506。首先实时核对，不沿用旧状态。
 - 当前fix/usage-retention-budget-redaction分支保存尚未发行的自动清理实现。先读docs/implementation/usage-retention-handoff-2026-11-26.md，查看当前HEAD、未提交差异及CI。
 - 当前本机1094 Swift执行／156 Python／1035中英key、合成OCR双轮及定向44项通过；检查时工作区未提交。它不是最终clean提交、优化Preview、原生或发行资格。
@@ -32,7 +32,7 @@ C：交互与视觉／配置审查。以交互和视觉设计师视角审查独�
 4. 只有测试与审查通过才受控fast-forward晋升master。沿用scripts/keydock.py流水线完成本地打包、Developer ID签名、公证／装订／Gatekeeper、精确tag、GitHub draft回下载校验后公开、正式App原子替换与回退receipt；native-review每次不可覆盖的证据和调试入口也要完成。不要复用旧tag或覆盖不同资产。
 
 数据与授权：
-- 仅合成输入／owned夹具／loopback作开发数据；AiBox /Users/ai/project/mobile-ios/AiBox只读参考设计，迁移代码须逐文件核权属与许可证，不公开私人源码或媒体。
+- 仅合成输入／owned夹具／loopback作开发数据；AiBox ~/project/mobile-ios/AiBox只读参考设计，迁移代码须逐文件核权属与许可证，不公开私人源码或媒体。
 - 真实API凭据仅留钥匙串，由正式App用合成数据联调；不从CLI／Agent提取、打印、重录或提交密钥。AI生成命令必须明确审批，重启不重放有副作用任务。
 - 不绕过TCC；机器解锁不等于AX／录屏授权。既有Terminal／SecurityAgent拒绝不得重试绕过；待用户权限项单列，不重复索要已问过的确认。
 - 保持公开支持／反馈／隐私请求邮箱arthur.wang.wsx@gmail.com。已授权目标仅此KeyDock仓库，不扩大到其他仓库、私人数据或消息发送。

@@ -4,7 +4,7 @@
 
 ## 整合前核对
 
-- canonical checkout：`/Users/ai/project/macOS/KeyDock`；仅一个worktree。
+- canonical checkout：`~/project/macOS/KeyDock`；仅一个worktree。
 - master基线：`d116f51fb38f5e97c33061a7ea22e0d5441c8605`。
 - 当前审查分支：`chore/product-release-review-20261212`，从该master创建；没有独立已提交代码，工作区仅上轮主Agent留下的文档修改和新文档。
 - 通过GitHub只读API实时枚举68个分支；全部准确tip对象在本地存在，全部为master祖先，远端master与本地基线一致。该结论是本次远端读取，不是cached tracking equality。

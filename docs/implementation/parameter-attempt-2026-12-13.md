@@ -39,7 +39,7 @@ recent写入移到首次冻结派发围栏之后；否则recent自身发布的�
 
 最新测量`6a01538e-dc7b-496f-a97d-e1ccc9faa130`绑定attempt `2405e663-2cc9-4127-9c8b-b88a3d7b990b`。本机没有属于本任务的构建／测试／App等待进程；该次等待已终止，不当作仍在后台运行。未获得专项空间例外，没有缩预算、绕过门禁、停止其他任务或扩大清理范围。
 
-保留状态：canonical仍是`/Users/ai/project/macOS/KeyDock`，仅一个checkout；integration分支HEAD`5423221c60589dc3762f088a307723c5a416c8da`，master`c5f46d1e2aba7e16bca58f6edf2246d5ed07f6e3`。master之后9个候选提交均保留；37项WIP含本轮定义编辑、历史参数attempt和文档，暂存区为空，未提交、未合并、未推送。这里的保留仅指本机源码，不代表另行备份或云端同步。
+保留状态：canonical仍是`~/project/macOS/KeyDock`，仅一个checkout；integration分支HEAD`5423221c60589dc3762f088a307723c5a416c8da`，master`c5f46d1e2aba7e16bca58f6edf2246d5ed07f6e3`。master之后9个候选提交均保留；37项WIP含本轮定义编辑、历史参数attempt和文档，暂存区为空，未提交、未合并、未推送。这里的保留仅指本机源码，不代表另行备份或云端同步。
 
 只读架构审计没有发现可独立验证并推进发布验收的其他动作。61.4依赖Prepared解析、准确审批、intent和恢复，63.2依赖registry／冻结handler及旧Workflow golden，63.3依赖Agent事务／Broker／指纹与reader，63.4会同时改变taskHandles、取消、保护读取和drain；必须先编译并验证现有基础。Python reader／pipeline测试也属于受控测试，不能拆小预算绕过准入。元数据重复通过不补运行证据。
 

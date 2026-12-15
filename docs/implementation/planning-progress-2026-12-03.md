@@ -4,7 +4,7 @@
 
 ## Git与版本事实
 
-本次修改前，canonical checkout `/Users/ai/project/macOS/KeyDock`已在master，工作区干净，仅一个worktree。执行`git fetch origin`后，本地master和origin/master均为`41df7273cdd768f075d9123696fb4366c41f0ea7`。逐个检查68个本地分支与45个远端分支引用，未发现不属于master祖先的提交；`31a17ca`自动清理工作、alpha.28源`6490bc5`及alpha.30源`315b499`均已包含。历史分支名称保留，无需再合并或删除。
+本次修改前，canonical checkout `~/project/macOS/KeyDock`已在master，工作区干净，仅一个worktree。执行`git fetch origin`后，本地master和origin/master均为`41df7273cdd768f075d9123696fb4366c41f0ea7`。逐个检查68个本地分支与45个远端分支引用，未发现不属于master祖先的提交；`31a17ca`自动清理工作、alpha.28源`6490bc5`及alpha.30源`315b499`均已包含。历史分支名称保留，无需再合并或删除。
 
 | 层次 | 核查结果 |
 |---|---|

@@ -39,6 +39,6 @@ Developer ID、Hardened Runtime、team J56BFQN5PZ；App公证`619dedf1-ca98-44e9
 
 transaction `d3c88e6a-c82a-42d2-bc8a-41af52738a78`原子替换`/Applications/KeyDock.app`，source475e31f、safeSmoke=false、签名／公证通过，bundle SHA256 `2f88d754a71be8c910d4004e2ab09777e54b285e2465dfb809c29b6870d0bb7b`。按准确路径打开常规App，实际About显示`0.1.0-alpha.14 (14)`及统一支持邮箱，不以Preview或plist代替。
 
-alpha.13回退包为`/Applications/.KeyDock.app.keydock-backup-d3c88e6a-c82a-42d2-bc8a-41af52738a78.app`，sourcea60e386、bundle SHA256 `5440c63a64f7eb4c685356504b955514d942d551ea9333f0f6e519b593b2e6b0`；rollback_available=true，本轮没有实际回退。旧App／xcarchive／build-result重建前保留至`/Users/ai/project/macOS/KeyDock/build/pipeline/release-history/0.1.0-alpha.13-a60e386-c23ba48e-ae17-4435-ac2a-35e55d1b1e5a`，前后摘要一致，不移动已发布资产或DerivedData。
+alpha.13回退包为`/Applications/.KeyDock.app.keydock-backup-d3c88e6a-c82a-42d2-bc8a-41af52738a78.app`，sourcea60e386、bundle SHA256 `5440c63a64f7eb4c685356504b955514d942d551ea9333f0f6e519b593b2e6b0`；rollback_available=true，本轮没有实际回退。旧App／xcarchive／build-result重建前保留至`~/project/macOS/KeyDock/build/pipeline/release-history/0.1.0-alpha.13-a60e386-c23ba48e-ae17-4435-ac2a-35e55d1b1e5a`，前后摘要一致，不移动已发布资产或DerivedData。
 
 最终核验`fea279bf-72bf-4cb4-b61f-99786a2da488`PASS：两份合成导出逐字节匹配实际预览，Preview语言／外观与整个配置恢复前轮自有基线。实际Dock控制面超时且未出现在可用清单，没有通过其他UI技术绕过，Dock激活仍未验收；首次焦点切回Launcher的唯一原因也未确认。真实API按用户决定待配置，权限不绕过，完整P0–P4目标继续推进。

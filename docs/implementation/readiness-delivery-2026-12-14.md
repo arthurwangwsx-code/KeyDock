@@ -2,7 +2,7 @@
 
 ## 范围与协作
 
-用户本轮明确授权多Agent继续实现、提交代码及向既有GitHub仓库打包发布。规范工程仍为`/Users/ai/project/macOS/KeyDock`，在`integration/keydock-product-readiness`上串行集成；主Agent是唯一工作区写入者，三名子Agent分别承担核心实现提案、原生界面提案、发布与生命周期审查。原有P0–P4及59–63任务没有被本次发行目标替换。
+用户本轮明确授权多Agent继续实现、提交代码及向既有GitHub仓库打包发布。规范工程仍为`~/project/macOS/KeyDock`，在`integration/keydock-product-readiness`上串行集成；主Agent是唯一工作区写入者，三名子Agent分别承担核心实现提案、原生界面提案、发布与生命周期审查。原有P0–P4及59–63任务没有被本次发行目标替换。
 
 ## 上下文导入取消竞态
 
